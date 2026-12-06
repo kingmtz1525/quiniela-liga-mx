@@ -6,12 +6,15 @@ import Login from './pages/Login'
 import Home from './pages/Home'
 import RoundAdmin from './pages/RoundAdmin'
 import QuinielaPage from './pages/QuinielaPage'
+import { LigaMxMark } from './ui/LigaMxMark'
 
 function AdminShell({ session }: { session: Session }) {
   return (
     <div className="app">
       <header className="appbar">
-        <span className="appbar-logo">⚽</span>
+        <span className="appbar-logo">
+          <LigaMxMark size={34} />
+        </span>
         <Link className="appbar-title" to="/">
           QUINIELA LIGA MX
         </Link>

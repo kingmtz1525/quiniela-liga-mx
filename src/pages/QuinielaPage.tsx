@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useParams } from 'react-router-dom'
 import {
   findOrCreateParticipant,
@@ -10,6 +10,7 @@ import {
 } from '../lib/data'
 import { syncRound } from '../lib/espn'
 import {
+  avatarHue,
   canPick,
   computeStandings,
   PICK_LABEL,
@@ -20,8 +21,10 @@ import {
   type PickRow,
   type Round,
 } from '../lib/quiniela'
+import { teamColors, versusGradient } from '../lib/teamTheme'
 import { Button, Field } from '../ui/ui'
 import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
+import { LigaMxMark } from '../ui/LigaMxMark'
 
 function formatKickoff(iso: string): string {
   return new Intl.DateTimeFormat('es-MX', {
@@ -33,6 +36,8 @@ function formatKickoff(iso: string): string {
     minute: '2-digit',
   }).format(new Date(iso))
 }
+
+type Tab = 'jornada' | 'tabla' | 'grupo'
 
 export default function QuinielaPage() {
   const { code } = useParams<{ code: string }>()
@@ -49,6 +54,7 @@ export default function QuinielaPage() {
   // Borrador: lo que el participante va eligiendo, se guarda al darle Enviar.
   const [draft, setDraft] = useState<Map<string, Pick>>(new Map())
   const [submitted, setSubmitted] = useState(false)
+  const [tab, setTab] = useState<Tab>('jornada')
   const confirmRef = useRef<HTMLDivElement | null>(null)
 
   const storageKey = `quiniela:${(code ?? '').toUpperCase()}:name`
@@ -96,6 +102,11 @@ export default function QuinielaPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round?.id])
 
+  // Al cambiar de pestaña, volver arriba.
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [tab])
+
   const standings = useMemo(
     () => computeStandings(participants, matches, picks),
     [participants, matches, picks],
@@ -123,6 +134,10 @@ export default function QuinielaPage() {
   const draftCount = matches.filter((m) => draft.has(m.id)).length
   const hasSavedPicks = myPicks.size > 0
   const dirty = matches.some((m) => draft.get(m.id) !== myPicks.get(m.id))
+  const activeParticipants = useMemo(() => {
+    const withPick = new Set(picks.map((p) => p.participant_id))
+    return participants.filter((p) => withPick.has(p.id))
+  }, [participants, picks])
 
   async function enter() {
     if (!round || !name.trim()) return
@@ -207,12 +222,14 @@ export default function QuinielaPage() {
     )
   }
 
-  const showSubmitBar = me !== null && round.status === 'open'
+  const showSubmitBar = me !== null && round.status === 'open' && tab === 'jornada'
 
   return (
     <div className="page quiniela-page">
       <header className="quiniela-hero">
-        <div className="quiniela-hero-mark">⚽</div>
+        <div className="quiniela-hero-mark">
+          <LigaMxMark size={48} />
+        </div>
         <div>
           <h1>{round.title}</h1>
           <p>Quiniela Liga MX · 1 punto por acertar quién gana</p>
@@ -222,7 +239,7 @@ export default function QuinielaPage() {
       {error && <p className="bad">{error}</p>}
       {notice && <p className="good">{notice}</p>}
 
-      {!me ? (
+      {!me && (
         <div className="card">
           <h2>¿Cómo te llamas?</h2>
           <p className="muted">
@@ -246,9 +263,11 @@ export default function QuinielaPage() {
             </Button>
           </div>
         </div>
-      ) : (
+      )}
+
+      {me && (
         <div className="card me-card">
-          <Avatar name={me.name} size={44} />
+          <Avatar name={me.name} size={44} ring={`hsl(${avatarHue(me.name)} 85% 60%)`} />
           <div>
             <strong>Hola, {me.name}</strong>
             <p className="muted small">
@@ -274,204 +293,326 @@ export default function QuinielaPage() {
         </div>
       )}
 
-      {me && matches.length > 0 && (
-        <div className="progress-card">
-          <div className="progress-text">
-            <strong>
-              Llevas {draftCount} de {matches.length}
-            </strong>
-            <span className="muted small">
-              {draftCount === matches.length
-                ? '¡Quiniela completa! Ya puedes enviarla.'
-                : 'pronósticos elegidos'}
-            </span>
-          </div>
-          <div className="progress-bar">
-            <div
-              className="progress-fill"
-              style={{ width: `${matches.length === 0 ? 0 : (draftCount / matches.length) * 100}%` }}
-            />
-          </div>
-        </div>
-      )}
+      {tab === 'jornada' && (
+        <>
+          {me && matches.length > 0 && (
+            <div className="progress-card">
+              <div className="progress-text">
+                <strong>
+                  Llevas {draftCount} de {matches.length}
+                </strong>
+                <span className="muted small">
+                  {draftCount === matches.length
+                    ? '¡Quiniela completa! Ya puedes enviarla.'
+                    : 'pronósticos elegidos'}
+                </span>
+              </div>
+              <div className="progress-bar">
+                <div
+                  className="progress-fill"
+                  style={{ width: `${matches.length === 0 ? 0 : (draftCount / matches.length) * 100}%` }}
+                />
+              </div>
+            </div>
+          )}
 
-      {submitted && me && (
-        <div className="card confirm-card" ref={confirmRef}>
-          <h2>✅ ¡Quiniela enviada, {me.name}!</h2>
-          <p className="muted">Así quedó tu quiniela. Puedes cambiar cualquier pronóstico hasta que empiece su partido.</p>
+          {submitted && me && (
+            <div className="card confirm-card" ref={confirmRef}>
+              <h2>✅ ¡Quiniela enviada, {me.name}!</h2>
+              <p className="muted">Así quedó tu quiniela. Puedes cambiar cualquier pronóstico hasta que empiece su partido.</p>
+              <div className="stack">
+                {matches.map((m) => {
+                  const pick = draft.get(m.id)
+                  return (
+                    <div key={m.id} className="confirm-line">
+                      <span className="confirm-teams">
+                        <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={32} />
+                        <span>{m.home_short ?? m.home_team}</span>
+                        <span className="muted">vs</span>
+                        <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={32} />
+                        <span>{m.away_short ?? m.away_team}</span>
+                      </span>
+                      <strong>{pick ? PICK_LABEL[pick] : '—'}</strong>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          <h2>Jornada actual</h2>
+          {matches.length === 0 && <p className="muted">Aún no hay partidos en esta ronda.</p>}
           <div className="stack">
             {matches.map((m) => {
-              const pick = draft.get(m.id)
-              return (
-                <div key={m.id} className="confirm-line">
-                  <span className="confirm-teams">
-                    <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={28} />
-                    <span>{m.home_short ?? m.home_team}</span>
-                    <span className="muted">vs</span>
-                    <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={28} />
-                    <span>{m.away_short ?? m.away_team}</span>
-                  </span>
-                  <strong>{pick ? PICK_LABEL[pick] : '—'}</strong>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      <h2>Partidos</h2>
-      {matches.length === 0 && <p className="muted">Aún no hay partidos en esta ronda.</p>}
-      <div className="stack">
-        {matches.map((m) => {
-          const locked = !canPick(m) || round.status !== 'open'
-          const myPick = draft.get(m.id)
-          const result = m.status === 'finished' ? m.result : null
-          const mine = myPick ? pointsForPick(myPick, result) : null
-          return (
-            <div key={m.id} className="card match-card-visual">
-              <p className="match-when">
-                <span className="match-when-text">{formatKickoff(m.kickoff)}</span>
-                {m.status === 'finished' && <span className="badge badge-final">Final</span>}
-                {m.status === 'live' && <span className="badge badge-live">● En vivo</span>}
-              </p>
-              <div className="versus">
-                <div className="team-col">
-                  <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={72} />
-                  <span className="team-name">{m.home_team}</span>
-                  <span className="team-tag">Local</span>
-                </div>
-                <div className="versus-mid">
-                  <span className="versus-vs">VS</span>
-                  {m.status !== 'scheduled' && (
-                    <span className="versus-score">
-                      {m.home_score ?? 0} - {m.away_score ?? 0}
-                    </span>
-                  )}
-                </div>
-                <div className="team-col">
-                  <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={72} />
-                  <span className="team-name">{m.away_team}</span>
-                  <span className="team-tag">Visita</span>
-                </div>
-              </div>
-              <div className="pick-row">
-                <button
-                  type="button"
-                  className={`pick-btn ${myPick === 'home' ? 'pick-on' : ''}`}
-                  disabled={!me || locked || saving}
-                  onClick={() => choose(m, 'home')}
-                >
-                  <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={30} />
-                  <span>Local</span>
-                  {myPick === 'home' && <span className="pick-check">✓</span>}
-                </button>
-                <button
-                  type="button"
-                  className={`pick-btn ${myPick === 'draw' ? 'pick-on' : ''}`}
-                  disabled={!me || locked || saving}
-                  onClick={() => choose(m, 'draw')}
-                >
-                  <span className="pick-draw-mark">=</span>
-                  <span>Empate</span>
-                  {myPick === 'draw' && <span className="pick-check">✓</span>}
-                </button>
-                <button
-                  type="button"
-                  className={`pick-btn ${myPick === 'away' ? 'pick-on' : ''}`}
-                  disabled={!me || locked || saving}
-                  onClick={() => choose(m, 'away')}
-                >
-                  <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={30} />
-                  <span>Visita</span>
-                  {myPick === 'away' && <span className="pick-check">✓</span>}
-                </button>
-              </div>
-              <p className="muted small match-note">
-                {!me
-                  ? 'Pon tu nombre arriba para pronosticar.'
-                  : locked
-                    ? m.status === 'finished'
-                      ? myPick
-                        ? mine === 1
-                          ? '✓ Acertaste: +1 punto'
-                          : '✗ No acertaste'
-                        : 'No pronosticaste este partido.'
-                      : 'Este partido ya empezó: ya no se puede cambiar.'
-                    : myPick
-                      ? `Tu pronóstico: ${PICK_LABEL[myPick]} (se guarda al darle Enviar)`
-                      : 'Elige tu pronóstico.'}
-              </p>
-            </div>
-          )
-        })}
-      </div>
-
-      <h2>Tabla de posiciones</h2>
-      {standings.length === 0 ? (
-        <p className="muted">Aún no hay participantes.</p>
-      ) : (
-        <div className="card">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Nombre</th>
-                <th>Puntos</th>
-              </tr>
-            </thead>
-            <tbody>
-              {standings.map((row, i) => (
-                <tr key={row.participant.id} className={row.participant.id === me?.id ? 'row-me' : ''}>
-                  <td>
-                    <Medal place={i} />
-                  </td>
-                  <td>
-                    <span className="standings-name">
-                      <Avatar name={row.participant.name} size={32} />
-                      {row.participant.name}
-                      {row.participant.id === me?.id ? ' (tú)' : ''}
-                    </span>
-                  </td>
-                  <td>
-                    <strong className="standings-points">{row.points}</strong>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="muted small">
-            {finishedCount}/{matches.length} partidos terminados · 1 punto por acertar quién gana.
-          </p>
-        </div>
-      )}
-
-      {me && (
-        <>
-          <h2>Mi quiniela</h2>
-          <div className="card">
-            {matches.map((m) => {
+              const locked = !canPick(m) || round.status !== 'open'
               const myPick = draft.get(m.id)
-              const done = m.status === 'finished'
+              const result = m.status === 'finished' ? m.result : null
+              const mine = myPick ? pointsForPick(myPick, result) : null
+              const homeColors = teamColors(m.home_team, m.home_short)
+              const awayColors = teamColors(m.away_team, m.away_short)
+              const pickGlow = (pick: Pick): CSSProperties | undefined => {
+                if (myPick !== pick) return undefined
+                if (pick === 'home') {
+                  return {
+                    borderColor: homeColors.primary,
+                    boxShadow: `0 0 0 1px ${homeColors.primary} inset, 0 0 22px ${homeColors.glow}`,
+                  }
+                }
+                if (pick === 'away') {
+                  return {
+                    borderColor: awayColors.primary,
+                    boxShadow: `0 0 0 1px ${awayColors.primary} inset, 0 0 22px ${awayColors.glow}`,
+                  }
+                }
+                return {
+                  borderColor: 'var(--cyan)',
+                  boxShadow: '0 0 0 1px var(--cyan) inset, 0 0 22px rgba(34, 211, 238, 0.35)',
+                }
+              }
               return (
-                <p key={m.id} className="my-line">
-                  <span className="confirm-teams">
-                    <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={26} />
-                    <span>{m.home_short ?? m.home_team}</span>
-                    <span className="muted">vs</span>
-                    <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={26} />
-                    <span>{m.away_short ?? m.away_team}</span>
-                    {done ? <span className="muted">· {m.home_score}-{m.away_score}</span> : null}
-                  </span>
-                  <span>
-                    {myPick ? PICK_LABEL[myPick] : '—'}{' '}
-                    {done ? (pointsForPick(myPick ?? null, m.result) === 1 ? '✓' : '✗') : ''}
-                  </span>
-                </p>
+                <div key={m.id} className="card match-card-visual">
+                  <div
+                    className="match-edge"
+                    style={{ background: versusGradient(m.home_team, m.away_team, m.home_short, m.away_short) }}
+                    aria-hidden="true"
+                  />
+                  <p className="match-when">
+                    <span className="match-when-text">{formatKickoff(m.kickoff)}</span>
+                    {m.status === 'finished' && <span className="badge badge-final">Final</span>}
+                    {m.status === 'live' && <span className="badge badge-live">En vivo</span>}
+                  </p>
+                  <div className="versus">
+                    <div className="team-col">
+                      <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={84} />
+                      <span className="team-name">{m.home_team}</span>
+                      <span className="team-tag">Local</span>
+                    </div>
+                    <div className="versus-mid">
+                      <span className="versus-vs">VS</span>
+                      {m.status !== 'scheduled' && (
+                        <span className="versus-score">
+                          {m.home_score ?? 0} - {m.away_score ?? 0}
+                        </span>
+                      )}
+                    </div>
+                    <div className="team-col">
+                      <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={84} />
+                      <span className="team-name">{m.away_team}</span>
+                      <span className="team-tag">Visita</span>
+                    </div>
+                  </div>
+                  <div className="pick-row">
+                    <button
+                      type="button"
+                      className={`pick-btn ${myPick === 'home' ? 'pick-on' : ''}`}
+                      style={pickGlow('home')}
+                      disabled={!me || locked || saving}
+                      onClick={() => choose(m, 'home')}
+                    >
+                      <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={34} />
+                      <span>Local</span>
+                      {myPick === 'home' && <span className="pick-check">✓</span>}
+                    </button>
+                    <button
+                      type="button"
+                      className={`pick-btn ${myPick === 'draw' ? 'pick-on' : ''}`}
+                      style={pickGlow('draw')}
+                      disabled={!me || locked || saving}
+                      onClick={() => choose(m, 'draw')}
+                    >
+                      <span className="pick-draw-mark">=</span>
+                      <span>Empate</span>
+                      {myPick === 'draw' && <span className="pick-check">✓</span>}
+                    </button>
+                    <button
+                      type="button"
+                      className={`pick-btn ${myPick === 'away' ? 'pick-on' : ''}`}
+                      style={pickGlow('away')}
+                      disabled={!me || locked || saving}
+                      onClick={() => choose(m, 'away')}
+                    >
+                      <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={34} />
+                      <span>Visita</span>
+                      {myPick === 'away' && <span className="pick-check">✓</span>}
+                    </button>
+                  </div>
+                  <p className="muted small match-note">
+                    {!me
+                      ? 'Pon tu nombre arriba para pronosticar.'
+                      : locked
+                        ? m.status === 'finished'
+                          ? myPick
+                            ? mine === 1
+                              ? '✓ Acertaste: +1 punto'
+                              : '✗ No acertaste'
+                            : 'No pronosticaste este partido.'
+                          : 'Este partido ya empezó: ya no se puede cambiar.'
+                        : myPick
+                          ? `Tu pronóstico: ${PICK_LABEL[myPick]} (se guarda al darle Enviar)`
+                          : 'Elige tu pronóstico.'}
+                  </p>
+                </div>
               )
             })}
           </div>
         </>
       )}
+
+      {tab === 'tabla' && (
+        <>
+          <h2>Tabla general</h2>
+          {standings.length === 0 ? (
+            <p className="muted">Aún no hay participantes.</p>
+          ) : (
+            <div className="card">
+              {standings.map((row, i) => (
+                <div
+                  key={row.participant.id}
+                  className={`leader-row ${row.participant.id === me?.id ? 'leader-row-me' : ''}`}
+                >
+                  <span className="leader-place">
+                    <Medal place={i} />
+                  </span>
+                  <span className="leader-who">
+                    <Avatar
+                      name={row.participant.name}
+                      size={38}
+                      ring={`hsl(${avatarHue(row.participant.name)} 85% 60%)`}
+                    />
+                    <span>
+                      <span className="leader-name">
+                        {row.participant.name}
+                        {row.participant.id === me?.id ? ' (tú)' : ''}
+                      </span>
+                      <br />
+                      <span className="leader-meta">
+                        {row.played} terminados · {row.hits} acierto{row.hits === 1 ? '' : 's'}
+                      </span>
+                    </span>
+                  </span>
+                  <span className={`streak ${row.streak >= 2 ? 'streak-hot' : ''}`}>
+                    {row.streak >= 2 ? `🔥 ${row.streak}` : row.streak === 1 ? '🔥 1' : '—'}
+                  </span>
+                  <span className="leader-points">
+                    {row.points}
+                    <small>pts</small>
+                  </span>
+                </div>
+              ))}
+              <p className="muted small">
+                {finishedCount}/{matches.length} partidos terminados · 1 punto por acertar quién gana.
+                La racha 🔥 es de aciertos seguidos.
+              </p>
+            </div>
+          )}
+        </>
+      )}
+
+      {tab === 'grupo' && (
+        <>
+          <h2>Mi quiniela</h2>
+          <div className="card">
+            <h3 style={{ marginTop: 0 }}>El grupo</h3>
+            <p className="muted">
+              {activeParticipants.length} de {participants.length} participantes ya enviaron al menos
+              un pronóstico en esta ronda.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              {participants.length === 0 && <span className="muted">Aún no hay participantes.</span>}
+              {participants.map((p) => (
+                <span key={p.id} className="participant-chip">
+                  <Avatar name={p.name} size={26} ring={`hsl(${avatarHue(p.name)} 85% 60%)`} />
+                  {p.name}
+                  {p.id === me?.id ? ' (tú)' : ''}
+                </span>
+              ))}
+            </div>
+            <p className="muted small" style={{ marginTop: '0.75rem' }}>
+              Ronda: {round.title} · Código <code>{round.code}</code> · {matches.length} partidos ·{' '}
+              {finishedCount} terminados
+            </p>
+          </div>
+
+          <div className="card">
+            <h3 style={{ marginTop: 0 }}>Reglas</h3>
+            <ul className="rules-list">
+              <li>
+                <span className="rules-num">1</span>
+                <span><strong>1 punto</strong> por acertar quién gana: Local, Empate o Visita.</span>
+              </li>
+              <li>
+                <span className="rules-num">0</span>
+                <span><strong>0 puntos</strong> si fallas o si no pronosticaste ese partido.</span>
+              </li>
+              <li>
+                <span className="rules-num">⏱</span>
+                <span>El pronóstico <strong>se cierra cuando empieza el partido</strong>; hasta antes puedes cambiarlo.</span>
+              </li>
+              <li>
+                <span className="rules-num">📺</span>
+                <span>Los resultados se actualizan <strong>solos con ESPN</strong> al terminar cada partido.</span>
+              </li>
+              <li>
+                <span className="rules-num">🤝</span>
+                <span>Quiniela <strong>amistosa, sin dinero</strong>: solo por divertirse con el grupo.</span>
+              </li>
+            </ul>
+          </div>
+
+          {me && (
+            <div className="card">
+              <h3 style={{ marginTop: 0 }}>Tus pronósticos</h3>
+              {matches.map((m) => {
+                const myPick = draft.get(m.id)
+                const done = m.status === 'finished'
+                return (
+                  <p key={m.id} className="my-line">
+                    <span className="confirm-teams">
+                      <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={30} />
+                      <span>{m.home_short ?? m.home_team}</span>
+                      <span className="muted">vs</span>
+                      <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={30} />
+                      <span>{m.away_short ?? m.away_team}</span>
+                      {done ? <span className="muted">· {m.home_score}-{m.away_score}</span> : null}
+                    </span>
+                    <span>
+                      {myPick ? PICK_LABEL[myPick] : '—'}{' '}
+                      {done ? (pointsForPick(myPick ?? null, m.result) === 1 ? '✓' : '✗') : ''}
+                    </span>
+                  </p>
+                )
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      <nav className="bottom-nav" aria-label="Secciones de la quiniela">
+        <button
+          type="button"
+          className={`bottom-nav-btn ${tab === 'jornada' ? 'bottom-nav-on' : ''}`}
+          onClick={() => setTab('jornada')}
+        >
+          <span className="bottom-nav-icon">⚽</span>
+          Jornada
+        </button>
+        <button
+          type="button"
+          className={`bottom-nav-btn ${tab === 'tabla' ? 'bottom-nav-on' : ''}`}
+          onClick={() => setTab('tabla')}
+        >
+          <span className="bottom-nav-icon">🏆</span>
+          Tabla
+        </button>
+        <button
+          type="button"
+          className={`bottom-nav-btn ${tab === 'grupo' ? 'bottom-nav-on' : ''}`}
+          onClick={() => setTab('grupo')}
+        >
+          <span className="bottom-nav-icon">👥</span>
+          Mi Quiniela
+        </button>
+      </nav>
 
       {showSubmitBar && (
         <div className="submit-bar">

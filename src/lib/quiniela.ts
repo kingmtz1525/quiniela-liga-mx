@@ -75,6 +75,33 @@ export interface StandingRow {
   hits: number
   played: number // partidos terminados en los que participó con pronóstico
   pending: number // partidos sin terminar con pronóstico
+  streak: number // aciertos seguidos en los partidos terminados más recientes
+}
+
+/**
+ * Racha de aciertos seguidos: se recorre desde el partido terminado más
+ * reciente hacia atrás; solo cuentan los partidos con pronóstico. Un fallo
+ * corta la racha; un partido sin pronóstico no la corta ni la suma.
+ */
+export function currentStreak(
+  participantId: string,
+  picks: PickRow[],
+  matches: Match[],
+): number {
+  const finished = matches
+    .filter((m) => m.status === 'finished')
+    .sort((a, b) => new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime())
+  const byMatch = new Map(
+    picks.filter((p) => p.participant_id === participantId).map((p) => [p.match_id, p.pick]),
+  )
+  let streak = 0
+  for (let i = finished.length - 1; i >= 0; i -= 1) {
+    const pick = byMatch.get(finished[i].id)
+    if (pick === undefined) continue
+    if (pointsForPick(pick, finished[i].result) === 1) streak += 1
+    else break
+  }
+  return streak
 }
 
 /**
@@ -107,7 +134,14 @@ export function computeStandings(
         pending += 1
       }
     }
-    return { participant, points, hits: points, played, pending }
+    return {
+      participant,
+      points,
+      hits: points,
+      played,
+      pending,
+      streak: currentStreak(participant.id, picks, matches),
+    }
   })
   rows.sort(
     (a, b) =>

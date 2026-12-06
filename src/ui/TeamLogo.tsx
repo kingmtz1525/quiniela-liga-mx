@@ -45,13 +45,22 @@ export function TeamLogo({
   )
 }
 
-/** Avatar de participante: círculo de color con sus iniciales. */
-export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
+/** Avatar de participante: círculo de color con sus iniciales. `ring` dibuja un anillo de color alrededor (p. ej. el color del equipo o del participante). */
+export function Avatar({
+  name,
+  size = 36,
+  ring,
+}: {
+  name: string
+  size?: number
+  ring?: string
+}) {
   const words = name.trim().split(/\s+/).filter(Boolean)
   const initials =
     words.length === 1
       ? words[0].slice(0, 2).toUpperCase()
       : (words[0][0] + words[words.length - 1][0]).toUpperCase()
+  const hue = avatarHue(name)
   return (
     <span
       className="avatar"
@@ -59,7 +68,8 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
         width: size,
         height: size,
         fontSize: Math.max(12, size * 0.36),
-        background: `hsl(${avatarHue(name)} 55% 38%)`,
+        background: `hsl(${hue} 55% 38%)`,
+        boxShadow: ring ? `0 0 0 2px #0A0E17, 0 0 0 4px ${ring}` : undefined,
       }}
       aria-label={name}
     >

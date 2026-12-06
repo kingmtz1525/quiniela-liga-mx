@@ -26,6 +26,7 @@ import {
 } from '../lib/quiniela'
 import { Button, Field } from '../ui/ui'
 import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
+import { versusGradient } from '../lib/teamTheme'
 
 function formatKickoff(iso: string): string {
   return new Intl.DateTimeFormat('es-MX', {
@@ -328,9 +329,14 @@ export default function RoundAdmin() {
           }
           return (
             <div key={m.id} className="card match-card">
+              <div
+                className="match-edge"
+                style={{ background: versusGradient(m.home_team, m.away_team, m.home_short, m.away_short) }}
+                aria-hidden="true"
+              />
               <div className="versus versus-admin">
                 <div className="team-col">
-                  <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={56} />
+                  <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={64} />
                   <span className="team-name">{m.home_team}</span>
                 </div>
                 <div className="versus-mid">
@@ -342,7 +348,7 @@ export default function RoundAdmin() {
                   )}
                 </div>
                 <div className="team-col">
-                  <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={56} />
+                  <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={64} />
                   <span className="team-name">{m.away_team}</span>
                 </div>
               </div>

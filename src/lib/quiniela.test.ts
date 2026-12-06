@@ -5,6 +5,7 @@ import {
   buildStandingsText,
   canPick,
   computeStandings,
+  currentStreak,
   deriveResult,
   generateRoundCode,
   parseEspnScoreboard,
@@ -14,6 +15,7 @@ import {
   type Participant,
   type PickRow,
 } from './quiniela'
+import { teamColors, versusGradient } from './teamTheme'
 
 function match(partial: Partial<Match> & { id: string }): Match {
   return {
@@ -243,6 +245,77 @@ describe('iniciales y color de fallback del logo', () => {
     expect(avatarHue('Cesar')).toBe(avatarHue('Cesar'))
     expect(avatarHue('Cesar')).toBeGreaterThanOrEqual(0)
     expect(avatarHue('Cesar')).toBeLessThan(360)
+  })
+})
+
+describe('currentStreak: racha de aciertos seguidos', () => {
+  const finished = (id: string, result: 'home' | 'draw' | 'away', kickoff: string) =>
+    match({ id, status: 'finished', result, kickoff, home_score: 1, away_score: 0 })
+  const ms: Match[] = [
+    finished('m1', 'home', '2026-12-04T20:00:00Z'),
+    finished('m2', 'draw', '2026-12-05T20:00:00Z'),
+    finished('m3', 'home', '2026-12-06T20:00:00Z'),
+    match({ id: 'm4', status: 'scheduled', kickoff: '2026-12-07T20:00:00Z' }),
+  ]
+  const allHits: PickRow[] = [
+    { id: 'k1', participant_id: 'p1', match_id: 'm1', pick: 'home' },
+    { id: 'k2', participant_id: 'p1', match_id: 'm2', pick: 'draw' },
+    { id: 'k3', participant_id: 'p1', match_id: 'm3', pick: 'home' },
+  ]
+
+  it('tres aciertos seguidos dan racha 3', () => {
+    expect(currentStreak('p1', allHits, ms)).toBe(3)
+  })
+  it('un fallo en el último partido corta la racha a 0', () => {
+    const picks: PickRow[] = [...allHits.slice(0, 2), { id: 'k3', participant_id: 'p1', match_id: 'm3', pick: 'away' }]
+    expect(currentStreak('p1', picks, ms)).toBe(0)
+  })
+  it('un fallo en medio deja solo la racha posterior', () => {
+    const picks: PickRow[] = [
+      { id: 'k1', participant_id: 'p1', match_id: 'm1', pick: 'home' },
+      { id: 'k2', participant_id: 'p1', match_id: 'm2', pick: 'home' },
+      { id: 'k3', participant_id: 'p1', match_id: 'm3', pick: 'home' },
+    ]
+    expect(currentStreak('p1', picks, ms)).toBe(1)
+  })
+  it('sin pronósticos la racha es 0 y el partido programado no cuenta', () => {
+    expect(currentStreak('p1', [], ms)).toBe(0)
+    expect(currentStreak('p1', allHits, [match({ id: 'm4', status: 'scheduled' })])).toBe(0)
+  })
+  it('computeStandings incluye la racha en cada fila', () => {
+    const rows = computeStandings([participant('p1', 'Cesar')], ms, allHits)
+    expect(rows[0].streak).toBe(3)
+    expect(rows[0].points).toBe(3)
+  })
+})
+
+describe('teamTheme: colores de los clubes de Liga MX', () => {
+  it('América es amarillo, Chivas es rojo', () => {
+    expect(teamColors('América').primary).toBe('#FFDD00')
+    expect(teamColors('Guadalajara').primary).toBe('#E31837')
+    expect(teamColors('Chivas', 'CHI').primary).toBe('#E31837')
+  })
+  it('Cruz Azul, Tigres, Rayados, Pumas y Toluca tienen su color', () => {
+    expect(teamColors('Cruz Azul').primary).toBe('#2B6DE8')
+    expect(teamColors('Tigres UANL').primary).toBe('#FFDD00')
+    expect(teamColors('Monterrey', 'MTY').primary).toBe('#0033A0')
+    expect(teamColors('Pumas UNAM').primary).toBe('#C5A880')
+    expect(teamColors('Toluca').primary).toBe('#E4002B')
+  })
+  it('la abreviatura también resuelve el club', () => {
+    expect(teamColors('Monterrey', 'MTY').primary).toBe('#0033A0')
+    expect(teamColors('Guadalajara', 'GDL').primary).toBe('#E31837')
+  })
+  it('un equipo fuera de la lista usa un tono estable derivado del nombre', () => {
+    const a = teamColors('Equipo Inventado')
+    const b = teamColors('Equipo Inventado')
+    expect(a.primary).toBe(b.primary)
+    expect(a.glow).toContain('0.45')
+  })
+  it('el gradiente de versus usa los colores de los dos equipos', () => {
+    const g = versusGradient('América', 'Guadalajara', 'AME', 'GDL')
+    expect(g).toContain('#FFDD00')
+    expect(g).toContain('#E31837')
   })
 })
 
