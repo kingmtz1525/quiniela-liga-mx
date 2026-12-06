@@ -1,0 +1,281 @@
+// Quiniela Liga MX — lógica pura (sin Supabase ni red): puntos, tabla,
+// parseo de la API pública de ESPN y texto para compartir.
+// Regla de Cesar (2026-12-06): 1 punto SOLO por acertar quién gana
+// (Local / Empate / Visita). Sin puntos por marcador exacto; el
+// participante no escribe marcador, solo elige Local/Empate/Visita.
+
+export type Pick = 'home' | 'draw' | 'away'
+export type MatchStatus = 'scheduled' | 'live' | 'finished'
+
+export interface Match {
+  id: string
+  round_id: string
+  espn_event_id: string | null
+  home_team: string
+  away_team: string
+  home_short: string | null
+  away_short: string | null
+  home_logo_url: string | null
+  away_logo_url: string | null
+  kickoff: string
+  home_score: number | null
+  away_score: number | null
+  status: MatchStatus
+  result: Pick | null
+}
+
+export interface Participant {
+  id: string
+  round_id: string
+  name: string
+  phone: string | null
+}
+
+export interface PickRow {
+  id: string
+  participant_id: string
+  match_id: string
+  pick: Pick
+}
+
+export interface Round {
+  id: string
+  title: string
+  code: string
+  status: 'open' | 'closed'
+  created_at: string
+}
+
+export const PICK_LABEL: Record<Pick, string> = {
+  home: 'Local',
+  draw: 'Empate',
+  away: 'Visita',
+}
+
+/** Resultado (quién gana) a partir del marcador. Null si aún no hay marcador. */
+export function deriveResult(
+  homeScore: number | null,
+  awayScore: number | null,
+): Pick | null {
+  if (homeScore === null || awayScore === null) return null
+  if (homeScore > awayScore) return 'home'
+  if (homeScore < awayScore) return 'away'
+  return 'draw'
+}
+
+/** 1 punto si el pronóstico coincide con el resultado; 0 en cualquier otro caso. */
+export function pointsForPick(pick: Pick | null, result: Pick | null): number {
+  if (!pick || !result) return 0
+  return pick === result ? 1 : 0
+}
+
+export interface StandingRow {
+  participant: Participant
+  points: number
+  hits: number
+  played: number // partidos terminados en los que participó con pronóstico
+  pending: number // partidos sin terminar con pronóstico
+}
+
+/**
+ * Tabla de posiciones: puntos desc, desempate por aciertos y luego por nombre.
+ * (Con la regla actual puntos == aciertos, el desempate real es el nombre;
+ * se deja `hits` explícito por si la regla cambia después.)
+ */
+export function computeStandings(
+  participants: Participant[],
+  matches: Match[],
+  picks: PickRow[],
+): StandingRow[] {
+  const finished = new Map(matches.filter((m) => m.status === 'finished').map((m) => [m.id, m]))
+  const byParticipant = new Map<string, PickRow[]>()
+  for (const p of picks) {
+    const list = byParticipant.get(p.participant_id) ?? []
+    list.push(p)
+    byParticipant.set(p.participant_id, list)
+  }
+  const rows: StandingRow[] = participants.map((participant) => {
+    let points = 0
+    let played = 0
+    let pending = 0
+    for (const pick of byParticipant.get(participant.id) ?? []) {
+      const match = finished.get(pick.match_id)
+      if (match) {
+        played += 1
+        points += pointsForPick(pick.pick, match.result)
+      } else {
+        pending += 1
+      }
+    }
+    return { participant, points, hits: points, played, pending }
+  })
+  rows.sort(
+    (a, b) =>
+      b.points - a.points ||
+      b.hits - a.hits ||
+      a.participant.name.localeCompare(b.participant.name, 'es'),
+  )
+  return rows
+}
+
+/** ¿Todavía se puede pronosticar este partido? No, una vez que ya empezó. */
+export function canPick(match: Match, now: Date = new Date()): boolean {
+  return new Date(match.kickoff).getTime() > now.getTime()
+}
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+/** Código corto de 6 caracteres para el link /q/<code>. Sin 0/O/1/I para no confundir. */
+export function generateRoundCode(random: () => number = Math.random): string {
+  let code = ''
+  for (let i = 0; i < 6; i += 1) {
+    code += CODE_ALPHABET[Math.floor(random() * CODE_ALPHABET.length)]
+  }
+  return code
+}
+
+// ---- ESPN (API pública, sin llave) ----
+// GET https://site.api.espn.com/apis/site/v2/sports/soccer/mex.1/scoreboard
+// (opcional ?dates=YYYYMMDD). Verificado 2026-12-06: HTTP 200.
+// Estructura por evento: events[].id, events[].date,
+// competitions[0].status.type.state ('pre' | 'in' | 'post', completed),
+// competitions[0].competitors[] con homeAway, team.displayName,
+// team.abbreviation y score (texto, ej. "2").
+
+export interface EspnParsedMatch {
+  espn_event_id: string
+  home_team: string
+  away_team: string
+  home_short: string | null
+  away_short: string | null
+  home_logo_url: string | null
+  away_logo_url: string | null
+  kickoff: string
+  home_score: number | null
+  away_score: number | null
+  status: MatchStatus
+  result: Pick | null
+}
+
+interface EspnCompetitor {
+  homeAway?: string
+  score?: string | null
+  team?: { displayName?: string; abbreviation?: string | null; logo?: string | null }
+}
+
+function parseScore(raw: string | null | undefined): number | null {
+  if (raw === null || raw === undefined || raw === '') return null
+  const n = Number(raw)
+  return Number.isFinite(n) ? n : null
+}
+
+export function parseEspnScoreboard(payload: unknown): EspnParsedMatch[] {
+  if (!payload || typeof payload !== 'object') return []
+  const events = (payload as { events?: unknown[] }).events
+  if (!Array.isArray(events)) return []
+  const out: EspnParsedMatch[] = []
+  for (const event of events) {
+    if (!event || typeof event !== 'object') continue
+    const ev = event as {
+      id?: unknown
+      date?: unknown
+      competitions?: Array<{
+        status?: { type?: { state?: string; completed?: boolean } }
+        competitors?: EspnCompetitor[]
+      }>
+    }
+    const competition = ev.competitions?.[0]
+    if (!competition || typeof ev.id !== 'string' || typeof ev.date !== 'string') continue
+    const competitors = competition.competitors ?? []
+    const home = competitors.find((c) => c.homeAway === 'home')
+    const away = competitors.find((c) => c.homeAway === 'away')
+    if (!home?.team?.displayName || !away?.team?.displayName) continue
+    const state = competition.status?.type?.state
+    const completed = competition.status?.type?.completed === true
+    const status: MatchStatus =
+      state === 'post' || completed ? 'finished' : state === 'in' ? 'live' : 'scheduled'
+    const homeScore = parseScore(home.score)
+    const awayScore = parseScore(away.score)
+    out.push({
+      espn_event_id: ev.id,
+      home_team: home.team.displayName,
+      away_team: away.team.displayName,
+      home_short: home.team.abbreviation ?? null,
+      away_short: away.team.abbreviation ?? null,
+      home_logo_url: typeof home.team.logo === 'string' ? home.team.logo : null,
+      away_logo_url: typeof away.team.logo === 'string' ? away.team.logo : null,
+      kickoff: ev.date,
+      home_score: homeScore,
+      away_score: awayScore,
+      status,
+      result: status === 'finished' ? deriveResult(homeScore, awayScore) : null,
+    })
+  }
+  return out
+}
+
+// ---- Logos y avatares (fallback cuando la imagen no carga) ----
+
+/** Iniciales para el círculo de fallback: abreviatura si hay, si no las primeras letras. */
+export function teamInitials(name: string, short?: string | null): string {
+  if (short) return short.slice(0, 3).toUpperCase()
+  const words = name
+    .replace(/^(Club|Club de Fútbol|C\.?F\.?)\s+/i, '')
+    .split(/\s+/)
+    .filter(Boolean)
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase()
+  return (words[0][0] + words[1][0]).toUpperCase()
+}
+
+/** Tono (0-359) estable por nombre, para el color del círculo de fallback. */
+export function avatarHue(name: string): number {
+  let hash = 0
+  for (let i = 0; i < name.length; i += 1) {
+    hash = (hash * 31 + name.charCodeAt(i)) % 360
+  }
+  return hash
+}
+
+// ---- Texto para compartir (WhatsApp / Telegram) ----
+
+export function buildStandingsText(
+  roundTitle: string,
+  standings: StandingRow[],
+  totalMatches: number,
+  finishedMatches: number,
+): string {
+  const lines = [
+    `🏆 Tabla Quiniela — ${roundTitle}`,
+    `Partidos terminados: ${finishedMatches}/${totalMatches}`,
+    '',
+  ]
+  if (standings.length === 0) {
+    lines.push('Aún no hay participantes.')
+  } else {
+    standings.forEach((row, i) => {
+      const medal = i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : `${i + 1}. `
+      lines.push(`${medal}${row.participant.name} — ${row.points} pt${row.points === 1 ? '' : 's'}`)
+    })
+  }
+  lines.push('', '⚽ Quiniela Liga MX')
+  return lines.join('\n')
+}
+
+export function buildMatchFinishedText(
+  roundTitle: string,
+  match: Match,
+  standings: StandingRow[],
+  totalMatches: number,
+  finishedMatches: number,
+): string {
+  const score =
+    match.home_score !== null && match.away_score !== null
+      ? `${match.home_score} - ${match.away_score}`
+      : '—'
+  const header = [
+    `⚽ Final: ${match.home_team} ${score} ${match.away_team}`,
+    '',
+    buildStandingsText(roundTitle, standings, totalMatches, finishedMatches),
+  ]
+  return header.join('\n')
+}

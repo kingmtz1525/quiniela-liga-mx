@@ -1,0 +1,21 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import App from './App'
+import './index.css'
+import { registerSW } from 'virtual:pwa-register'
+import { ErrorBoundary } from './lib/ErrorBoundary'
+
+document.addEventListener('contextmenu', (e) => {
+  const t = e.target as HTMLElement | null
+  if (t?.closest('input, textarea, select, [contenteditable]')) return
+  e.preventDefault()
+})
+
+registerSW({ immediate: true })
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+  </StrictMode>,
+)

@@ -1,0 +1,277 @@
+import { describe, expect, it } from 'vitest'
+import {
+  avatarHue,
+  buildMatchFinishedText,
+  buildStandingsText,
+  canPick,
+  computeStandings,
+  deriveResult,
+  generateRoundCode,
+  parseEspnScoreboard,
+  pointsForPick,
+  teamInitials,
+  type Match,
+  type Participant,
+  type PickRow,
+} from './quiniela'
+
+function match(partial: Partial<Match> & { id: string }): Match {
+  return {
+    round_id: 'r1',
+    espn_event_id: null,
+    home_team: 'América',
+    away_team: 'Chivas',
+    home_short: 'AME',
+    away_short: 'CHI',
+    home_logo_url: null,
+    away_logo_url: null,
+    kickoff: '2026-12-06T20:00:00Z',
+    home_score: null,
+    away_score: null,
+    status: 'scheduled',
+    result: null,
+    ...partial,
+  }
+}
+
+function participant(id: string, name: string): Participant {
+  return { id, round_id: 'r1', name, phone: null }
+}
+
+describe('deriveResult', () => {
+  it('local gana cuando mete más goles', () => {
+    expect(deriveResult(2, 1)).toBe('home')
+  })
+  it('visita gana cuando mete más goles', () => {
+    expect(deriveResult(0, 3)).toBe('away')
+  })
+  it('empate con mismo marcador', () => {
+    expect(deriveResult(1, 1)).toBe('draw')
+  })
+  it('sin marcador no hay resultado', () => {
+    expect(deriveResult(null, null)).toBeNull()
+    expect(deriveResult(1, null)).toBeNull()
+  })
+})
+
+describe('pointsForPick: 1 punto solo por acertar quién gana', () => {
+  it('acierta local: 1 punto', () => {
+    expect(pointsForPick('home', 'home')).toBe(1)
+  })
+  it('acierta empate: 1 punto', () => {
+    expect(pointsForPick('draw', 'draw')).toBe(1)
+  })
+  it('acierta visita: 1 punto', () => {
+    expect(pointsForPick('away', 'away')).toBe(1)
+  })
+  it('falla: 0 puntos', () => {
+    expect(pointsForPick('home', 'away')).toBe(0)
+    expect(pointsForPick('draw', 'home')).toBe(0)
+  })
+  it('partido sin terminar: 0 puntos', () => {
+    expect(pointsForPick('home', null)).toBe(0)
+    expect(pointsForPick(null, 'home')).toBe(0)
+  })
+})
+
+describe('parseEspnScoreboard', () => {
+  const payload = {
+    events: [
+      {
+        id: '401931999',
+        date: '2026-12-04T03:00Z',
+        competitions: [
+          {
+            status: { type: { state: 'post', completed: true } },
+            competitors: [
+              { homeAway: 'home', score: '0', team: { displayName: 'Monterrey', abbreviation: 'MTY', logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/220.png' } },
+              { homeAway: 'away', score: '0', team: { displayName: 'Guadalajara', abbreviation: 'GDL', logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/219.png' } },
+            ],
+          },
+        ],
+      },
+      {
+        id: '401931987',
+        date: '2026-12-07T02:07Z',
+        competitions: [
+          {
+            status: { type: { state: 'pre', completed: false } },
+            competitors: [
+              { homeAway: 'home', score: null, team: { displayName: 'Guadalajara', abbreviation: 'GDL' } },
+              { homeAway: 'away', score: null, team: { displayName: 'Monterrey', abbreviation: 'MTY' } },
+            ],
+          },
+        ],
+      },
+      {
+        id: '401932000',
+        date: '2026-12-06T20:00Z',
+        competitions: [
+          {
+            status: { type: { state: 'in', completed: false } },
+            competitors: [
+              { homeAway: 'home', score: '2', team: { displayName: 'Tigres', abbreviation: 'TIG' } },
+              { homeAway: 'away', score: '1', team: { displayName: 'Toluca', abbreviation: 'TOL' } },
+            ],
+          },
+        ],
+      },
+      { id: 'sin-competencia', date: '2026-12-06T20:00Z', competitions: [] },
+    ],
+  }
+
+  it('convierte eventos de ESPN a partidos', () => {
+    const parsed = parseEspnScoreboard(payload)
+    expect(parsed).toHaveLength(3)
+    expect(parsed[1].home_team).toBe('Guadalajara')
+    expect(parsed[1].away_team).toBe('Monterrey')
+    expect(parsed[1].home_short).toBe('GDL')
+    expect(parsed[1].kickoff).toBe('2026-12-07T02:07Z')
+  })
+
+  it('guarda el logo de cada equipo desde ESPN', () => {
+    const parsed = parseEspnScoreboard(payload)
+    expect(parsed[0].home_logo_url).toBe('https://a.espncdn.com/i/teamlogos/soccer/500/220.png')
+    expect(parsed[0].away_logo_url).toBe('https://a.espncdn.com/i/teamlogos/soccer/500/219.png')
+    expect(parsed[1].home_logo_url).toBeNull()
+  })
+
+  it('partido terminado: status finished y resultado empate 0-0', () => {
+    const parsed = parseEspnScoreboard(payload)
+    expect(parsed[0].status).toBe('finished')
+    expect(parsed[0].home_score).toBe(0)
+    expect(parsed[0].away_score).toBe(0)
+    expect(parsed[0].result).toBe('draw')
+  })
+
+  it('partido programado: sin marcador ni resultado', () => {
+    const parsed = parseEspnScoreboard(payload)
+    expect(parsed[1].status).toBe('scheduled')
+    expect(parsed[1].home_score).toBeNull()
+    expect(parsed[1].result).toBeNull()
+  })
+
+  it('partido en vivo: status live y marcador parcial sin resultado', () => {
+    const parsed = parseEspnScoreboard(payload)
+    expect(parsed[2].status).toBe('live')
+    expect(parsed[2].home_score).toBe(2)
+    expect(parsed[2].result).toBeNull()
+  })
+
+  it('ignora eventos sin competencia y payloads vacíos', () => {
+    expect(parseEspnScoreboard({ events: [] })).toEqual([])
+    expect(parseEspnScoreboard(null)).toEqual([])
+    expect(parseEspnScoreboard({})).toEqual([])
+  })
+})
+
+describe('computeStandings', () => {
+  const matches: Match[] = [
+    match({ id: 'm1', status: 'finished', result: 'home', home_score: 2, away_score: 0 }),
+    match({ id: 'm2', status: 'finished', result: 'draw', home_score: 1, away_score: 1 }),
+    match({ id: 'm3', status: 'scheduled' }),
+  ]
+  const participants = [participant('p1', 'Cesar'), participant('p2', 'Ana'), participant('p3', 'Luis')]
+  const picks: PickRow[] = [
+    { id: 'k1', participant_id: 'p1', match_id: 'm1', pick: 'home' },
+    { id: 'k2', participant_id: 'p1', match_id: 'm2', pick: 'home' },
+    { id: 'k3', participant_id: 'p2', match_id: 'm1', pick: 'away' },
+    { id: 'k4', participant_id: 'p2', match_id: 'm2', pick: 'draw' },
+    { id: 'k5', participant_id: 'p3', match_id: 'm1', pick: 'home' },
+    { id: 'k6', participant_id: 'p3', match_id: 'm2', pick: 'draw' },
+    { id: 'k7', participant_id: 'p3', match_id: 'm3', pick: 'away' },
+  ]
+
+  it('ordena por puntos desc y desempata por nombre', () => {
+    const rows = computeStandings(participants, matches, picks)
+    expect(rows.map((r) => r.participant.name)).toEqual(['Luis', 'Ana', 'Cesar'])
+    expect(rows[0].points).toBe(2)
+    expect(rows[1].points).toBe(1)
+    expect(rows[2].points).toBe(1)
+  })
+
+  it('cuenta partidos jugados y pendientes', () => {
+    const rows = computeStandings(participants, matches, picks)
+    const luis = rows.find((r) => r.participant.name === 'Luis')!
+    expect(luis.played).toBe(2)
+    expect(luis.pending).toBe(1)
+  })
+
+  it('sin pronósticos todos quedan en 0', () => {
+    const rows = computeStandings(participants, matches, [])
+    expect(rows.every((r) => r.points === 0)).toBe(true)
+  })
+})
+
+describe('canPick: bloqueo tras el inicio del partido', () => {
+  const now = new Date('2026-12-06T19:00:00Z')
+
+  it('se puede pronosticar antes del inicio', () => {
+    expect(canPick(match({ id: 'm1', kickoff: '2026-12-06T20:00:00Z' }), now)).toBe(true)
+  })
+  it('no se puede pronosticar después del inicio', () => {
+    expect(canPick(match({ id: 'm1', kickoff: '2026-12-06T18:00:00Z' }), now)).toBe(false)
+  })
+  it('no se puede pronosticar justo en el minuto del inicio', () => {
+    expect(canPick(match({ id: 'm1', kickoff: '2026-12-06T19:00:00Z' }), now)).toBe(false)
+  })
+})
+
+describe('generateRoundCode', () => {
+  it('genera códigos de 6 caracteres sin caracteres confusos', () => {
+    for (let i = 0; i < 20; i += 1) {
+      const code = generateRoundCode()
+      expect(code).toMatch(/^[A-Z2-9]{6}$/)
+      expect(code).not.toMatch(/[01IO]/)
+    }
+  })
+  it('genera códigos distintos', () => {
+    const codes = new Set(Array.from({ length: 20 }, () => generateRoundCode()))
+    expect(codes.size).toBeGreaterThan(15)
+  })
+})
+
+describe('iniciales y color de fallback del logo', () => {
+  it('usa la abreviatura cuando hay', () => {
+    expect(teamInitials('Monterrey', 'MTY')).toBe('MTY')
+  })
+  it('sin abreviatura usa las iniciales del nombre', () => {
+    expect(teamInitials('Guadalajara', null)).toBe('GU')
+    expect(teamInitials('América', null)).toBe('AM')
+  })
+  it('el tono es estable para el mismo nombre', () => {
+    expect(avatarHue('Cesar')).toBe(avatarHue('Cesar'))
+    expect(avatarHue('Cesar')).toBeGreaterThanOrEqual(0)
+    expect(avatarHue('Cesar')).toBeLessThan(360)
+  })
+})
+
+describe('texto para compartir', () => {
+  const standings = computeStandings(
+    [participant('p1', 'Cesar'), participant('p2', 'Ana')],
+    [match({ id: 'm1', status: 'finished', result: 'home' })],
+    [
+      { id: 'k1', participant_id: 'p1', match_id: 'm1', pick: 'home' },
+      { id: 'k2', participant_id: 'p2', match_id: 'm1', pick: 'away' },
+    ],
+  )
+
+  it('la tabla incluye medallas, nombres y puntos', () => {
+    const text = buildStandingsText('Jornada 1', standings, 1, 1)
+    expect(text).toContain('🥇 Cesar — 1 pt')
+    expect(text).toContain('🥈 Ana — 0 pts')
+    expect(text).toContain('Partidos terminados: 1/1')
+  })
+
+  it('el aviso de partido terminado incluye el marcador y la tabla', () => {
+    const text = buildMatchFinishedText(
+      'Jornada 1',
+      match({ id: 'm1', status: 'finished', result: 'home', home_score: 2, away_score: 0 }),
+      standings,
+      1,
+      1,
+    )
+    expect(text).toContain('Final: América 2 - 0 Chivas')
+    expect(text).toContain('🥇 Cesar')
+  })
+})
