@@ -18,6 +18,8 @@ import {
   computeStandings,
   ENTRY_FEE_MXN,
   isLocked,
+  isPaid,
+  paymentWhatsAppUrl,
   PICK_LABEL,
   pointsForPick,
   potSummary,
@@ -66,6 +68,9 @@ export default function QuinielaPage() {
   const confirmRef = useRef<HTMLDivElement | null>(null)
   // Tarjeta descargable de Mi Quiniela.
   const cardRef = useRef<HTMLDivElement | null>(null)
+  // Instancia oculta de la tarjeta a 1080 px para la captura: es la que se
+  // convierte a PNG (nítida), no la visible que en el teléfono mide ~360 px.
+  const captureRef = useRef<HTMLDivElement | null>(null)
   const [downloading, setDownloading] = useState(false)
   const [downloadError, setDownloadError] = useState<string | null>(null)
 
@@ -125,7 +130,12 @@ export default function QuinielaPage() {
   )
   // Bloqueo al enviar: si me.submitted_at ya está puesto, nada se puede modificar.
   const locked = isLocked(me)
-  const pot = useMemo(() => potSummary(participants.length), [participants.length])
+  // El bote solo cuenta los pagos confirmados; los pendientes se informan aparte.
+  const paidCount = useMemo(() => participants.filter(isPaid).length, [participants])
+  const pot = useMemo(
+    () => potSummary(paidCount, participants.length - paidCount),
+    [paidCount, participants.length],
+  )
   const finishedCount = matches.filter((m) => m.status === 'finished').length
   const myPicks = useMemo(() => {
     const map = new Map<string, Pick>()
@@ -236,11 +246,14 @@ export default function QuinielaPage() {
   }
 
   async function downloadCard() {
-    if (!cardRef.current || !round || !me) return
+    // Se captura la instancia oculta a 1080 px (nítida); si por algo no está
+    // montada, se usa la tarjeta visible como respaldo.
+    const node = captureRef.current ?? cardRef.current
+    if (!node || !round || !me) return
     setDownloading(true)
     setDownloadError(null)
     try {
-      await downloadQuinielaImage(cardRef.current, quinielaImageFileName(round.code, me.name))
+      await downloadQuinielaImage(node, quinielaImageFileName(round.code, me.name))
     } catch {
       setDownloadError('No se pudo generar la imagen. Inténtalo de nuevo.')
     } finally {
@@ -348,6 +361,27 @@ export default function QuinielaPage() {
             Tu quiniela ya fue enviada y ya no se puede modificar: ni tus pronósticos ni tu
             nombre. Así quedó registrada.
           </p>
+          {isPaid(me) ? (
+            <p className="good" style={{ marginBottom: 0 }}>
+              ✅ Pago confirmado — tu quiniela participa por el premio.
+            </p>
+          ) : (
+            <>
+              <p className="muted" style={{ marginBottom: '0.5rem' }}>
+                💰 Pago pendiente: para que tu quiniela cuente por el premio, manda tu
+                comprobante de pago a Cesar por WhatsApp. Este mensaje es el aviso que le
+                llega a él para confirmar tu pago.
+              </p>
+              <a
+                className="btn btn-primary"
+                href={paymentWhatsAppUrl(me.name, round.title, round.code)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Enviar comprobante por WhatsApp
+              </a>
+            </>
+          )}
         </div>
       )}
 
@@ -553,6 +587,11 @@ export default function QuinielaPage() {
                         {row.participant.name}
                         {row.participant.id === me?.id ? ' (tú)' : ''}
                       </span>
+                      {!isPaid(row.participant) && (
+                        <span className="badge badge-pending" style={{ marginLeft: '0.4rem' }}>
+                          Pago pendiente
+                        </span>
+                      )}
                       <br />
                       <span className="leader-meta">
                         {row.played} terminados · {row.hits} acierto{row.hits === 1 ? '' : 's'}
@@ -570,7 +609,7 @@ export default function QuinielaPage() {
               ))}
               <p className="muted small">
                 {finishedCount}/{matches.length} partidos terminados · 1 punto por acertar quién gana.
-                La racha 🔥 es de aciertos seguidos.
+                La racha 🔥 es de aciertos seguidos. Solo los pagos confirmados participan por el premio.
               </p>
             </div>
           )}
@@ -605,8 +644,14 @@ export default function QuinielaPage() {
           <div className="card">
             <h3 style={{ marginTop: 0 }}>Bote</h3>
             <p className="muted" style={{ marginBottom: '0.25rem' }}>
-              {pot.participantes} participante{pot.participantes === 1 ? '' : 's'} × ${ENTRY_FEE_MXN} ={' '}
+              {pot.participantes} pagado{pot.participantes === 1 ? '' : 's'} × ${ENTRY_FEE_MXN} ={' '}
               <strong>${pot.recaudado}</strong>
+              {pot.pendientes > 0 && (
+                <>
+                  {' '}
+                  · {pot.pendientes} pendiente{pot.pendientes === 1 ? '' : 's'} (aún no cuentan)
+                </>
+              )}
             </p>
             <p className="muted" style={{ marginBottom: '0.25rem' }}>
               Menos ${ADMIN_FEE_MXN} por costo administrativo
@@ -615,7 +660,7 @@ export default function QuinielaPage() {
               Premio: <strong>${pot.premio}</strong>
             </p>
             <p className="muted small" style={{ marginTop: '0.5rem' }}>
-              El cobro se hace fuera de la app; esto es solo informativo.
+              Solo los pagos confirmados participan por el premio. El cobro se hace fuera de la app.
             </p>
           </div>
 
@@ -683,6 +728,28 @@ export default function QuinielaPage() {
             </div>
           )}
         </>
+      )}
+
+      {/* Instancia oculta de la tarjeta a 1080 px para la descarga nítida.
+          Está fuera de la pantalla (no se ve ni estorba) y solo se usa para
+          convertir a PNG; la visible sigue a 560 px. */}
+      {me && (
+        <div
+          aria-hidden="true"
+          style={{ position: 'fixed', left: '-10000px', top: 0, width: 1080, pointerEvents: 'none' }}
+        >
+          <QuinielaCard
+            ref={captureRef}
+            participant={me}
+            round={round}
+            matches={matches}
+            pickByMatch={draft}
+            points={myRow?.points ?? 0}
+            pot={pot}
+            locked={locked}
+            width={1080}
+          />
+        </div>
       )}
 
       <nav className="bottom-nav" aria-label="Secciones de la quiniela">

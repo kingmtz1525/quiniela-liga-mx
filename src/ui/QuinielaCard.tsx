@@ -3,6 +3,17 @@
 // literales del tema oscuro (#0A0E17, neón #00E676, cian #22D3EE): al
 // convertir a imagen se clona el nodo y las variables CSS del tema no
 // siempre se resuelven igual, así que aquí no se depende de ellas.
+//
+// Nitidez (Cesar, 2026-12-06 ~17:16 CST): la tarjeta se puede renderizar a
+// un ancho fijo grande (1080 px, instancia oculta para la captura) y todas
+// las medidas escalan con ese ancho (factor s = width/560), así nada se
+// renderiza chico y luego se escala. La conversión espera a que las fuentes
+// carguen (document.fonts.ready, en quinielaImage.ts) y usa pixelRatio 3.
+//
+// Código de la ronda: badge visible en el encabezado ("FINAL · 3GYGP6") y
+// marca de agua grande, diagonal, con opacidad baja (~0.07), DETRÁS del
+// contenido (z-index 0; todo el texto va en un contenedor con z-index 1),
+// para que se vea a qué quiniela pertenece sin cruzar las letras.
 import { forwardRef, useState } from 'react'
 import {
   avatarHue,
@@ -23,6 +34,7 @@ const ACCENT = '#00e676'
 const CYAN = '#22d3ee'
 const CARD_BG = '#121a2b'
 const LINE = 'rgba(255,255,255,0.12)'
+const WATERMARK_OPACITY = 0.07
 
 /** Escudo con fallback: si el logo de ESPN no carga, círculo con iniciales. */
 function CardLogo({
@@ -81,158 +93,222 @@ export interface QuinielaCardProps {
   points: number
   pot: PotSummary
   locked: boolean
+  /**
+   * Ancho fijo de la tarjeta en px (default 560, la vista en pantalla).
+   * Para la descarga se renderiza una instancia oculta a 1080 px: todas
+   * las medidas escalan con width/560 para que la imagen salga nítida.
+   */
+  width?: number
 }
 
 /**
  * Tarjeta de la quiniela, en el tema oscuro de la app. Se muestra en la
  * pestaña Mi Quiniela y es el nodo que se convierte a PNG para descargar.
- * Ancho fijo (560px) para que la imagen salga igual en cualquier teléfono.
  */
 export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
-  function QuinielaCard({ participant, round, matches, pickByMatch, points, pot, locked }, ref) {
+  function QuinielaCard({ participant, round, matches, pickByMatch, points, pot, locked, width }, ref) {
+    const w = width ?? 560
+    // Escala de todas las medidas respecto al diseño base de 560 px.
+    const s = w / 560
+    const px = (n: number) => Math.round(n * s)
     const finishedCount = matches.filter((m) => m.status === 'finished').length
     return (
       <div
         ref={ref}
         style={{
-          width: 560,
+          position: 'relative',
+          overflow: 'hidden',
+          width: w,
           maxWidth: '100%',
           margin: '0 auto',
           background: `linear-gradient(160deg, #0e1524 0%, ${CARD_BG} 55%, #0a0e17 100%)`,
           border: `1px solid ${LINE}`,
-          borderRadius: 18,
-          padding: 20,
+          borderRadius: px(18),
+          padding: px(20),
           color: INK,
           fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
           boxSizing: 'border-box',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-          <img
-            src={LIGA_MX_LOGO_URL}
-            alt="Liga MX"
-            width={40}
-            height={40}
-            crossOrigin="anonymous"
-            style={{ objectFit: 'contain', display: 'block' }}
-            onError={(e) => {
-              ;(e.target as HTMLImageElement).style.display = 'none'
-            }}
-          />
-          <div>
-            <div
-              style={{
-                fontFamily: "'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif",
-                fontWeight: 800,
-                fontSize: 26,
-                letterSpacing: '0.04em',
-                textTransform: 'uppercase',
-                lineHeight: 1,
-              }}
-            >
-              Quiniela Liga MX
-            </div>
-            <div style={{ color: MUTED, fontSize: 13 }}>
-              {round.title} · Código {round.code}
-            </div>
-          </div>
-        </div>
+        {/* Marca de agua: el código de la ronda, grande y diagonal, DETRÁS
+            del contenido (z-index 0) y con opacidad baja, para que no cruce
+            las letras. Todo el contenido va en el contenedor con z-index 1. */}
         <div
+          aria-hidden="true"
           style={{
-            height: 3,
-            borderRadius: 999,
-            background: `linear-gradient(90deg, ${ACCENT}, ${CYAN})`,
-            margin: '10px 0 14px',
-          }}
-        />
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-          <div style={{ fontSize: 19, fontWeight: 800 }}>{participant.name}</div>
-          <div style={{ textAlign: 'right', flexShrink: 0 }}>
-            <div style={{ fontSize: 22, fontWeight: 800, color: ACCENT, lineHeight: 1 }}>
-              {points} pt{points === 1 ? '' : 's'}
-            </div>
-            <div style={{ color: MUTED, fontSize: 12 }}>
-              {finishedCount}/{matches.length} terminados
-            </div>
-          </div>
-        </div>
-        {locked && (
-          <div style={{ color: ACCENT, fontSize: 13, fontWeight: 700, marginTop: 4 }}>
-            🔒 Quiniela enviada — ya no se puede modificar
-          </div>
-        )}
-        <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>
-          {matches.map((m) => {
-            const pick = pickByMatch.get(m.id) ?? null
-            const done = m.status === 'finished'
-            const hit = done && pick !== null && pick === m.result
-            return (
-              <div
-                key={m.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  border: `1px solid ${LINE}`,
-                  borderRadius: 12,
-                  background: 'rgba(255,255,255,0.03)',
-                  padding: '8px 10px',
-                }}
-              >
-                <CardLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={40} />
-                <span style={{ fontWeight: 700, fontSize: 14, flex: 1, minWidth: 0 }}>
-                  {m.home_short ?? m.home_team}
-                  <span style={{ color: MUTED, fontWeight: 400 }}> vs </span>
-                  {m.away_short ?? m.away_team}
-                </span>
-                <CardLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={40} />
-                <span
-                  style={{
-                    fontWeight: 800,
-                    fontSize: 14,
-                    color: pick ? ACCENT : MUTED,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {pick ? PICK_LABEL[pick] : '—'}
-                </span>
-                {done && (
-                  <span style={{ fontSize: 13, color: MUTED, whiteSpace: 'nowrap' }}>
-                    {m.home_score}-{m.away_score}{' '}
-                    <span style={{ color: hit ? ACCENT : '#ff5470', fontWeight: 800 }}>
-                      {pick ? (hit ? '✓' : '✗') : '·'}
-                    </span>
-                  </span>
-                )}
-              </div>
-            )
-          })}
-          {matches.length === 0 && (
-            <div style={{ color: MUTED, fontSize: 14 }}>Aún no hay partidos en esta ronda.</div>
-          )}
-        </div>
-        <div
-          style={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 0,
             display: 'flex',
-            justifyContent: 'space-between',
-            gap: 8,
-            marginTop: 14,
-            paddingTop: 10,
-            borderTop: `1px solid ${LINE}`,
-            color: MUTED,
-            fontSize: 13,
+            alignItems: 'center',
+            justifyContent: 'center',
+            pointerEvents: 'none',
+            overflow: 'hidden',
           }}
         >
-          <span>
-            Costo ${ENTRY_FEE_MXN} por participación · {pot.participantes} participante
-            {pot.participantes === 1 ? '' : 's'}
-          </span>
-          <span style={{ color: INK, fontWeight: 700, whiteSpace: 'nowrap' }}>
-            Premio ${pot.premio}
+          <span
+            style={{
+              display: 'block',
+              transform: 'rotate(-18deg)',
+              fontFamily: "'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif",
+              fontWeight: 800,
+              fontSize: px(120),
+              letterSpacing: '0.05em',
+              lineHeight: 1,
+              whiteSpace: 'nowrap',
+              color: `rgba(255,255,255,${WATERMARK_OPACITY})`,
+            }}
+          >
+            {round.code}
           </span>
         </div>
-        <div style={{ color: MUTED, fontSize: 12, marginTop: 6 }}>
-          1 punto por acertar quién gana: Local, Empate o Visita.
+
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: px(10), marginBottom: px(4) }}>
+            <img
+              src={LIGA_MX_LOGO_URL}
+              alt="Liga MX"
+              width={px(40)}
+              height={px(40)}
+              crossOrigin="anonymous"
+              style={{ objectFit: 'contain', display: 'block' }}
+              onError={(e) => {
+                ;(e.target as HTMLImageElement).style.display = 'none'
+              }}
+            />
+            <div>
+              <div
+                style={{
+                  fontFamily: "'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif",
+                  fontWeight: 800,
+                  fontSize: px(26),
+                  letterSpacing: '0.04em',
+                  textTransform: 'uppercase',
+                  lineHeight: 1,
+                }}
+              >
+                Quiniela Liga MX
+              </div>
+              {/* Badge con ronda y código: se ve bien y resalta a qué
+                  quiniela pertenece la tarjeta. */}
+              <span
+                style={{
+                  display: 'inline-block',
+                  marginTop: px(6),
+                  padding: `${px(2)}px ${px(10)}px`,
+                  borderRadius: 999,
+                  border: '1px solid rgba(0,230,118,0.45)',
+                  background: 'rgba(0,230,118,0.14)',
+                  color: ACCENT,
+                  fontSize: px(13),
+                  fontWeight: 800,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {round.title} · {round.code}
+              </span>
+            </div>
+          </div>
+          <div
+            style={{
+              height: px(3),
+              borderRadius: 999,
+              background: `linear-gradient(90deg, ${ACCENT}, ${CYAN})`,
+              margin: `${px(10)}px 0 ${px(14)}px`,
+            }}
+          />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: px(8) }}>
+            <div style={{ fontSize: px(19), fontWeight: 800 }}>{participant.name}</div>
+            <div style={{ textAlign: 'right', flexShrink: 0 }}>
+              <div style={{ fontSize: px(22), fontWeight: 800, color: ACCENT, lineHeight: 1 }}>
+                {points} pt{points === 1 ? '' : 's'}
+              </div>
+              <div style={{ color: MUTED, fontSize: px(12) }}>
+                {finishedCount}/{matches.length} terminados
+              </div>
+            </div>
+          </div>
+          {locked && (
+            <div style={{ color: ACCENT, fontSize: px(13), fontWeight: 700, marginTop: px(4) }}>
+              🔒 Quiniela enviada — ya no se puede modificar
+            </div>
+          )}
+          <div style={{ display: 'grid', gap: px(8), marginTop: px(14) }}>
+            {matches.map((m) => {
+              const pick = pickByMatch.get(m.id) ?? null
+              const done = m.status === 'finished'
+              const hit = done && pick !== null && pick === m.result
+              return (
+                <div
+                  key={m.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: px(8),
+                    border: `1px solid ${LINE}`,
+                    borderRadius: px(12),
+                    background: 'rgba(255,255,255,0.03)',
+                    padding: `${px(8)}px ${px(10)}px`,
+                  }}
+                >
+                  <CardLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={px(40)} />
+                  <span style={{ fontWeight: 700, fontSize: px(14), flex: 1, minWidth: 0 }}>
+                    {m.home_short ?? m.home_team}
+                    <span style={{ color: MUTED, fontWeight: 400 }}> vs </span>
+                    {m.away_short ?? m.away_team}
+                  </span>
+                  <CardLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={px(40)} />
+                  <span
+                    style={{
+                      fontWeight: 800,
+                      fontSize: px(14),
+                      color: pick ? ACCENT : MUTED,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {pick ? PICK_LABEL[pick] : '—'}
+                  </span>
+                  {done && (
+                    <span style={{ fontSize: px(13), color: MUTED, whiteSpace: 'nowrap' }}>
+                      {m.home_score}-{m.away_score}{' '}
+                      <span style={{ color: hit ? ACCENT : '#ff5470', fontWeight: 800 }}>
+                        {pick ? (hit ? '✓' : '✗') : '·'}
+                      </span>
+                    </span>
+                  )}
+                </div>
+              )
+            })}
+            {matches.length === 0 && (
+              <div style={{ color: MUTED, fontSize: px(14) }}>Aún no hay partidos en esta ronda.</div>
+            )}
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              gap: px(8),
+              marginTop: px(14),
+              paddingTop: px(10),
+              borderTop: `1px solid ${LINE}`,
+              color: MUTED,
+              fontSize: px(13),
+            }}
+          >
+            <span>
+              Costo ${ENTRY_FEE_MXN} por participación · {pot.participantes} pagado
+              {pot.participantes === 1 ? '' : 's'}
+              {pot.pendientes > 0 && ` · ${pot.pendientes} pendiente${pot.pendientes === 1 ? '' : 's'}`}
+            </span>
+            <span style={{ color: INK, fontWeight: 700, whiteSpace: 'nowrap' }}>
+              Premio ${pot.premio}
+            </span>
+          </div>
+          <div style={{ color: MUTED, fontSize: px(12), marginTop: px(6) }}>
+            1 punto por acertar quién gana: Local, Empate o Visita.
+          </div>
         </div>
       </div>
     )

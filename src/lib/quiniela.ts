@@ -24,6 +24,9 @@ export interface Match {
   result: Pick | null
 }
 
+/** Estado del pago de la cuota: solo los confirmados participan por el premio. */
+export type PaymentStatus = 'pendiente' | 'confirmado'
+
 export interface Participant {
   id: string
   round_id: string
@@ -32,6 +35,14 @@ export interface Participant {
   // Fecha en que envió su quiniela; null si aún no la envía. En filas
   // creadas antes de la migración 0004 puede venir undefined.
   submitted_at: string | null
+  // Estado del pago (migración 0005, default 'pendiente'). Filas viejas o
+  // sin el campo se tratan como pendientes (isPaid lo resuelve).
+  payment_status: PaymentStatus | null
+}
+
+/** ¿Este participante ya pagó y su pago fue confirmado por el organizador? */
+export function isPaid(participant: Participant | null | undefined): boolean {
+  return participant?.payment_status === 'confirmado'
 }
 
 export interface PickRow {
@@ -164,26 +175,67 @@ export function canPick(match: Match, now: Date = new Date()): boolean {
 // Costo por participación: $30 MXN. Del total recaudado se descuentan $70
 // por costo administrativo; el resto es el premio. Solo informativo: la
 // app no cobra nada, el cobro se hace fuera de la app.
+// REGLA (2026-12-06 ~17:16 CST): el bote solo cuenta a los pagos
+// CONFIRMADOS. Quien envió sin pagar no participa por el premio hasta que
+// Cesar confirme su pago; los pendientes se muestran aparte, no se excluyen
+// de la tabla pero no suman al bote.
 export const ENTRY_FEE_MXN = 30
 export const ADMIN_FEE_MXN = 70
 
+// WhatsApp del organizador (Cesar), el que usa en su negocio: 771 755 39 67
+// (México, código país 52). Aquí va el número completo para wa.me.
+export const ORGANIZER_WHATSAPP = '527717553967'
+
 export interface PotSummary {
+  /** Pagos confirmados: los únicos que cuentan para el premio. */
   participantes: number
+  /** Enviados sin pago confirmado: no suman al bote (todavía). */
+  pendientes: number
   recaudado: number
   admin: number
   premio: number
 }
 
-/** Bote a partir del número de participantes: N × $30, menos $70 de admin. */
-export function potSummary(participantCount: number): PotSummary {
-  const count = Math.max(0, Math.floor(participantCount))
+/**
+ * Bote a partir de los pagos confirmados: N × $30, menos $70 de admin.
+ * `pendingCount` solo se informa (no suma): los pendientes no cuentan para
+ * el premio hasta que el organizador confirme su pago.
+ */
+export function potSummary(paidCount: number, pendingCount = 0): PotSummary {
+  const count = Math.max(0, Math.floor(paidCount))
+  const pending = Math.max(0, Math.floor(pendingCount))
   const recaudado = count * ENTRY_FEE_MXN
   return {
     participantes: count,
+    pendientes: pending,
     recaudado,
     admin: ADMIN_FEE_MXN,
     premio: Math.max(0, recaudado - ADMIN_FEE_MXN),
   }
+}
+
+/**
+ * Mensaje prellenado para que el participante le mande su comprobante de
+ * pago a Cesar por WhatsApp. Este mensaje ES el aviso que le llega a Cesar
+ * de que alguien envió su quiniela y falta confirmar el pago.
+ */
+export function buildPaymentMessage(
+  participantName: string,
+  roundTitle: string,
+  roundCode: string,
+): string {
+  return `Hola, soy ${participantName}, ya envié mi quiniela de la ronda ${roundTitle} (${roundCode}). Te mando mi comprobante de pago.`
+}
+
+/** Link wa.me al WhatsApp del organizador con el mensaje de pago prellenado. */
+export function paymentWhatsAppUrl(
+  participantName: string,
+  roundTitle: string,
+  roundCode: string,
+): string {
+  return `https://wa.me/${ORGANIZER_WHATSAPP}?text=${encodeURIComponent(
+    buildPaymentMessage(participantName, roundTitle, roundCode),
+  )}`
 }
 
 // ---- Bloqueo al enviar (Cesar, 2026-12-06) ----

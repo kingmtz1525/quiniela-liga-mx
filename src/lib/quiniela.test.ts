@@ -3,6 +3,7 @@ import {
   ADMIN_FEE_MXN,
   avatarHue,
   buildMatchFinishedText,
+  buildPaymentMessage,
   buildQuinielaRows,
   buildStandingsText,
   canPick,
@@ -12,7 +13,10 @@ import {
   ENTRY_FEE_MXN,
   generateRoundCode,
   isLocked,
+  isPaid,
+  ORGANIZER_WHATSAPP,
   parseEspnScoreboard,
+  paymentWhatsAppUrl,
   pointsForPick,
   potSummary,
   quinielaImageFileName,
@@ -42,8 +46,13 @@ function match(partial: Partial<Match> & { id: string }): Match {
   }
 }
 
-function participant(id: string, name: string, submitted_at: string | null = null): Participant {
-  return { id, round_id: 'r1', name, phone: null, submitted_at }
+function participant(
+  id: string,
+  name: string,
+  submitted_at: string | null = null,
+  payment_status: 'pendiente' | 'confirmado' = 'pendiente',
+): Participant {
+  return { id, round_id: 'r1', name, phone: null, submitted_at, payment_status }
 }
 
 describe('deriveResult', () => {
@@ -331,20 +340,70 @@ describe('potSummary: cuota $30 y $70 de administración', () => {
     expect(ADMIN_FEE_MXN).toBe(70)
   })
   it('sin participantes no hay bote ni premio', () => {
-    expect(potSummary(0)).toEqual({ participantes: 0, recaudado: 0, admin: 70, premio: 0 })
+    expect(potSummary(0)).toEqual({ participantes: 0, pendientes: 0, recaudado: 0, admin: 70, premio: 0 })
   })
   it('1 participante: $30 recaudados, premio en 0 (no alcanza el admin)', () => {
-    expect(potSummary(1)).toEqual({ participantes: 1, recaudado: 30, admin: 70, premio: 0 })
+    expect(potSummary(1)).toEqual({ participantes: 1, pendientes: 0, recaudado: 30, admin: 70, premio: 0 })
   })
   it('3 participantes: $90 recaudados, premio $20', () => {
-    expect(potSummary(3)).toEqual({ participantes: 3, recaudado: 90, admin: 70, premio: 20 })
+    expect(potSummary(3)).toEqual({ participantes: 3, pendientes: 0, recaudado: 90, admin: 70, premio: 20 })
   })
   it('10 participantes: $300 recaudados, premio $230', () => {
-    expect(potSummary(10)).toEqual({ participantes: 10, recaudado: 300, admin: 70, premio: 230 })
+    expect(potSummary(10)).toEqual({ participantes: 10, pendientes: 0, recaudado: 300, admin: 70, premio: 230 })
   })
   it('el premio nunca es negativo aunque falte para el admin', () => {
     expect(potSummary(2).premio).toBe(0)
-    expect(potSummary(-5)).toEqual({ participantes: 0, recaudado: 0, admin: 70, premio: 0 })
+    expect(potSummary(-5)).toEqual({ participantes: 0, pendientes: 0, recaudado: 0, admin: 70, premio: 0 })
+  })
+})
+
+describe('potSummary: solo los pagos confirmados cuentan para el premio', () => {
+  it('los pendientes no suman al bote, solo se informan', () => {
+    expect(potSummary(2, 1)).toEqual({ participantes: 2, pendientes: 1, recaudado: 60, admin: 70, premio: 0 })
+    expect(potSummary(3, 2)).toEqual({ participantes: 3, pendientes: 2, recaudado: 90, admin: 70, premio: 20 })
+  })
+  it('sin pagados no hay premio aunque haya muchos pendientes', () => {
+    expect(potSummary(0, 5)).toEqual({ participantes: 0, pendientes: 5, recaudado: 0, admin: 70, premio: 0 })
+  })
+  it('5 pagados y 3 pendientes: premio $80 con 3 pendientes informados', () => {
+    expect(potSummary(5, 3)).toEqual({ participantes: 5, pendientes: 3, recaudado: 150, admin: 70, premio: 80 })
+  })
+  it('los conteos negativos se tratan como 0', () => {
+    expect(potSummary(3, -2).pendientes).toBe(0)
+  })
+})
+
+describe('isPaid: estado del pago', () => {
+  it('pendiente por defecto', () => {
+    expect(isPaid(participant('p1', 'Cesar'))).toBe(false)
+    expect(isPaid(null)).toBe(false)
+    expect(isPaid(undefined)).toBe(false)
+  })
+  it('una fila vieja sin el campo (null/undefined) es pendiente', () => {
+    const oldNull = { ...participant('p1', 'Cesar'), payment_status: null } as unknown as Participant
+    const oldMissing = { ...participant('p1', 'Cesar'), payment_status: undefined } as unknown as Participant
+    expect(isPaid(oldNull)).toBe(false)
+    expect(isPaid(oldMissing)).toBe(false)
+  })
+  it('confirmado solo cuando payment_status es "confirmado"', () => {
+    expect(isPaid(participant('p1', 'Cesar', null, 'confirmado'))).toBe(true)
+    expect(isPaid(participant('p1', 'Cesar', null, 'pendiente'))).toBe(false)
+  })
+})
+
+describe('aviso de pago por WhatsApp al organizador', () => {
+  it('el mensaje lleva el nombre, la ronda y el código', () => {
+    const msg = buildPaymentMessage('Cesar', 'FINAL', '3GYGP6')
+    expect(msg).toContain('Cesar')
+    expect(msg).toContain('FINAL')
+    expect(msg).toContain('3GYGP6')
+    expect(msg).toContain('comprobante')
+  })
+  it('el link va al WhatsApp del organizador con el mensaje prellenado', () => {
+    expect(ORGANIZER_WHATSAPP).toBe('527717553967')
+    const url = paymentWhatsAppUrl('Cesar', 'FINAL', '3GYGP6')
+    expect(url.startsWith('https://wa.me/527717553967?text=')).toBe(true)
+    expect(decodeURIComponent(url)).toContain('ya envié mi quiniela de la ronda FINAL (3GYGP6)')
   })
 })
 
@@ -396,8 +455,9 @@ describe('buildQuinielaRows: renglones de la quiniela de un participante', () =>
     expect(rows).toHaveLength(3)
     expect(rows.map((r) => r.match.id)).toEqual(['m1', 'm2', 'm3'])
   })
-  it('el bote del organizador usa a todos los participantes (potSummary)', () => {
-    expect(potSummary(5)).toEqual({ participantes: 5, recaudado: 150, admin: 70, premio: 80 })
+  it('el bote del organizador usa solo los pagos confirmados (potSummary)', () => {
+    expect(potSummary(5)).toEqual({ participantes: 5, pendientes: 0, recaudado: 150, admin: 70, premio: 80 })
+    expect(potSummary(5, 2).premio).toBe(80)
     expect(potSummary(0).premio).toBe(0)
   })
 })

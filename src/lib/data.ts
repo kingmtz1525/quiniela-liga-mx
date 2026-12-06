@@ -195,6 +195,20 @@ export async function submitQuiniela(participantId: string): Promise<Participant
   return data as Participant
 }
 
+/**
+ * Confirma el pago de un participante (solo el admin con cuenta, Cesar).
+ * Llama al RPC SECURITY DEFINER confirm_quiniela_payment de la migración
+ * 0005: solo pone payment_status='confirmado', no toca nombre ni nada más.
+ * Requiere la 0005 aplicada: sin ella, el RPC no existe y esto falla.
+ */
+export async function confirmPayment(participantId: string): Promise<Participant> {
+  const { data, error } = await supabase.rpc('confirm_quiniela_payment', {
+    participant_id: participantId,
+  })
+  if (error) throw new Error(error.message)
+  return data as Participant
+}
+
 /** Intenta publicar la tabla con la Edge Function (Telegram). Devuelve null si no está desplegada. */
 export async function publishViaEdgeFunction(
   roundId: string,

@@ -457,6 +457,7 @@ code {
 .badge { padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
 .badge-final { background: rgb(0 230 118 / 0.15); color: var(--accent); }
 .badge-live { background: rgb(255 84 112 / 0.15); color: var(--err); }
+.badge-pending { background: rgb(255 176 32 / 0.15); color: #ffb020; }
 .badge-live::before {
   content: '';
   display: inline-block;
