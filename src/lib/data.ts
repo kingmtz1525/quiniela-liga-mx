@@ -176,6 +176,25 @@ export async function savePick(participantId: string, matchId: string, pick: Pic
   if (error) throw new Error(error.message)
 }
 
+/**
+ * Marca la quiniela como enviada (submitted_at = ahora). A partir de ahí el
+ * participante ya no puede modificar ni sus pronósticos ni su nombre: los
+ * triggers de la migración 0004 lo impiden en el servidor. Debe llamarse
+ * DESPUÉS de guardar los pronósticos, porque el trigger bloquea cualquier
+ * cambio en quiniela_picks una vez enviada. Requiere la 0004 aplicada: sin
+ * ella, la columna submitted_at no existe y esto falla.
+ */
+export async function submitQuiniela(participantId: string): Promise<Participant> {
+  const { data, error } = await supabase
+    .from('quiniela_participants')
+    .update({ submitted_at: new Date().toISOString() })
+    .eq('id', participantId)
+    .select()
+    .single()
+  if (error) throw new Error(error.message)
+  return data as Participant
+}
+
 /** Intenta publicar la tabla con la Edge Function (Telegram). Devuelve null si no está desplegada. */
 export async function publishViaEdgeFunction(
   roundId: string,

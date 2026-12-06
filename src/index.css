@@ -2,6 +2,7 @@
    Obsidiana #0A0E17, glassmorphism, neón esmeralda #00E676 y cian eléctrico.
    Títulos: Barlow Condensed (Google Fonts, con fallback del sistema). */
 :root {
+  color-scheme: dark;
   --bg: #0a0e17;
   --bg-2: #0e1524;
   --card: rgb(255 255 255 / 0.045);
@@ -258,18 +259,34 @@ code {
 .field { display: grid; gap: 0.3rem; }
 .field-label { font-weight: 600; font-size: 0.9rem; }
 .field-hint { color: var(--muted); font-size: 0.85rem; }
-input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="date"] {
+/* ---- Inputs de texto: UNA sola clase compartida (.input), tema oscuro glass.
+   Antes los campos sin type="text" (p. ej. "Tu nombre" y "Nombre de la ronda")
+   no coincidían con el selector input[type="text"] y el navegador los pintaba
+   como cajas blancas. Ahora todos los inputs de texto llevan className="input"
+   y comparten este estilo: fondo glass como las tarjetas, texto claro,
+   placeholder gris apagado, bordes como las tarjetas y brillo verde neón al
+   enfocar. Los checkboxes no usan esta clase (tienen su propio estilo). */
+.input {
   width: 100%;
-  min-height: 44px;
-  padding: 0.55rem 0.7rem;
+  min-height: 48px;
+  padding: 0.6rem 0.85rem;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius);
   font: inherit;
-  background: var(--bg-2);
   color: var(--ink);
+  background: var(--card);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow);
+  color-scheme: dark;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-input:focus { outline: 2px solid var(--cyan); outline-offset: 1px; }
-input::placeholder { color: #5f6f84; }
+.input::placeholder { color: #6b7c92; }
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset, 0 0 18px rgb(0 230 118 / 0.35);
+}
 
 /* ---- Login ---- */
 .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
@@ -579,6 +596,13 @@ input::placeholder { color: #5f6f84; }
 .leader-points small { display: block; font-family: var(--font-body); font-size: 0.7rem; color: var(--muted); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .streak { font-size: 0.85rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
 .streak-hot { color: #ffb020; text-shadow: 0 0 12px rgb(255 176 32 / 0.5); }
+
+/* ---- Apartado del organizador (solo lectura) ---- */
+.org-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.org-head .standings-name { flex: 1; min-width: 0; }
+.org-badge { padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+.org-badge-sent { background: rgb(0 230 118 / 0.15); color: var(--accent); }
+.org-badge-pending { background: rgb(255 255 255 / 0.07); color: var(--muted); }
 
 /* ---- Mi Quiniela (grupo y reglas) ---- */
 .rules-list { display: grid; gap: 0.6rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }

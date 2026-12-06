@@ -13,10 +13,16 @@ import {
 } from '../lib/data'
 import { syncRound, fetchScoreboard } from '../lib/espn'
 import {
+  ADMIN_FEE_MXN,
+  avatarHue,
   buildMatchFinishedText,
+  buildQuinielaRows,
   buildStandingsText,
   computeStandings,
+  ENTRY_FEE_MXN,
+  isLocked,
   PICK_LABEL,
+  potSummary,
   type EspnParsedMatch,
   type Match,
   type Participant,
@@ -109,6 +115,21 @@ export default function RoundAdmin() {
     [participants, matches, picks],
   )
   const finishedCount = matches.filter((m) => m.status === 'finished').length
+  const pot = useMemo(() => potSummary(participants.length), [participants.length])
+  // Pronóstico por partido de cada participante (solo lectura, para el
+  // apartado del organizador).
+  const picksByParticipant = useMemo(() => {
+    const map = new Map<string, Map<string, Pick>>()
+    for (const k of picks) {
+      let byMatch = map.get(k.participant_id)
+      if (!byMatch) {
+        byMatch = new Map()
+        map.set(k.participant_id, byMatch)
+      }
+      byMatch.set(k.match_id, k.pick)
+    }
+    return map
+  }, [picks])
 
   function currentShareText(match: Match | null): string {
     if (!round) return ''
@@ -282,7 +303,7 @@ export default function RoundAdmin() {
         <h2>Agregar partidos desde ESPN</h2>
         <div className="row-form">
           <Field label="Fecha (Liga MX)">
-            <input type="date" value={importDate} onChange={(e) => setImportDate(e.target.value)} />
+            <input type="date" className="input" value={importDate} onChange={(e) => setImportDate(e.target.value)} />
           </Field>
           <Button busy={importBusy} onClick={() => void searchEspn()}>
             Buscar partidos
@@ -364,6 +385,7 @@ export default function RoundAdmin() {
                 <Field label="Local">
                   <input
                     type="number"
+                    className="input"
                     min={0}
                     inputMode="numeric"
                     value={scores.home}
@@ -375,6 +397,7 @@ export default function RoundAdmin() {
                 <Field label="Visita">
                   <input
                     type="number"
+                    className="input"
                     min={0}
                     inputMode="numeric"
                     value={scores.away}
@@ -465,6 +488,83 @@ export default function RoundAdmin() {
             {finishedCount}/{matches.length} partidos terminados · 1 punto por acertar quién gana.
           </p>
         </div>
+      )}
+
+      {/* Apartado del organizador: SOLO LECTURA. Cesar ve toda la gente que
+          entró y sus quinielas, pero aquí no puede modificar nada: sin
+          botones de edición, borrado ni cambio de pronósticos. */}
+      <h2>Participantes ({participants.length})</h2>
+      {participants.length === 0 ? (
+        <p className="muted">Aún no ha entrado nadie a la quiniela.</p>
+      ) : (
+        <>
+          <div className="card">
+            <h3 style={{ marginTop: 0 }}>Bote</h3>
+            <p className="muted" style={{ marginBottom: '0.25rem' }}>
+              {pot.participantes} participante{pot.participantes === 1 ? '' : 's'} × ${ENTRY_FEE_MXN} ={' '}
+              <strong>${pot.recaudado}</strong>
+            </p>
+            <p className="muted" style={{ marginBottom: '0.25rem' }}>
+              Menos ${ADMIN_FEE_MXN} por costo administrativo
+            </p>
+            <p style={{ fontSize: '1.25rem', margin: 0 }}>
+              Premio: <strong>${pot.premio}</strong>
+            </p>
+          </div>
+          <p className="muted small">
+            Solo lectura: aquí se ve todo, pero no se puede modificar nada.
+          </p>
+          <div className="stack">
+            {standings.map((row) => {
+              const p = row.participant
+              const sent = isLocked(p)
+              const rows = buildQuinielaRows(
+                matches,
+                picksByParticipant.get(p.id) ?? new Map(),
+              )
+              return (
+                <div key={p.id} className="card">
+                  <div className="org-head">
+                    <span className="standings-name">
+                      <Avatar name={p.name} size={36} ring={`hsl(${avatarHue(p.name)} 85% 60%)`} />
+                      <strong>{p.name}</strong>
+                    </span>
+                    <span className={`org-badge ${sent ? 'org-badge-sent' : 'org-badge-pending'}`}>
+                      {sent ? '🔒 Enviada' : 'Sin enviar'}
+                    </span>
+                    <span className="standings-points">
+                      {row.points}
+                      <small style={{ fontSize: '0.7rem' }}> pts</small>
+                    </span>
+                  </div>
+                  {rows.map((r) => {
+                    const done = r.match.status === 'finished'
+                    return (
+                      <p key={r.match.id} className="my-line">
+                        <span className="confirm-teams">
+                          <TeamLogo name={r.match.home_team} short={r.match.home_short} logoUrl={r.match.home_logo_url} size={28} />
+                          <span>{r.match.home_short ?? r.match.home_team}</span>
+                          <span className="muted">vs</span>
+                          <TeamLogo name={r.match.away_team} short={r.match.away_short} logoUrl={r.match.away_logo_url} size={28} />
+                          <span>{r.match.away_short ?? r.match.away_team}</span>
+                          {done && (
+                            <span className="muted">
+                              · {r.match.home_score}-{r.match.away_score}
+                            </span>
+                          )}
+                        </span>
+                        <span>
+                          {r.pick ? PICK_LABEL[r.pick] : '—'}{' '}
+                          {done ? (r.hit === true ? '✓ Acertó' : r.pick ? '✗ Falló' : '· sin pronóstico') : ''}
+                        </span>
+                      </p>
+                    )
+                  })}
+                </div>
+              )
+            })}
+          </div>
+        </>
       )}
 
       <div className="card">

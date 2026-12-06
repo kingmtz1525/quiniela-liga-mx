@@ -33,6 +33,7 @@ export default function Login() {
           <Field label="Correo">
             <input
               type="email"
+              className="input"
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -43,6 +44,7 @@ export default function Login() {
           <Field label="Contraseña">
             <input
               type="password"
+              className="input"
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

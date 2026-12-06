@@ -79,6 +79,8 @@ export default function Home() {
         <form className="row-form" onSubmit={submit}>
           <Field label="Nombre de la ronda">
             <input
+              type="text"
+              className="input"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ej. Jornada 1 Clausura 2027"

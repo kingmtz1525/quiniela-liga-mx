@@ -1,15 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ADMIN_FEE_MXN,
   avatarHue,
   buildMatchFinishedText,
+  buildQuinielaRows,
   buildStandingsText,
   canPick,
   computeStandings,
   currentStreak,
   deriveResult,
+  ENTRY_FEE_MXN,
   generateRoundCode,
+  isLocked,
   parseEspnScoreboard,
   pointsForPick,
+  potSummary,
+  quinielaImageFileName,
   teamInitials,
   type Match,
   type Participant,
@@ -36,8 +42,8 @@ function match(partial: Partial<Match> & { id: string }): Match {
   }
 }
 
-function participant(id: string, name: string): Participant {
-  return { id, round_id: 'r1', name, phone: null }
+function participant(id: string, name: string, submitted_at: string | null = null): Participant {
+  return { id, round_id: 'r1', name, phone: null, submitted_at }
 }
 
 describe('deriveResult', () => {
@@ -316,6 +322,96 @@ describe('teamTheme: colores de los clubes de Liga MX', () => {
     const g = versusGradient('América', 'Guadalajara', 'AME', 'GDL')
     expect(g).toContain('#FFDD00')
     expect(g).toContain('#E31837')
+  })
+})
+
+describe('potSummary: cuota $30 y $70 de administración', () => {
+  it('la cuota es $30 y el admin siempre $70', () => {
+    expect(ENTRY_FEE_MXN).toBe(30)
+    expect(ADMIN_FEE_MXN).toBe(70)
+  })
+  it('sin participantes no hay bote ni premio', () => {
+    expect(potSummary(0)).toEqual({ participantes: 0, recaudado: 0, admin: 70, premio: 0 })
+  })
+  it('1 participante: $30 recaudados, premio en 0 (no alcanza el admin)', () => {
+    expect(potSummary(1)).toEqual({ participantes: 1, recaudado: 30, admin: 70, premio: 0 })
+  })
+  it('3 participantes: $90 recaudados, premio $20', () => {
+    expect(potSummary(3)).toEqual({ participantes: 3, recaudado: 90, admin: 70, premio: 20 })
+  })
+  it('10 participantes: $300 recaudados, premio $230', () => {
+    expect(potSummary(10)).toEqual({ participantes: 10, recaudado: 300, admin: 70, premio: 230 })
+  })
+  it('el premio nunca es negativo aunque falte para el admin', () => {
+    expect(potSummary(2).premio).toBe(0)
+    expect(potSummary(-5)).toEqual({ participantes: 0, recaudado: 0, admin: 70, premio: 0 })
+  })
+})
+
+describe('isLocked: quiniela bloqueada al enviar', () => {
+  it('sin participante no hay bloqueo', () => {
+    expect(isLocked(null)).toBe(false)
+    expect(isLocked(undefined)).toBe(false)
+  })
+  it('sin enviar (submitted_at null) se puede seguir editando', () => {
+    expect(isLocked(participant('p1', 'Cesar'))).toBe(false)
+  })
+  it('con submitted_at puesto queda bloqueada', () => {
+    expect(isLocked(participant('p1', 'Cesar', '2026-12-06T22:00:00Z'))).toBe(true)
+  })
+  it('una fila vieja sin el campo (undefined) se trata como no enviada', () => {
+    const old = { ...participant('p1', 'Cesar'), submitted_at: undefined } as unknown as Participant
+    expect(isLocked(old)).toBe(false)
+  })
+})
+
+describe('buildQuinielaRows: renglones de la quiniela de un participante', () => {
+  const matches: Match[] = [
+    match({ id: 'm1', status: 'finished', result: 'home', home_score: 2, away_score: 0 }),
+    match({ id: 'm2', status: 'finished', result: 'draw', home_score: 1, away_score: 1 }),
+    match({ id: 'm3', status: 'scheduled' }),
+  ]
+  const byMatch = new Map([
+    ['m1', 'home' as const],
+    ['m2', 'home' as const],
+    ['m3', 'away' as const],
+  ])
+
+  it('marca acierto con 1 punto y fallo con 0', () => {
+    const rows = buildQuinielaRows(matches, byMatch)
+    expect(rows[0]).toMatchObject({ pick: 'home', hit: true, points: 1 })
+    expect(rows[1]).toMatchObject({ pick: 'home', hit: false, points: 0 })
+  })
+  it('partido sin terminar: hit null aunque ya haya pronóstico', () => {
+    const rows = buildQuinielaRows(matches, byMatch)
+    expect(rows[2]).toMatchObject({ pick: 'away', hit: null, points: 0 })
+  })
+  it('sin pronóstico: pick null, hit null y 0 puntos', () => {
+    const rows = buildQuinielaRows(matches, new Map([['m1', 'home' as const]]))
+    expect(rows[1]).toMatchObject({ pick: null, hit: null, points: 0 })
+    expect(rows[2]).toMatchObject({ pick: null, hit: null, points: 0 })
+  })
+  it('mantiene el orden de los partidos y uno por partido', () => {
+    const rows = buildQuinielaRows(matches, new Map())
+    expect(rows).toHaveLength(3)
+    expect(rows.map((r) => r.match.id)).toEqual(['m1', 'm2', 'm3'])
+  })
+  it('el bote del organizador usa a todos los participantes (potSummary)', () => {
+    expect(potSummary(5)).toEqual({ participantes: 5, recaudado: 150, admin: 70, premio: 80 })
+    expect(potSummary(0).premio).toBe(0)
+  })
+})
+
+describe('quinielaImageFileName: nombre del PNG descargable', () => {
+  it('código en mayúsculas y nombre con guiones', () => {
+    expect(quinielaImageFileName('HFYE4F', 'Cesar')).toBe('quiniela-HFYE4F-cesar.png')
+  })
+  it('quita acentos y espacios', () => {
+    expect(quinielaImageFileName('abc123', 'César San Juan')).toBe('quiniela-ABC123-cesar-san-juan.png')
+  })
+  it('nombre vacío o raro no rompe el archivo', () => {
+    expect(quinielaImageFileName('HFYE4F', '   ')).toBe('quiniela-HFYE4F-participante.png')
+    expect(quinielaImageFileName('HFYE4F', 'Ana/María')).toBe('quiniela-HFYE4F-ana-maria.png')
   })
 })
 

@@ -7,14 +7,21 @@ import {
   loadPicks,
   loadRoundByCode,
   savePick,
+  submitQuiniela,
 } from '../lib/data'
 import { syncRound } from '../lib/espn'
+import { downloadQuinielaImage } from '../lib/quinielaImage'
 import {
+  ADMIN_FEE_MXN,
   avatarHue,
   canPick,
   computeStandings,
+  ENTRY_FEE_MXN,
+  isLocked,
   PICK_LABEL,
   pointsForPick,
+  potSummary,
+  quinielaImageFileName,
   type Match,
   type Participant,
   type Pick,
@@ -25,6 +32,7 @@ import { teamColors, versusGradient } from '../lib/teamTheme'
 import { Button, Field } from '../ui/ui'
 import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
 import { LigaMxMark } from '../ui/LigaMxMark'
+import { QuinielaCard } from '../ui/QuinielaCard'
 
 function formatKickoff(iso: string): string {
   return new Intl.DateTimeFormat('es-MX', {
@@ -56,6 +64,10 @@ export default function QuinielaPage() {
   const [submitted, setSubmitted] = useState(false)
   const [tab, setTab] = useState<Tab>('jornada')
   const confirmRef = useRef<HTMLDivElement | null>(null)
+  // Tarjeta descargable de Mi Quiniela.
+  const cardRef = useRef<HTMLDivElement | null>(null)
+  const [downloading, setDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
 
   const storageKey = `quiniela:${(code ?? '').toUpperCase()}:name`
 
@@ -111,6 +123,9 @@ export default function QuinielaPage() {
     () => computeStandings(participants, matches, picks),
     [participants, matches, picks],
   )
+  // Bloqueo al enviar: si me.submitted_at ya está puesto, nada se puede modificar.
+  const locked = isLocked(me)
+  const pot = useMemo(() => potSummary(participants.length), [participants.length])
   const finishedCount = matches.filter((m) => m.status === 'finished').length
   const myPicks = useMemo(() => {
     const map = new Map<string, Pick>()
@@ -157,6 +172,10 @@ export default function QuinielaPage() {
 
   function choose(match: Match, pick: Pick) {
     if (!round || !me) return
+    if (locked) {
+      setNotice('Tu quiniela ya fue enviada 🔒 Ya no se puede modificar.')
+      return
+    }
     if (!canPick(match)) {
       setNotice('Este partido ya empezó: ya no se puede cambiar el pronóstico.')
       return
@@ -200,6 +219,12 @@ export default function QuinielaPage() {
         }
         return next
       })
+      // Los pronósticos ya se guardaron: ahora se marca el envío. El
+      // trigger del servidor bloquea cualquier cambio posterior, así que
+      // el orden importa: primero guardar, luego bloquear.
+      const updated = await submitQuiniela(me.id)
+      setMe(updated)
+      setParticipants((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
       setSubmitted(true)
       setNotice(null)
       window.setTimeout(() => confirmRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
@@ -207,6 +232,19 @@ export default function QuinielaPage() {
       setError(e instanceof Error ? e.message : 'No se pudo enviar tu quiniela.')
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function downloadCard() {
+    if (!cardRef.current || !round || !me) return
+    setDownloading(true)
+    setDownloadError(null)
+    try {
+      await downloadQuinielaImage(cardRef.current, quinielaImageFileName(round.code, me.name))
+    } catch {
+      setDownloadError('No se pudo generar la imagen. Inténtalo de nuevo.')
+    } finally {
+      setDownloading(false)
     }
   }
 
@@ -222,7 +260,7 @@ export default function QuinielaPage() {
     )
   }
 
-  const showSubmitBar = me !== null && round.status === 'open' && tab === 'jornada'
+  const showSubmitBar = me !== null && round.status === 'open' && tab === 'jornada' && !locked
 
   return (
     <div className="page quiniela-page">
@@ -249,6 +287,8 @@ export default function QuinielaPage() {
           <div className="row-form">
             <Field label="Tu nombre">
               <input
+                type="text"
+                className="input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ej. Cesar"
@@ -271,25 +311,43 @@ export default function QuinielaPage() {
           <div>
             <strong>Hola, {me.name}</strong>
             <p className="muted small">
-              {myRow
-                ? `Llevas ${myRow.points} punto${myRow.points === 1 ? '' : 's'} (${myRow.played} partidos terminados).`
-                : 'Aún no tienes puntos.'}{' '}
-              Toca Local, Empate o Visita en cada partido. Puedes cambiarlo hasta que empiece.
+              {locked ? (
+                '🔒 Quiniela enviada: ya no se puede modificar ni tu nombre ni tus pronósticos.'
+              ) : (
+                <>
+                  {myRow
+                    ? `Llevas ${myRow.points} punto${myRow.points === 1 ? '' : 's'} (${myRow.played} partidos terminados).`
+                    : 'Aún no tienes puntos.'}{' '}
+                  Toca Local, Empate o Visita en cada partido. Puedes cambiarlo hasta que empiece o hasta que envíes.
+                </>
+              )}
             </p>
           </div>
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={() => {
-              setMe(null)
-              setName('')
-              setDraft(new Map())
-              setSubmitted(false)
-              window.localStorage.removeItem(storageKey)
-            }}
-          >
-            Cambiar de nombre
-          </button>
+          {!locked && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => {
+                setMe(null)
+                setName('')
+                setDraft(new Map())
+                setSubmitted(false)
+                window.localStorage.removeItem(storageKey)
+              }}
+            >
+              Cambiar de nombre
+            </button>
+          )}
+        </div>
+      )}
+
+      {me && locked && (
+        <div className="card">
+          <h2>🔒 Quiniela enviada</h2>
+          <p className="muted">
+            Tu quiniela ya fue enviada y ya no se puede modificar: ni tus pronósticos ni tu
+            nombre. Así quedó registrada.
+          </p>
         </div>
       )}
 
@@ -319,7 +377,10 @@ export default function QuinielaPage() {
           {submitted && me && (
             <div className="card confirm-card" ref={confirmRef}>
               <h2>✅ ¡Quiniela enviada, {me.name}!</h2>
-              <p className="muted">Así quedó tu quiniela. Puedes cambiar cualquier pronóstico hasta que empiece su partido.</p>
+              <p className="muted">
+                Así quedó tu quiniela. Quedó bloqueada: ya no se puede modificar ni tu nombre
+                ni tus pronósticos.
+              </p>
               <div className="stack">
                 {matches.map((m) => {
                   const pick = draft.get(m.id)
@@ -344,7 +405,7 @@ export default function QuinielaPage() {
           {matches.length === 0 && <p className="muted">Aún no hay partidos en esta ronda.</p>}
           <div className="stack">
             {matches.map((m) => {
-              const locked = !canPick(m) || round.status !== 'open'
+              const matchLocked = !canPick(m) || round.status !== 'open'
               const myPick = draft.get(m.id)
               const result = m.status === 'finished' ? m.result : null
               const mine = myPick ? pointsForPick(myPick, result) : null
@@ -406,7 +467,7 @@ export default function QuinielaPage() {
                       type="button"
                       className={`pick-btn ${myPick === 'home' ? 'pick-on' : ''}`}
                       style={pickGlow('home')}
-                      disabled={!me || locked || saving}
+                      disabled={!me || locked || matchLocked || saving}
                       onClick={() => choose(m, 'home')}
                     >
                       <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={34} />
@@ -417,7 +478,7 @@ export default function QuinielaPage() {
                       type="button"
                       className={`pick-btn ${myPick === 'draw' ? 'pick-on' : ''}`}
                       style={pickGlow('draw')}
-                      disabled={!me || locked || saving}
+                      disabled={!me || locked || matchLocked || saving}
                       onClick={() => choose(m, 'draw')}
                     >
                       <span className="pick-draw-mark">=</span>
@@ -428,7 +489,7 @@ export default function QuinielaPage() {
                       type="button"
                       className={`pick-btn ${myPick === 'away' ? 'pick-on' : ''}`}
                       style={pickGlow('away')}
-                      disabled={!me || locked || saving}
+                      disabled={!me || locked || matchLocked || saving}
                       onClick={() => choose(m, 'away')}
                     >
                       <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={34} />
@@ -446,10 +507,18 @@ export default function QuinielaPage() {
                               ? '✓ Acertaste: +1 punto'
                               : '✗ No acertaste'
                             : 'No pronosticaste este partido.'
-                          : 'Este partido ya empezó: ya no se puede cambiar.'
-                        : myPick
-                          ? `Tu pronóstico: ${PICK_LABEL[myPick]} (se guarda al darle Enviar)`
-                          : 'Elige tu pronóstico.'}
+                          : 'Quiniela enviada 🔒 Ya no se puede modificar.'
+                        : matchLocked
+                          ? m.status === 'finished'
+                            ? myPick
+                              ? mine === 1
+                                ? '✓ Acertaste: +1 punto'
+                                : '✗ No acertaste'
+                              : 'No pronosticaste este partido.'
+                            : 'Este partido ya empezó: ya no se puede cambiar.'
+                          : myPick
+                            ? `Tu pronóstico: ${PICK_LABEL[myPick]} (se guarda al darle Enviar)`
+                            : 'Elige tu pronóstico.'}
                   </p>
                 </div>
               )
@@ -534,6 +603,23 @@ export default function QuinielaPage() {
           </div>
 
           <div className="card">
+            <h3 style={{ marginTop: 0 }}>Bote</h3>
+            <p className="muted" style={{ marginBottom: '0.25rem' }}>
+              {pot.participantes} participante{pot.participantes === 1 ? '' : 's'} × ${ENTRY_FEE_MXN} ={' '}
+              <strong>${pot.recaudado}</strong>
+            </p>
+            <p className="muted" style={{ marginBottom: '0.25rem' }}>
+              Menos ${ADMIN_FEE_MXN} por costo administrativo
+            </p>
+            <p style={{ fontSize: '1.25rem', margin: 0 }}>
+              Premio: <strong>${pot.premio}</strong>
+            </p>
+            <p className="muted small" style={{ marginTop: '0.5rem' }}>
+              El cobro se hace fuera de la app; esto es solo informativo.
+            </p>
+          </div>
+
+          <div className="card">
             <h3 style={{ marginTop: 0 }}>Reglas</h3>
             <ul className="rules-list">
               <li>
@@ -546,42 +632,54 @@ export default function QuinielaPage() {
               </li>
               <li>
                 <span className="rules-num">⏱</span>
-                <span>El pronóstico <strong>se cierra cuando empieza el partido</strong>; hasta antes puedes cambiarlo.</span>
+                <span>El pronóstico <strong>se cierra cuando empieza el partido</strong>; hasta antes puedes cambiarlo, siempre que aún no hayas enviado tu quiniela.</span>
+              </li>
+              <li>
+                <span className="rules-num">🔒</span>
+                <span>Una vez <strong>enviada</strong>, tu quiniela queda <strong>bloqueada</strong>: ya no se puede modificar ni tu nombre ni tus pronósticos.</span>
               </li>
               <li>
                 <span className="rules-num">📺</span>
                 <span>Los resultados se actualizan <strong>solos con ESPN</strong> al terminar cada partido.</span>
               </li>
               <li>
-                <span className="rules-num">🤝</span>
-                <span>Quiniela <strong>amistosa, sin dinero</strong>: solo por divertirse con el grupo.</span>
+                <span className="rules-num">$</span>
+                <span>Costo por participación: <strong>${ENTRY_FEE_MXN}</strong>. Del total recaudado se descuentan <strong>${ADMIN_FEE_MXN} por costo administrativo</strong>; el resto es el premio.</span>
               </li>
             </ul>
           </div>
 
           {me && (
             <div className="card">
-              <h3 style={{ marginTop: 0 }}>Tus pronósticos</h3>
-              {matches.map((m) => {
-                const myPick = draft.get(m.id)
-                const done = m.status === 'finished'
-                return (
-                  <p key={m.id} className="my-line">
-                    <span className="confirm-teams">
-                      <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={30} />
-                      <span>{m.home_short ?? m.home_team}</span>
-                      <span className="muted">vs</span>
-                      <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={30} />
-                      <span>{m.away_short ?? m.away_team}</span>
-                      {done ? <span className="muted">· {m.home_score}-{m.away_score}</span> : null}
-                    </span>
-                    <span>
-                      {myPick ? PICK_LABEL[myPick] : '—'}{' '}
-                      {done ? (pointsForPick(myPick ?? null, m.result) === 1 ? '✓' : '✗') : ''}
-                    </span>
+              <h3 style={{ marginTop: 0 }}>Tu quiniela</h3>
+              <QuinielaCard
+                ref={cardRef}
+                participant={me}
+                round={round}
+                matches={matches}
+                pickByMatch={draft}
+                points={myRow?.points ?? 0}
+                pot={pot}
+                locked={locked}
+              />
+              {draftCount > 0 && (
+                <div style={{ marginTop: '0.75rem' }}>
+                  <Button busy={downloading} disabled={downloading} onClick={() => void downloadCard()}>
+                    ⬇ Descargar mi quiniela (imagen)
+                  </Button>
+                  <p className="muted small" style={{ marginTop: '0.4rem' }}>
+                    {locked
+                      ? 'Esta es tu quiniela final bloqueada.'
+                      : 'Se descarga la imagen con tus pronósticos como van ahorita.'}
                   </p>
-                )
-              })}
+                  {downloadError && <p className="bad small">{downloadError}</p>}
+                </div>
+              )}
+              {draftCount === 0 && (
+                <p className="muted small" style={{ marginTop: '0.5rem' }}>
+                  Elige al menos un pronóstico en la pestaña Jornada para poder descargar tu quiniela.
+                </p>
+              )}
             </div>
           )}
         </>

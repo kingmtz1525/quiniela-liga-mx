@@ -29,6 +29,9 @@ export interface Participant {
   round_id: string
   name: string
   phone: string | null
+  // Fecha en que envió su quiniela; null si aún no la envía. En filas
+  // creadas antes de la migración 0004 puede venir undefined.
+  submitted_at: string | null
 }
 
 export interface PickRow {
@@ -157,6 +160,43 @@ export function canPick(match: Match, now: Date = new Date()): boolean {
   return new Date(match.kickoff).getTime() > now.getTime()
 }
 
+// ---- Cuota de participación y bote (Cesar, 2026-12-06) ----
+// Costo por participación: $30 MXN. Del total recaudado se descuentan $70
+// por costo administrativo; el resto es el premio. Solo informativo: la
+// app no cobra nada, el cobro se hace fuera de la app.
+export const ENTRY_FEE_MXN = 30
+export const ADMIN_FEE_MXN = 70
+
+export interface PotSummary {
+  participantes: number
+  recaudado: number
+  admin: number
+  premio: number
+}
+
+/** Bote a partir del número de participantes: N × $30, menos $70 de admin. */
+export function potSummary(participantCount: number): PotSummary {
+  const count = Math.max(0, Math.floor(participantCount))
+  const recaudado = count * ENTRY_FEE_MXN
+  return {
+    participantes: count,
+    recaudado,
+    admin: ADMIN_FEE_MXN,
+    premio: Math.max(0, recaudado - ADMIN_FEE_MXN),
+  }
+}
+
+// ---- Bloqueo al enviar (Cesar, 2026-12-06) ----
+
+/**
+ * ¿La quiniela de este participante ya fue enviada? Si sí, queda bloqueada:
+ * ni sus pronósticos ni su nombre se pueden modificar. El servidor también
+ * lo impide (triggers de la migración 0004); esto solo decide la pantalla.
+ */
+export function isLocked(participant: Participant | null | undefined): boolean {
+  return participant?.submitted_at != null
+}
+
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 /** Código corto de 6 caracteres para el link /q/<code>. Sin 0/O/1/I para no confundir. */
@@ -268,6 +308,50 @@ export function avatarHue(name: string): number {
     hash = (hash * 31 + name.charCodeAt(i)) % 360
   }
   return hash
+}
+
+// ---- Vista del organizador y tarjeta descargable (Cesar, 2026-12-06) ----
+
+/** Un renglón de la quiniela de un participante: partido, su pronóstico y si acertó. */
+export interface QuinielaRow {
+  match: Match
+  pick: Pick | null
+  /** true = acertó, false = falló, null = el partido no terminó o no pronosticó. */
+  hit: boolean | null
+  points: number
+}
+
+/**
+ * Renglones de la quiniela de un participante, en el orden de los partidos.
+ * `pickByMatch` es el pronóstico por partido (del borrador o de lo guardado).
+ * Sin pronóstico el renglón queda con pick null y 0 puntos; sin terminar el
+ * partido, hit es null aunque ya haya pronóstico.
+ */
+export function buildQuinielaRows(
+  matches: Match[],
+  pickByMatch: Map<string, Pick>,
+): QuinielaRow[] {
+  return matches.map((match) => {
+    const pick = pickByMatch.get(match.id) ?? null
+    const finished = match.status === 'finished'
+    const hit = finished && pick !== null ? pointsForPick(pick, match.result) === 1 : null
+    return { match, pick, hit, points: hit === true ? 1 : 0 }
+  })
+}
+
+/**
+ * Nombre del archivo de la imagen de la quiniela, ej.
+ * quiniela-FINAL-cesar.png. Sin acentos ni espacios, para que la descarga
+ * funcione igual en cualquier teléfono.
+ */
+export function quinielaImageFileName(roundCode: string, participantName: string): string {
+  const slug = participantName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return `quiniela-${roundCode.toUpperCase()}-${slug || 'participante'}.png`
 }
 
 // ---- Texto para compartir (WhatsApp / Telegram) ----
