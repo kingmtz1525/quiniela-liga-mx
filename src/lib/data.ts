@@ -3,6 +3,7 @@
 // solo su nombre. El admin (Cesar) entra con su correo y contraseña.
 import { supabase } from './supabase'
 import {
+  buildManualResult,
   generateRoundCode,
   type Match,
   type Participant,
@@ -96,15 +97,21 @@ export async function addMatches(
   return data?.length ?? 0
 }
 
-export async function updateMatchScore(
+/**
+ * Guarda el resultado a mano del organizador: solo el ganador
+ * (Local/Empate/Visita) y si el partido terminó. No se guardan goles: los
+ * puntos solo dependen del ganador. Si no se marca terminado, el resultado
+ * se quita y el partido vuelve a programado. La sincronización con ESPN
+ * sigue pudiendo actualizar el partido cuando tenga datos.
+ */
+export async function updateMatchResult(
   matchId: string,
-  homeScore: number,
-  awayScore: number,
+  result: Pick | null,
+  finished: boolean,
 ): Promise<void> {
-  const result: Pick = homeScore > awayScore ? 'home' : homeScore < awayScore ? 'away' : 'draw'
   const { error } = await supabase
     .from('quiniela_matches')
-    .update({ home_score: homeScore, away_score: awayScore, status: 'finished', result })
+    .update(buildManualResult(result, finished))
     .eq('id', matchId)
   if (error) throw new Error(error.message)
 }

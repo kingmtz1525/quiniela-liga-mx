@@ -1,3 +1,9 @@
+// Pantalla principal del admin (Cesar): crear quinielas y ver la lista.
+// Formal y sobria: una acción principal clara (Crear quiniela) y, por
+// quiniela, solo su nombre con código y estado. Las opciones de cada
+// quiniela (Administrar, Ver como participante, Copiar link, Cerrar,
+// Borrar) aparecen en una pantalla sobrepuesta al presionarla, no como
+// cinco botones en línea dentro de cada tarjeta.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { createRound, deleteRound, listRounds, setRoundStatus } from '../lib/data'
@@ -10,12 +16,14 @@ export default function Home() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  // Quiniela seleccionada: sus opciones se muestran en la pantalla sobrepuesta.
+  const [menuRound, setMenuRound] = useState<Round | null>(null)
 
   const refresh = useCallback(async () => {
     try {
       setRounds(await listRounds())
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudieron cargar las rondas.')
+      setError(e instanceof Error ? e.message : 'No se pudieron cargar las quinielas.')
     } finally {
       setLoading(false)
     }
@@ -24,6 +32,16 @@ export default function Home() {
   useEffect(() => {
     void refresh()
   }, [refresh])
+
+  // La pantalla sobrepuesta se cierra con Escape.
+  useEffect(() => {
+    if (!menuRound) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuRound(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuRound])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -35,7 +53,7 @@ export default function Home() {
       setTitle('')
       await refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo crear la ronda.')
+      setError(err instanceof Error ? err.message : 'No se pudo crear la quiniela.')
     } finally {
       setBusy(false)
     }
@@ -45,18 +63,20 @@ export default function Home() {
     try {
       await setRoundStatus(round.id, round.status === 'open' ? 'closed' : 'open')
       await refresh()
+      setMenuRound(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo cambiar el estado.')
     }
   }
 
   async function remove(round: Round) {
-    if (!window.confirm(`¿Borrar la ronda "${round.title}" con todos sus partidos y pronósticos?`)) return
+    if (!window.confirm(`¿Borrar la quiniela "${round.title}" con todos sus partidos y pronósticos?`)) return
     try {
       await deleteRound(round.id)
       await refresh()
+      setMenuRound(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo borrar la ronda.')
+      setError(err instanceof Error ? err.message : 'No se pudo borrar la quiniela.')
     }
   }
 
@@ -64,6 +84,7 @@ export default function Home() {
     const url = `${window.location.origin}/q/${round.code}`
     void navigator.clipboard?.writeText(url).catch(() => undefined)
     alert(`Link copiado:\n${url}\n\nCompártelo por WhatsApp con el grupo.`)
+    setMenuRound(null)
   }
 
   if (loading) return <div className="page muted">Cargando…</div>
@@ -71,63 +92,99 @@ export default function Home() {
   return (
     <div className="page">
       <div className="card">
-        <h1>Crear ronda</h1>
-        <p className="muted">
-          Una ronda es una jornada o fase (ej. “Jornada 1 Clausura 2027”, “Semifinal Vuelta”).
-          Cada ronda tiene su propio link para el grupo.
-        </p>
+        <h1>Crear quiniela</h1>
+        <p className="muted">Crea una quiniela para el grupo: cada una tiene su propio link para compartir.</p>
         <form className="row-form" onSubmit={submit}>
-          <Field label="Nombre de la ronda">
+          <Field label="Nombre de la quiniela">
             <input
               type="text"
               className="input"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ej. Jornada 1 Clausura 2027"
+              placeholder="Ej. Final"
               maxLength={80}
               required
             />
           </Field>
           <Button type="submit" busy={busy}>
-            Crear ronda
+            Crear quiniela
           </Button>
         </form>
         {error && <p className="bad">{error}</p>}
       </div>
 
-      <h2>Rondas</h2>
+      <h2>Quinielas</h2>
       {rounds.length === 0 && (
-        <p className="muted">Aún no hay rondas. Crea la primera arriba.</p>
+        <p className="muted">Aún no hay quinielas. Crea la primera arriba.</p>
       )}
       <div className="stack">
         {rounds.map((round) => (
-          <div key={round.id} className="card round-card">
-            <div>
+          <button
+            key={round.id}
+            type="button"
+            className="card quiniela-row"
+            onClick={() => setMenuRound(round)}
+            aria-haspopup="dialog"
+          >
+            <span className="quiniela-row-main">
               <strong>{round.title}</strong>
-              <p className="muted small">
+              <span className="muted small">
                 Código <code>{round.code}</code> · {round.status === 'open' ? 'Abierta' : 'Cerrada'}
-              </p>
+              </span>
+            </span>
+            <span className="quiniela-row-chevron" aria-hidden="true">
+              ›
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {menuRound && (
+        <div className="sheet-backdrop" onClick={() => setMenuRound(null)}>
+          <div
+            className="sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Opciones de ${menuRound.title}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sheet-head">
+              <div>
+                <strong>{menuRound.title}</strong>
+                <p className="muted small" style={{ margin: 0 }}>
+                  Código <code>{menuRound.code}</code> ·{' '}
+                  {menuRound.status === 'open' ? 'Abierta' : 'Cerrada'}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost sheet-close"
+                onClick={() => setMenuRound(null)}
+                aria-label="Cerrar"
+              >
+                ✕
+              </button>
             </div>
-            <div className="btn-row">
-              <Link className="btn btn-primary" to={`/admin/${round.id}`}>
+            <div className="sheet-actions">
+              <Link className="btn btn-primary" to={`/admin/${menuRound.id}`}>
                 Administrar
               </Link>
-              <Link className="btn btn-ghost" to={`/q/${round.code}`}>
+              <Link className="btn btn-ghost" to={`/q/${menuRound.code}`}>
                 Ver como participante
               </Link>
-              <button type="button" className="btn btn-ghost" onClick={() => copyLink(round)}>
+              <button type="button" className="btn btn-ghost" onClick={() => copyLink(menuRound)}>
                 Copiar link
               </button>
-              <button type="button" className="btn btn-ghost" onClick={() => void toggleStatus(round)}>
-                {round.status === 'open' ? 'Cerrar' : 'Reabrir'}
+              <button type="button" className="btn btn-ghost" onClick={() => void toggleStatus(menuRound)}>
+                {menuRound.status === 'open' ? 'Cerrar quiniela' : 'Reabrir quiniela'}
               </button>
-              <button type="button" className="btn btn-danger" onClick={() => void remove(round)}>
-                Borrar
+              <button type="button" className="btn btn-danger" onClick={() => void remove(menuRound)}>
+                Borrar quiniela
               </button>
             </div>
           </div>
-        ))}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

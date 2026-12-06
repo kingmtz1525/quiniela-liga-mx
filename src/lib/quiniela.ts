@@ -77,6 +77,41 @@ export function deriveResult(
   return 'draw'
 }
 
+export interface ManualResultUpdate {
+  result: Pick | null
+  status: MatchStatus
+  home_score: null
+  away_score: null
+}
+
+/**
+ * Resultado a mano (organizador, Cesar 2026-12-06): el ganador se elige con
+ * Local/Empate/Visita y se marca "Partido terminado". El marcador exacto no
+ * importa (los puntos solo dependen del ganador), así que no se guardan
+ * goles: el partido queda con ganador y sin marcador. Si no se marca
+ * terminado (o no hay ganador), el resultado se quita y el partido vuelve a
+ * programado. La sincronización con ESPN sigue pudiendo actualizar el
+ * partido después, cuando tenga datos (es la fuente de verdad con datos).
+ */
+export function buildManualResult(result: Pick | null, finished: boolean): ManualResultUpdate {
+  if (!finished || !result) {
+    return { result: null, status: 'scheduled', home_score: null, away_score: null }
+  }
+  return { result, status: 'finished', home_score: null, away_score: null }
+}
+
+/**
+ * Texto del resultado final de un partido: el marcador si lo hay; si el
+ * resultado se puso a mano (ganador sin marcador), el nombre del ganador.
+ */
+export function matchFinalText(match: Match): string {
+  if (match.home_score !== null && match.away_score !== null) {
+    return `${match.home_score} - ${match.away_score}`
+  }
+  if (match.result) return PICK_LABEL[match.result]
+  return '—'
+}
+
 /** 1 punto si el pronóstico coincide con el resultado; 0 en cualquier otro caso. */
 export function pointsForPick(pick: Pick | null, result: Pick | null): number {
   if (!pick || !result) return 0
@@ -224,7 +259,7 @@ export function buildPaymentMessage(
   roundTitle: string,
   roundCode: string,
 ): string {
-  return `Hola, soy ${participantName}, ya envié mi quiniela de la ronda ${roundTitle} (${roundCode}). Te mando mi comprobante de pago.`
+  return `Hola, soy ${participantName}, ya envié mi quiniela ${roundTitle} (${roundCode}). Te mando mi comprobante de pago.`
 }
 
 /** Link wa.me al WhatsApp del organizador con el mensaje de pago prellenado. */

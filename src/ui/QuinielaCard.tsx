@@ -18,6 +18,7 @@ import { forwardRef, useState } from 'react'
 import {
   avatarHue,
   ENTRY_FEE_MXN,
+  matchFinalText,
   PICK_LABEL,
   teamInitials,
   type Match,
@@ -272,7 +273,7 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
                   </span>
                   {done && (
                     <span style={{ fontSize: px(13), color: MUTED, whiteSpace: 'nowrap' }}>
-                      {m.home_score}-{m.away_score}{' '}
+                      {matchFinalText(m)}{' '}
                       <span style={{ color: hit ? ACCENT : '#ff5470', fontWeight: 800 }}>
                         {pick ? (hit ? '✓' : '✗') : '·'}
                       </span>
@@ -282,7 +283,7 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
               )
             })}
             {matches.length === 0 && (
-              <div style={{ color: MUTED, fontSize: px(14) }}>Aún no hay partidos en esta ronda.</div>
+              <div style={{ color: MUTED, fontSize: px(14) }}>Aún no hay partidos en esta quiniela.</div>
             )}
           </div>
           <div

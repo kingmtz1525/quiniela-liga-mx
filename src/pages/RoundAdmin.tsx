@@ -10,7 +10,7 @@ import {
   loadRound,
   publishViaEdgeFunction,
   recordPublication,
-  updateMatchScore,
+  updateMatchResult,
 } from '../lib/data'
 import { syncRound, fetchScoreboard } from '../lib/espn'
 import {
@@ -23,6 +23,7 @@ import {
   ENTRY_FEE_MXN,
   isLocked,
   isPaid,
+  matchFinalText,
   PICK_LABEL,
   potSummary,
   type EspnParsedMatch,
@@ -75,7 +76,11 @@ export default function RoundAdmin() {
   const [syncBusy, setSyncBusy] = useState(false)
   const [publishBusy, setPublishBusy] = useState(false)
   const [shareText, setShareText] = useState('')
-  const [manualScores, setManualScores] = useState<Record<string, { home: string; away: string }>>({})
+  // Resultado a mano: solo el ganador (Local/Empate/Visita) y la casilla
+  // "Partido terminado". Sin marcador: los puntos solo dependen del ganador.
+  // Si no hay elección guardada, se toma el resultado actual del partido.
+  const [manualPick, setManualPick] = useState<Record<string, Pick>>({})
+  const [manualFinished, setManualFinished] = useState<Record<string, boolean>>({})
   // Colapsables: el formulario de ESPN nace abierto solo si la ronda aún no
   // tiene partidos; el marcador manual y el texto para publicar, cerrados.
   const [importOpen, setImportOpen] = useState(false)
@@ -99,7 +104,7 @@ export default function RoundAdmin() {
       setParticipants(p)
       setPicks(k)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo cargar la ronda.')
+      setError(e instanceof Error ? e.message : 'No se pudo cargar la quiniela.')
     } finally {
       setLoading(false)
     }
@@ -197,7 +202,7 @@ export default function RoundAdmin() {
     setImportBusy(true)
     try {
       const n = await addMatches(roundId, chosen)
-      setNotice(`Se agregaron ${n} partidos a la ronda.`)
+      setNotice(`Se agregaron ${n} partidos a la quiniela.`)
       setEspnEvents([])
       await refresh()
     } catch (e) {
@@ -241,18 +246,17 @@ export default function RoundAdmin() {
     }
   }
 
-  async function saveManualScore(matchId: string) {
-    const scores = manualScores[matchId]
-    if (!scores) return
-    const home = Number(scores.home)
-    const away = Number(scores.away)
-    if (!Number.isInteger(home) || !Number.isInteger(away) || home < 0 || away < 0) {
-      setError('Pon un marcador válido (números enteros, 0 o más).')
+  async function saveManualResult(matchId: string) {
+    const match = matches.find((m) => m.id === matchId)
+    const pick = manualPick[matchId] ?? match?.result ?? null
+    const finished = manualFinished[matchId] ?? match?.status === 'finished'
+    if (finished && !pick) {
+      setError('Elige quién ganó (Local, Empate o Visita) y marca Partido terminado.')
       return
     }
     try {
-      await updateMatchScore(matchId, home, away)
-      setNotice('Resultado guardado a mano.')
+      await updateMatchResult(matchId, pick, finished)
+      setNotice(finished ? 'Resultado guardado a mano.' : 'Resultado quitado: el partido vuelve a programado.')
       await refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo guardar el resultado.')
@@ -260,7 +264,7 @@ export default function RoundAdmin() {
   }
 
   async function removeMatch(matchId: string) {
-    if (!window.confirm('¿Borrar este partido de la ronda? También se borran sus pronósticos.')) return
+    if (!window.confirm('¿Borrar este partido de la quiniela? También se borran sus pronósticos.')) return
     try {
       await deleteMatch(matchId)
       await refresh()
@@ -321,12 +325,12 @@ export default function RoundAdmin() {
   }
 
   if (loading) return <div className="page muted">Cargando…</div>
-  if (!round) return <div className="page muted">No existe esta ronda.</div>
+  if (!round) return <div className="page muted">No existe esta quiniela.</div>
 
   return (
     <div className="page">
       <Link className="link" to="/">
-        ← Rondas
+        ← Quinielas
       </Link>
       <h1>{round.title}</h1>
       <p className="muted">
@@ -381,7 +385,7 @@ export default function RoundAdmin() {
                       <span>
                         {e.home_team} vs {e.away_team}
                         <span className="muted small"> · {formatKickoff(e.kickoff)}</span>
-                        {already && <span className="muted small"> · ya está en la ronda</span>}
+                        {already && <span className="muted small"> · ya está en la quiniela</span>}
                       </span>
                     </label>
                   )
@@ -399,12 +403,11 @@ export default function RoundAdmin() {
       {matches.length === 0 && <p className="muted">Aún no hay partidos. Búscalos arriba en ESPN.</p>}
       <div className="stack">
         {matches.map((m) => {
-          const scores = manualScores[m.id] ?? {
-            home: m.home_score?.toString() ?? '',
-            away: m.away_score?.toString() ?? '',
-          }
           const counts = pickCounts.get(m.id) ?? { home: 0, draw: 0, away: 0 }
           const manualIsOpen = manualOpen[m.id] ?? false
+          // Resultado a mano: lo elegido aquí, si no el resultado actual.
+          const manualResult = manualPick[m.id] ?? m.result ?? null
+          const manualDone = manualFinished[m.id] ?? m.status === 'finished'
           return (
             <div key={m.id} className="card match-card">
               <div
@@ -420,9 +423,7 @@ export default function RoundAdmin() {
                 <div className="versus-mid">
                   <span className="versus-vs">VS</span>
                   {m.status !== 'scheduled' && (
-                    <span className="versus-score">
-                      {m.home_score ?? 0} - {m.away_score ?? 0}
-                    </span>
+                    <span className="versus-score">{matchFinalText(m)}</span>
                   )}
                 </div>
                 <div className="team-col">
@@ -433,9 +434,9 @@ export default function RoundAdmin() {
               <p className="muted small">
                 {formatKickoff(m.kickoff)} ·{' '}
                 {m.status === 'finished'
-                  ? `Final: ${m.home_score} - ${m.away_score}`
+                  ? `Final: ${matchFinalText(m)}`
                   : m.status === 'live'
-                    ? `En vivo: ${m.home_score ?? 0} - ${m.away_score ?? 0}`
+                    ? `En vivo: ${matchFinalText(m)}`
                     : 'Programado'}
               </p>
               <p className="muted small" style={{ marginTop: 0 }}>
@@ -454,32 +455,46 @@ export default function RoundAdmin() {
                 </button>
               </div>
               {manualIsOpen && (
-                <div className="row-form" style={{ marginTop: '0.75rem' }}>
-                  <Field label="Local">
+                <div style={{ marginTop: '0.75rem' }}>
+                  <div className="pick-row">
+                    {(['home', 'draw', 'away'] as const).map((p) => {
+                      const selected = manualResult === p
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          className={`pick-btn ${selected ? 'pick-on' : ''}`}
+                          onClick={() => setManualPick((prev) => ({ ...prev, [m.id]: p }))}
+                        >
+                          {p === 'draw' ? (
+                            <span className="pick-draw-mark">=</span>
+                          ) : (
+                            <TeamLogo
+                              name={p === 'home' ? m.home_team : m.away_team}
+                              short={p === 'home' ? m.home_short : m.away_short}
+                              logoUrl={p === 'home' ? m.home_logo_url : m.away_logo_url}
+                              size={34}
+                            />
+                          )}
+                          <span>{PICK_LABEL[p]}</span>
+                          {selected && <span className="pick-check">✓</span>}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <label className="check-row" style={{ marginTop: '0.6rem' }}>
                     <input
-                      type="number"
-                      className="input"
-                      min={0}
-                      inputMode="numeric"
-                      value={scores.home}
+                      type="checkbox"
+                      checked={manualDone}
                       onChange={(e) =>
-                        setManualScores((prev) => ({ ...prev, [m.id]: { ...scores, home: e.target.value } }))
+                        setManualFinished((prev) => ({ ...prev, [m.id]: e.target.checked }))
                       }
                     />
-                  </Field>
-                  <Field label="Visita">
-                    <input
-                      type="number"
-                      className="input"
-                      min={0}
-                      inputMode="numeric"
-                      value={scores.away}
-                      onChange={(e) =>
-                        setManualScores((prev) => ({ ...prev, [m.id]: { ...scores, away: e.target.value } }))
-                      }
-                    />
-                  </Field>
-                  <Button onClick={() => void saveManualScore(m.id)}>Guardar resultado</Button>
+                    <span>Partido terminado</span>
+                  </label>
+                  <div style={{ marginTop: '0.75rem' }}>
+                    <Button onClick={() => void saveManualResult(m.id)}>Guardar resultado</Button>
+                  </div>
                 </div>
               )}
             </div>

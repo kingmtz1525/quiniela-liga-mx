@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ADMIN_FEE_MXN,
   avatarHue,
+  buildManualResult,
   buildMatchFinishedText,
   buildPaymentMessage,
   buildQuinielaRows,
@@ -14,6 +15,7 @@ import {
   generateRoundCode,
   isLocked,
   isPaid,
+  matchFinalText,
   ORGANIZER_WHATSAPP,
   parseEspnScoreboard,
   paymentWhatsAppUrl,
@@ -391,8 +393,65 @@ describe('isPaid: estado del pago', () => {
   })
 })
 
+describe('resultado a mano por ganador (sin marcador)', () => {
+  it('con Partido terminado marca el ganador y el partido como terminado', () => {
+    expect(buildManualResult('home', true)).toEqual({
+      result: 'home',
+      status: 'finished',
+      home_score: null,
+      away_score: null,
+    })
+    expect(buildManualResult('draw', true)).toEqual({
+      result: 'draw',
+      status: 'finished',
+      home_score: null,
+      away_score: null,
+    })
+    expect(buildManualResult('away', true)).toEqual({
+      result: 'away',
+      status: 'finished',
+      home_score: null,
+      away_score: null,
+    })
+  })
+  it('sin marcar terminado quita el resultado y vuelve a programado', () => {
+    expect(buildManualResult('home', false)).toEqual({
+      result: null,
+      status: 'scheduled',
+      home_score: null,
+      away_score: null,
+    })
+  })
+  it('terminado sin ganador no deja resultado', () => {
+    expect(buildManualResult(null, true)).toEqual({
+      result: null,
+      status: 'scheduled',
+      home_score: null,
+      away_score: null,
+    })
+  })
+})
+
+describe('matchFinalText: texto del resultado final', () => {
+  it('con marcador muestra el marcador', () => {
+    expect(
+      matchFinalText(
+        match({ id: 'm1', home_score: 2, away_score: 1, status: 'finished', result: 'home' }),
+      ),
+    ).toBe('2 - 1')
+  })
+  it('sin marcador muestra el ganador (resultado a mano)', () => {
+    expect(matchFinalText(match({ id: 'm1', status: 'finished', result: 'away' }))).toBe('Visita')
+    expect(matchFinalText(match({ id: 'm1', status: 'finished', result: 'draw' }))).toBe('Empate')
+    expect(matchFinalText(match({ id: 'm1', status: 'finished', result: 'home' }))).toBe('Local')
+  })
+  it('sin marcador ni resultado muestra —', () => {
+    expect(matchFinalText(match({ id: 'm1', status: 'finished' }))).toBe('—')
+  })
+})
+
 describe('aviso de pago por WhatsApp al organizador', () => {
-  it('el mensaje lleva el nombre, la ronda y el código', () => {
+  it('el mensaje lleva el nombre, la quiniela y el código', () => {
     const msg = buildPaymentMessage('Cesar', 'FINAL', '3GYGP6')
     expect(msg).toContain('Cesar')
     expect(msg).toContain('FINAL')
@@ -403,7 +462,7 @@ describe('aviso de pago por WhatsApp al organizador', () => {
     expect(ORGANIZER_WHATSAPP).toBe('527717553967')
     const url = paymentWhatsAppUrl('Cesar', 'FINAL', '3GYGP6')
     expect(url.startsWith('https://wa.me/527717553967?text=')).toBe(true)
-    expect(decodeURIComponent(url)).toContain('ya envié mi quiniela de la ronda FINAL (3GYGP6)')
+    expect(decodeURIComponent(url)).toContain('ya envié mi quiniela FINAL (3GYGP6)')
   })
 })
 

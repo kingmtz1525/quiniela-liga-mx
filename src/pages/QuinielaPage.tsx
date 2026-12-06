@@ -19,6 +19,7 @@ import {
   ENTRY_FEE_MXN,
   isLocked,
   isPaid,
+  matchFinalText,
   paymentWhatsAppUrl,
   PICK_LABEL,
   pointsForPick,
@@ -191,7 +192,7 @@ export default function QuinielaPage() {
       return
     }
     if (round.status !== 'open') {
-      setNotice('Esta ronda ya está cerrada.')
+      setNotice('Esta quiniela ya está cerrada.')
       return
     }
     setSubmitted(false)
@@ -436,7 +437,7 @@ export default function QuinielaPage() {
           )}
 
           <h2>Jornada actual</h2>
-          {matches.length === 0 && <p className="muted">Aún no hay partidos en esta ronda.</p>}
+          {matches.length === 0 && <p className="muted">Aún no hay partidos en esta quiniela.</p>}
           <div className="stack">
             {matches.map((m) => {
               const matchLocked = !canPick(m) || round.status !== 'open'
@@ -486,7 +487,9 @@ export default function QuinielaPage() {
                       <span className="versus-vs">VS</span>
                       {m.status !== 'scheduled' && (
                         <span className="versus-score">
-                          {m.home_score ?? 0} - {m.away_score ?? 0}
+                          {m.status === 'finished'
+                            ? matchFinalText(m)
+                            : `${m.home_score ?? 0} - ${m.away_score ?? 0}`}
                         </span>
                       )}
                     </div>
@@ -623,7 +626,7 @@ export default function QuinielaPage() {
             <h3 style={{ marginTop: 0 }}>El grupo</h3>
             <p className="muted">
               {activeParticipants.length} de {participants.length} participantes ya enviaron al menos
-              un pronóstico en esta ronda.
+              un pronóstico en esta quiniela.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               {participants.length === 0 && <span className="muted">Aún no hay participantes.</span>}
@@ -636,7 +639,7 @@ export default function QuinielaPage() {
               ))}
             </div>
             <p className="muted small" style={{ marginTop: '0.75rem' }}>
-              Ronda: {round.title} · Código <code>{round.code}</code> · {matches.length} partidos ·{' '}
+              Quiniela: {round.title} · Código <code>{round.code}</code> · {matches.length} partidos ·{' '}
               {finishedCount} terminados
             </p>
           </div>

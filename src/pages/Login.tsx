@@ -28,7 +28,7 @@ export default function Login() {
           <LigaMxMark size={56} />
         </div>
         <h1 className="login-title">QUINIELA LIGA MX</h1>
-        <p className="muted login-sub">Solo el admin entra aquí. Los participantes usan el link de la ronda.</p>
+        <p className="muted login-sub">Solo el admin entra aquí. Los participantes usan el link de la quiniela.</p>
         <form className="stack" onSubmit={submit}>
           <Field label="Correo">
             <input

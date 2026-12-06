@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import Login from './pages/Login'
@@ -24,11 +24,6 @@ function AdminShell({ session }: { session: Session }) {
           Salir
         </button>
       </header>
-      <nav className="main-nav">
-        <NavLink to="/" end className={({ isActive }) => `nav-link ${isActive ? 'nav-link-on' : ''}`}>
-          Rondas
-        </NavLink>
-      </nav>
       <main className="content">
         <Routes>
           <Route path="/" element={<Home />} />

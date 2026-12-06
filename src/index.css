@@ -144,30 +144,6 @@ code {
   flex-shrink: 0;
 }
 
-/* ---- Navegación ---- */
-.main-nav {
-  display: flex;
-  gap: 0.4rem;
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 0.7rem 0.9rem;
-}
-.nav-link {
-  padding: 0.45rem 0.9rem;
-  border-radius: 999px;
-  text-decoration: none;
-  color: var(--ink);
-  border: 1px solid var(--line);
-  background: var(--card);
-  font-weight: 600;
-}
-.nav-link-on {
-  background: linear-gradient(135deg, var(--accent), #00b8a9);
-  color: #04140a;
-  border-color: transparent;
-  box-shadow: var(--glow-accent);
-}
-
 /* Bottom navigation (pantalla del participante): pulgar, 3 pestañas. */
 .bottom-nav {
   position: fixed;
@@ -305,7 +281,54 @@ code {
 .login-title { text-align: center; }
 .login-sub { text-align: center; }
 
-.round-card { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: center; }
+/* ---- Lista de quinielas (principal) ---- */
+/* Cada renglón es solo nombre + código y estado; al presionarlo, las
+   opciones aparecen en la pantalla sobrepuesta (.sheet). */
+.quiniela-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink);
+  font: inherit;
+}
+.quiniela-row-main { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
+.quiniela-row-main strong { overflow-wrap: anywhere; }
+.quiniela-row-chevron { color: var(--muted); font-size: 1.6rem; line-height: 1; flex-shrink: 0; }
+
+/* ---- Pantalla sobrepuesta (hoja inferior) con las opciones de una quiniela ---- */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(4 6 10 / 0.65);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.sheet {
+  width: 100%;
+  max-width: 760px;
+  background: var(--card-solid);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 32px rgb(0 0 0 / 0.5);
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  animation: sheet-up 0.18s ease-out;
+}
+@keyframes sheet-up {
+  from { transform: translateY(24px); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+.sheet-close { min-height: 40px; padding: 0.4rem 0.85rem; flex-shrink: 0; }
+.sheet-actions { display: grid; gap: 0.5rem; }
+.sheet-actions .btn { width: 100%; }
 
 .match-card { padding: 1rem; }
 .match-teams { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem; }
@@ -648,5 +671,6 @@ code {
 
 @media (prefers-reduced-motion: reduce) {
   .badge-live::before { animation: none; }
+  .sheet { animation: none; }
   * { transition-duration: 0.01ms !important; }
 }
