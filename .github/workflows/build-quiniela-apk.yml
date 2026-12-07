@@ -44,16 +44,24 @@ jobs:
         run: npx cap sync android
       - name: Generate launcher icons and splash
         run: npm run android-icons
+      - name: Check signing secrets
+        id: signing
+        run: |
+          if [ -n "${{ secrets.Q_KEYSTORE_B64 }}" ]; then
+            echo "has_secrets=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_secrets=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Restore signing keystore
-        if: ${{ secrets.Q_KEYSTORE_B64 != '' }}
+        if: steps.signing.outputs.has_secrets == 'true'
         run: echo "${{ secrets.Q_KEYSTORE_B64 }}" | base64 -d > android/app/quiniela.keystore
       - name: Build release APK (signed)
-        if: ${{ secrets.Q_KEYSTORE_B64 != '' }}
+        if: steps.signing.outputs.has_secrets == 'true'
         run: |
           cd android
           ./gradlew assembleRelease -Pandroid.injected.signing.store.file=${{ github.workspace }}/android/app/quiniela.keystore -Pandroid.injected.signing.store.password="${{ secrets.Q_STORE_PASS }}" -Pandroid.injected.signing.key.alias=quiniela -Pandroid.injected.signing.key.password="${{ secrets.Q_KEY_PASS }}"
       - name: Build debug APK (no signing secrets yet)
-        if: ${{ secrets.Q_KEYSTORE_B64 == '' }}
+        if: steps.signing.outputs.has_secrets != 'true'
         run: |
           cd android
           ./gradlew assembleDebug
