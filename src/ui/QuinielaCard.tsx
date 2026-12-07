@@ -25,7 +25,6 @@ import {
   ENTRY_FEE_MXN,
   leagueOf,
   matchFinalText,
-  PICK_LABEL,
   QUINIELA_CARD_DESIGN_WIDTH,
   teamInitials,
   type Match,
@@ -34,6 +33,7 @@ import {
   type PotSummary,
   type Round,
 } from '../lib/quiniela'
+import { teamFullName } from '../lib/teamTheme'
 import { LIGA_MX_LOGO_URL } from './LigaMxMark'
 
 const INK = '#f2f6fa'
@@ -89,6 +89,96 @@ function CardLogo({
       style={{ objectFit: 'contain', display: 'block', flexShrink: 0 }}
       onError={() => setFailed(true)}
     />
+  )
+}
+
+/**
+ * Línea de un equipo dentro de un partido de la tarjeta: escudo, nombre
+ * completo, etiqueta LOCAL / VISITA y, si es el equipo pronosticado, el
+ * destaque verde con ✓ y el distintivo "Pronóstico" (Cesar, 2026-12-06
+ * ~22:12 CST: en la fila vieja "GDL vs MTY" no se entendía qué se eligió
+ * ni quién era local o visita). Recibe la escala `s` de la tarjeta para
+ * que todas las medidas escalen igual que el resto (piso 0.72 en pantallas
+ * angostas, 1.93 en la descarga a 1080 px). El distintivo dice solo
+ * "Pronóstico" (sin "Tu") porque la misma tarjeta se ve en Mi Quiniela y
+ * en "Quinielas registradas" del administrador, donde el pronóstico es del
+ * participante, no del que mira.
+ */
+function MatchTeamLine({
+  name,
+  short,
+  logoUrl,
+  tag,
+  picked,
+  s,
+}: {
+  name: string
+  short?: string | null
+  logoUrl?: string | null
+  tag: 'Local' | 'Visita'
+  picked: boolean
+  s: number
+}) {
+  const px = (n: number) => Math.round(n * s)
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: px(10),
+        padding: `${px(6)}px ${px(10)}px`,
+        borderRadius: px(10),
+        background: picked ? 'rgba(0,230,118,0.12)' : 'transparent',
+        border: picked ? '1px solid rgba(0,230,118,0.55)' : '1px solid transparent',
+      }}
+    >
+      <CardLogo name={name} short={short} logoUrl={logoUrl} size={px(40)} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div
+          style={{
+            fontWeight: 800,
+            fontSize: px(15),
+            lineHeight: 1.2,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {teamFullName(name, short)}
+        </div>
+        <div
+          style={{
+            fontSize: px(11),
+            color: MUTED,
+            fontWeight: 700,
+            letterSpacing: '0.1em',
+            textTransform: 'uppercase',
+            marginTop: px(1),
+          }}
+        >
+          {tag}
+        </div>
+      </div>
+      {picked && (
+        <span
+          style={{
+            flexShrink: 0,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: px(4),
+            padding: `${px(3)}px ${px(8)}px`,
+            borderRadius: 999,
+            background: 'rgba(0,230,118,0.18)',
+            color: ACCENT,
+            fontSize: px(12),
+            fontWeight: 800,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          ✓ Pronóstico
+        </span>
+      )}
+    </div>
   )
 }
 
@@ -292,55 +382,106 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
               🔒 Quiniela enviada — ya no se puede modificar
             </div>
           )}
-          <div style={{ display: 'grid', gap: px(8), marginTop: px(14) }}>
+          {/* Filas de partidos rediseñadas (Cesar, 2026-12-06 ~22:12 CST):
+              antes era una sola línea "GDL vs MTY" con un "Visita" verde a
+              la derecha y no quedaba claro qué equipo se eligió ni quién
+              era local o visita. Ahora cada partido es un bloque con una
+              línea por equipo: escudo + NOMBRE COMPLETO + etiqueta LOCAL /
+              VISITA, y la línea del equipo pronosticado va destacada en
+              verde con ✓ y el distintivo "Pronóstico". El empate, cuando
+              aplica, es una línea propia centrada y destacada. El pie del
+              bloque trae la liga (si no es Liga MX) y el resultado final
+              con si acertó o no. */}
+          <div style={{ display: 'grid', gap: px(10), marginTop: px(14) }}>
             {matches.map((m) => {
               const pick = pickByMatch.get(m.id) ?? null
               const done = m.status === 'finished'
               const hit = done && pick !== null && pick === m.result
+              const league = leagueOf(m)
               return (
                 <div
                   key={m.id}
                   style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: px(8),
+                    display: 'grid',
+                    gap: px(6),
                     border: `1px solid ${LINE}`,
                     borderRadius: px(12),
                     background: 'rgba(255,255,255,0.03)',
-                    padding: `${px(8)}px ${px(10)}px`,
+                    padding: px(8),
                   }}
                 >
-                  <CardLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={px(40)} />
-                  <span style={{ fontWeight: 700, fontSize: px(14), flex: 1, minWidth: 0 }}>
-                    {m.home_short ?? m.home_team}
-                    <span style={{ color: MUTED, fontWeight: 400 }}> vs </span>
-                    {m.away_short ?? m.away_team}
-                  </span>
-                  {/* Liga del partido: solo se muestra cuando no es Liga MX,
-                      para que la tarjeta no se llene de texto repetido. */}
-                  {leagueOf(m) !== 'Liga MX' && (
-                    <span style={{ fontSize: px(11), color: MUTED, whiteSpace: 'nowrap' }}>
-                      {leagueOf(m)}
-                    </span>
-                  )}
-                  <CardLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={px(40)} />
-                  <span
-                    style={{
-                      fontWeight: 800,
-                      fontSize: px(14),
-                      color: pick ? ACCENT : MUTED,
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {pick ? PICK_LABEL[pick] : '—'}
-                  </span>
-                  {done && (
-                    <span style={{ fontSize: px(13), color: MUTED, whiteSpace: 'nowrap' }}>
-                      {matchFinalText(m)}{' '}
-                      <span style={{ color: hit ? ACCENT : '#ff5470', fontWeight: 800 }}>
-                        {pick ? (hit ? '✓' : '✗') : '·'}
+                  <MatchTeamLine
+                    name={m.home_team}
+                    short={m.home_short}
+                    logoUrl={m.home_logo_url}
+                    tag="Local"
+                    picked={pick === 'home'}
+                    s={s}
+                  />
+                  <MatchTeamLine
+                    name={m.away_team}
+                    short={m.away_short}
+                    logoUrl={m.away_logo_url}
+                    tag="Visita"
+                    picked={pick === 'away'}
+                    s={s}
+                  />
+                  {pick === 'draw' && (
+                    <div style={{ display: 'flex', justifyContent: 'center' }}>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: px(5),
+                          padding: `${px(4)}px ${px(12)}px`,
+                          borderRadius: 999,
+                          background: 'rgba(0,230,118,0.18)',
+                          border: '1px solid rgba(0,230,118,0.55)',
+                          color: ACCENT,
+                          fontSize: px(13),
+                          fontWeight: 800,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        ✓ Empate · Pronóstico
                       </span>
-                    </span>
+                    </div>
+                  )}
+                  {pick === null && (
+                    <div style={{ textAlign: 'center', fontSize: px(12), color: MUTED }}>
+                      Sin pronóstico
+                    </div>
+                  )}
+                  {(done || league !== 'Liga MX') && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: px(8),
+                        borderTop: `1px solid ${LINE}`,
+                        marginTop: px(2),
+                        padding: `${px(6)}px ${px(4)}px 0`,
+                        fontSize: px(12),
+                        color: MUTED,
+                      }}
+                    >
+                      {league !== 'Liga MX' ? <span>{league}</span> : <span />}
+                      {done && (
+                        <span style={{ whiteSpace: 'nowrap' }}>
+                          {matchFinalText(m)}{' '}
+                          {pick ? (
+                            hit ? (
+                              <span style={{ color: ACCENT, fontWeight: 800 }}>✓ Acertaste</span>
+                            ) : (
+                              <span style={{ color: '#ff5470', fontWeight: 800 }}>✗ No acertaste</span>
+                            )
+                          ) : (
+                            'Sin pronóstico'
+                          )}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
               )

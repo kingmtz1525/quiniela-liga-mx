@@ -37,7 +37,7 @@ import {
   type Participant,
   type PickRow,
 } from './quiniela'
-import { teamColors, versusGradient } from './teamTheme'
+import { teamColors, teamFullName, versusGradient } from './teamTheme'
 
 function match(partial: Partial<Match> & { id: string }): Match {
   return {
@@ -344,6 +344,33 @@ describe('teamTheme: colores de los clubes de Liga MX', () => {
     const g = versusGradient('América', 'Guadalajara', 'AME', 'GDL')
     expect(g).toContain('#FFDD00')
     expect(g).toContain('#E31837')
+  })
+})
+
+describe('teamFullName: nombre completo en la tarjeta de la quiniela', () => {
+  it('la abreviatura resuelve el nombre completo', () => {
+    expect(teamFullName('Guadalajara', 'GDL')).toBe('Guadalajara')
+    expect(teamFullName('Monterrey', 'MTY')).toBe('Monterrey')
+    expect(teamFullName('América', 'AME')).toBe('América')
+  })
+  it('el apodo también resuelve el nombre completo', () => {
+    expect(teamFullName('Chivas', 'CHI')).toBe('Guadalajara')
+    expect(teamFullName('Rayados', 'MTY')).toBe('Monterrey')
+    expect(teamFullName('Chivas')).toBe('Guadalajara')
+  })
+  it('nombres compuestos de ESPN se normalizan', () => {
+    expect(teamFullName('Pumas UNAM')).toBe('Pumas UNAM')
+    expect(teamFullName('Tigres UANL')).toBe('Tigres UANL')
+    expect(teamFullName('Atlético San Luis')).toBe('Atlético San Luis')
+    expect(teamFullName('FC Juárez')).toBe('Juárez')
+  })
+  it('San Luis no se confunde con Santos', () => {
+    expect(teamFullName('Atlético San Luis', 'ASL')).toBe('Atlético San Luis')
+    expect(teamFullName('Santos Laguna', 'SAN')).toBe('Santos Laguna')
+  })
+  it('un equipo de otra liga queda con su nombre guardado', () => {
+    expect(teamFullName('Real Madrid', 'RMA')).toBe('Real Madrid')
+    expect(teamFullName('Equipo Inventado')).toBe('Equipo Inventado')
   })
 })
 
