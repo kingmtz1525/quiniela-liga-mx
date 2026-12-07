@@ -16,10 +16,12 @@ import {
 import { syncRound, fetchScoreboard } from '../lib/espn'
 import {
   ADMIN_FEE_MXN,
+  addMatchRejectionReason,
   avatarHue,
   buildMatchFinishedText,
   buildQuinielaRows,
   buildStandingsText,
+  canAddMatch,
   computeStandings,
   computeWinner,
   ENTRY_FEE_MXN,
@@ -29,6 +31,7 @@ import {
   LEAGUES,
   leagueOf,
   matchFinalText,
+  MIN_HOURS_BEFORE_KICKOFF,
   PICK_LABEL,
   potSummary,
   type EspnParsedMatch,
@@ -65,6 +68,24 @@ function todayKey(): string {
   return parts.replaceAll('-', '')
 }
 
+/** Fecha/hora local en formato de <input type="datetime-local">: YYYY-MM-DDTHH:mm. */
+function localInputValue(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/**
+ * Valor inicial de la fecha/hora manual: ahora + 24 h redondeado a la
+ * siguiente hora en punto, para que siempre cumpla la regla de 24 horas
+ * (el valor viejo, hoy a las 20:00, casi siempre quedaba en menos de 24 h).
+ */
+function defaultManualKickoff(): string {
+  const d = new Date(Date.now() + MIN_HOURS_BEFORE_KICKOFF * 60 * 60 * 1000)
+  d.setMinutes(0, 0, 0)
+  d.setHours(d.getHours() + 1)
+  return localInputValue(d)
+}
+
 export default function RoundAdmin() {
   const { roundId } = useParams<{ roundId: string }>()
   const [round, setRound] = useState<Round | null>(null)
@@ -87,7 +108,15 @@ export default function RoundAdmin() {
   // ESPN): equipos y fecha/hora; la liga es la elegida arriba.
   const [manualHome, setManualHome] = useState('')
   const [manualAway, setManualAway] = useState('')
-  const [manualKickoff, setManualKickoff] = useState(`${todayKey()}T20:00`)
+  const [manualKickoff, setManualKickoff] = useState(() => defaultManualKickoff())
+  // Mínimo del campo de fecha/hora (regla de 24 h): se calcula una vez al
+  // abrir la pantalla (en el inicializador, no en el render, para no
+  // llamar a Date.now() durante el render). La validación al agregar es
+  // la que manda y usa la hora actual, así que si la pantalla lleva horas
+  // abierta el mínimo puede quedar viejo sin romper nada.
+  const [manualMinKickoff] = useState(() =>
+    localInputValue(new Date(Date.now() + MIN_HOURS_BEFORE_KICKOFF * 60 * 60 * 1000)),
+  )
   const [manualBusy, setManualBusy] = useState(false)
   const [syncBusy, setSyncBusy] = useState(false)
   const [publishBusy, setPublishBusy] = useState(false)
@@ -207,8 +236,16 @@ export default function RoundAdmin() {
     try {
       const events = await fetchScoreboard(slug, importDate)
       setEspnEvents(events)
-      setSelectedEvents(new Set(events.map((e) => e.espn_event_id)))
-      if (events.length === 0) setNotice('ESPN no trae partidos para esa fecha.')
+      // Solo se preseleccionan los que cumplen la regla de 24 horas: los
+      // demás quedan visibles pero deshabilitados, con su motivo.
+      setSelectedEvents(
+        new Set(events.filter((e) => canAddMatch(e.kickoff) && e.status === 'scheduled').map((e) => e.espn_event_id)),
+      )
+      if (events.length === 0) {
+        setNotice('ESPN no trae partidos para esa fecha.')
+      } else if (!events.some((e) => canAddMatch(e.kickoff) && e.status === 'scheduled')) {
+        setNotice('Ningún partido de esa fecha se puede agregar: todos ya empezaron, terminaron o empiezan en menos de 24 horas.')
+      }
     } catch (e) {
       setError(
         e instanceof Error
@@ -226,6 +263,14 @@ export default function RoundAdmin() {
     if (!roundId) return
     if (!manualHome.trim() || !manualAway.trim() || !manualKickoff) {
       setError('Pon los dos equipos y la fecha y hora del partido.')
+      return
+    }
+    // Regla de 24 horas (Cesar, 2026-12-06): el partido debe empezar al
+    // menos 24 horas después de ahora. La fecha manual viene en hora
+    // local; se convierte a ISO (UTC) antes de comparar.
+    const reason = addMatchRejectionReason(new Date(manualKickoff).toISOString(), 'scheduled')
+    if (reason) {
+      setError(reason)
       return
     }
     setManualBusy(true)
@@ -253,10 +298,34 @@ export default function RoundAdmin() {
     if (!roundId) return
     const chosen = espnEvents.filter((e) => selectedEvents.has(e.espn_event_id))
     if (chosen.length === 0) return
+    // Regla de 24 horas (Cesar, 2026-12-06): los elegidos que no la
+    // cumplen se rechazan y se le dice a Cesar cuáles y por qué; los
+    // demás sí se agregan.
+    const valid = chosen.filter((e) => canAddMatch(e.kickoff) && e.status === 'scheduled')
+    const rejected = chosen.filter((e) => !canAddMatch(e.kickoff) || e.status !== 'scheduled')
+    if (valid.length === 0) {
+      setError(
+        rejected.length === 1
+          ? addMatchRejectionReason(rejected[0].kickoff, rejected[0].status)
+          : 'Ninguno de los partidos elegidos se puede agregar: todos ya empezaron, terminaron o empiezan en menos de 24 horas.',
+      )
+      return
+    }
     setImportBusy(true)
+    setError(null)
+    setNotice(null)
     try {
-      const n = await addMatches(roundId, chosen)
-      setNotice(`Se agregaron ${n} partidos a la quiniela.`)
+      const n = await addMatches(roundId, valid)
+      const rejectedText =
+        rejected.length > 0
+          ? ` No se agregaron: ${rejected
+              .map(
+                (e) =>
+                  `${e.home_team} vs ${e.away_team} (${addMatchRejectionReason(e.kickoff, e.status)})`,
+              )
+              .join('; ')}.`
+          : ''
+      setNotice(`Se agregaron ${n} partidos a la quiniela.${rejectedText}`)
       setEspnEvents([])
       await refresh()
     } catch (e) {
@@ -447,10 +516,16 @@ export default function RoundAdmin() {
                   <div className="stack" style={{ marginTop: '0.75rem' }}>
                     {espnEvents.map((e) => {
                       const already = matches.some((m) => m.espn_event_id === e.espn_event_id)
+                      // Regla de 24 horas: los partidos que ya terminaron,
+                      // están en juego o empiezan en menos de 24 horas no
+                      // se pueden elegir; se muestra el motivo en palabras
+                      // simples.
+                      const reason = addMatchRejectionReason(e.kickoff, e.status)
                       return (
                         <label key={e.espn_event_id} className="check-row">
                           <input
                             type="checkbox"
+                            disabled={reason !== ''}
                             checked={selectedEvents.has(e.espn_event_id)}
                             onChange={(ev) => {
                               const next = new Set(selectedEvents)
@@ -463,6 +538,7 @@ export default function RoundAdmin() {
                             {e.home_team} vs {e.away_team}
                             <span className="muted small"> · {formatKickoff(e.kickoff)}</span>
                             {already && <span className="muted small"> · ya está en la quiniela</span>}
+                            {reason && <span className="muted small"> · no se puede agregar: {reason}</span>}
                           </span>
                         </label>
                       )
@@ -481,7 +557,8 @@ export default function RoundAdmin() {
             <h3 style={{ marginTop: '1rem', marginBottom: 0 }}>Agregar partido a mano</h3>
             <p className="muted small" style={{ marginTop: '0.25rem' }}>
               Para partidos que no están en ESPN (sobre todo de “Otra” liga). Se agrega como
-              partido de {importLeague}.
+              partido de {importLeague}. Solo se pueden agregar partidos que empiecen al
+              menos 24 horas después de ahora.
             </p>
             <div className="row-form">
               <Field label="Local">
@@ -509,6 +586,7 @@ export default function RoundAdmin() {
                   type="datetime-local"
                   className="input"
                   value={manualKickoff}
+                  min={manualMinKickoff}
                   onChange={(e) => setManualKickoff(e.target.value)}
                 />
               </Field>

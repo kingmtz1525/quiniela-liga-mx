@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   ADMIN_FEE_MXN,
+  addMatchRejectionReason,
   avatarHue,
   buildManualResult,
   buildMatchFinishedText,
   buildPaymentMessage,
   buildQuinielaRows,
   buildStandingsText,
+  canAddMatch,
   canPick,
   cardScale,
   computeStandings,
@@ -24,6 +26,7 @@ import {
   leagueOf,
   espnSlugForLeague,
   matchFinalText,
+  MIN_HOURS_BEFORE_KICKOFF,
   confirmedParticipants,
   ORGANIZER_WHATSAPP,
   ORGANIZER_WHATSAPP_DISPLAY,
@@ -247,6 +250,64 @@ describe('canPick: bloqueo tras el inicio del partido', () => {
   })
   it('no se puede pronosticar justo en el minuto del inicio', () => {
     expect(canPick(match({ id: 'm1', kickoff: '2026-12-06T19:00:00Z' }), now)).toBe(false)
+  })
+})
+
+describe('canAddMatch: solo partidos con al menos 24 horas para disputarse', () => {
+  const now = new Date('2026-12-06T19:00:00Z')
+
+  it('la regla es de 24 horas', () => {
+    expect(MIN_HOURS_BEFORE_KICKOFF).toBe(24)
+  })
+  it('rechaza un inicio en el pasado', () => {
+    expect(canAddMatch('2026-12-06T18:00:00Z', now)).toBe(false)
+  })
+  it('rechaza un inicio en 1 hora', () => {
+    expect(canAddMatch('2026-12-06T20:00:00Z', now)).toBe(false)
+  })
+  it('rechaza un inicio en 23 horas', () => {
+    expect(canAddMatch('2026-12-07T18:00:00Z', now)).toBe(false)
+  })
+  it('permite un inicio en exactamente 24 horas (límite incluido)', () => {
+    expect(canAddMatch('2026-12-07T19:00:00Z', now)).toBe(true)
+  })
+  it('permite un inicio en 25 horas', () => {
+    expect(canAddMatch('2026-12-07T20:00:00Z', now)).toBe(true)
+  })
+  it('permite un inicio en 3 días', () => {
+    expect(canAddMatch('2026-12-09T19:00:00Z', now)).toBe(true)
+  })
+  it('rechaza una fecha inválida', () => {
+    expect(canAddMatch('no-es-una-fecha', now)).toBe(false)
+  })
+})
+
+describe('addMatchRejectionReason: el motivo en palabras simples', () => {
+  const now = new Date('2026-12-06T19:00:00Z')
+
+  it('partido terminado', () => {
+    expect(addMatchRejectionReason('2026-12-06T18:00:00Z', 'finished', now)).toBe(
+      'Este partido ya terminó.',
+    )
+  })
+  it('partido en juego', () => {
+    expect(addMatchRejectionReason('2026-12-06T18:30:00Z', 'live', now)).toBe(
+      'Este partido ya está en juego.',
+    )
+  })
+  it('inicio en el pasado (aún programado)', () => {
+    expect(addMatchRejectionReason('2026-12-06T18:00:00Z', 'scheduled', now)).toBe(
+      'Este partido ya empezó.',
+    )
+  })
+  it('empieza en menos de 24 horas', () => {
+    expect(addMatchRejectionReason('2026-12-07T10:00:00Z', 'scheduled', now)).toBe(
+      'Este partido empieza en menos de 24 horas.',
+    )
+  })
+  it('válido: sin motivo', () => {
+    expect(addMatchRejectionReason('2026-12-07T19:00:00Z', 'scheduled', now)).toBe('')
+    expect(addMatchRejectionReason('2026-12-09T19:00:00Z', 'scheduled', now)).toBe('')
   })
 })
 

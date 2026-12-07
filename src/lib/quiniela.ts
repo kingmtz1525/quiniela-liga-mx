@@ -258,6 +258,45 @@ export function canPick(match: Match, now: Date = new Date()): boolean {
   return new Date(match.kickoff).getTime() > now.getTime()
 }
 
+// ---- Regla de 24 horas para agregar partidos (Cesar, 2026-12-06 ~22:40 CST) ----
+// No se pueden agregar partidos ya terminados o en proceso: solo partidos
+// con MÍNIMO 24 horas antes de disputarse. La comparación es en epoch
+// (milisegundos UTC), así no importa la zona horaria: los inicios de ESPN
+// traen su zona y la fecha manual la pone Cesar en su hora local, pero
+// ambos se convierten a un instante absoluto antes de comparar. El límite
+// es incluido: un inicio exactamente 24 horas en el futuro sí se puede
+// agregar. Los partidos que ya existen en las quinielas no se tocan: la
+// regla es solo para agregar nuevos.
+
+/** Horas mínimas entre ahora y el inicio para poder agregar un partido. */
+export const MIN_HOURS_BEFORE_KICKOFF = 24
+
+/** ¿Se puede agregar un partido que empieza en este instante? Solo si falta al menos 24 h. */
+export function canAddMatch(kickoff: string, now: Date = new Date()): boolean {
+  const kickoffMs = new Date(kickoff).getTime()
+  if (!Number.isFinite(kickoffMs)) return false
+  return kickoffMs - now.getTime() >= MIN_HOURS_BEFORE_KICKOFF * 60 * 60 * 1000
+}
+
+/**
+ * Por qué un partido NO se puede agregar, en palabras simples ('' si sí se
+ * puede). El estado sirve para distinguir un partido terminado o en juego
+ * de uno que solo empieza muy pronto.
+ */
+export function addMatchRejectionReason(
+  kickoff: string,
+  status: MatchStatus = 'scheduled',
+  now: Date = new Date(),
+): string {
+  if (status === 'finished') return 'Este partido ya terminó.'
+  if (status === 'live') return 'Este partido ya está en juego.'
+  const kickoffMs = new Date(kickoff).getTime()
+  if (!Number.isFinite(kickoffMs)) return 'La fecha del partido no es válida.'
+  if (kickoffMs <= now.getTime()) return 'Este partido ya empezó.'
+  if (!canAddMatch(kickoff, now)) return 'Este partido empieza en menos de 24 horas.'
+  return ''
+}
+
 // ---- Cuota de participación y bote (Cesar, 2026-12-06) ----
 // Costo por participación: $30 MXN. Del total recaudado se descuentan $70
 // por costo administrativo; el resto es el premio. Solo informativo: la

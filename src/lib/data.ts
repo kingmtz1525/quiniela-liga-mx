@@ -3,7 +3,9 @@
 // solo su nombre. El admin (Cesar) entra con su correo y contraseña.
 import { supabase } from './supabase'
 import {
+  addMatchRejectionReason,
   buildManualResult,
+  canAddMatch,
   generateRoundCode,
   isPaid,
   potSummary,
@@ -92,7 +94,13 @@ export async function addMatches(
     league: string
   }>,
 ): Promise<number> {
-  const rows = parsed.map((p) => ({ ...p, round_id: roundId }))
+  // Regla de 24 horas (Cesar, 2026-12-06): solo partidos con al menos 24 h
+  // para disputarse. Los que ya terminaron, están en juego o empiezan muy
+  // pronto se rechazan aquí (la UI ya los filtra para avisarle a Cesar
+  // cuáles y por qué; esto es la segunda capa, por si llega uno inválido).
+  const valid = parsed.filter((p) => canAddMatch(p.kickoff) && p.status === 'scheduled')
+  if (valid.length === 0) return 0
+  const rows = valid.map((p) => ({ ...p, round_id: roundId }))
   const { data, error } = await supabase
     .from('quiniela_matches')
     .upsert(rows, { onConflict: 'espn_event_id' })
@@ -111,6 +119,11 @@ export async function addManualMatch(
   roundId: string,
   input: { home_team: string; away_team: string; kickoff: string; league: string },
 ): Promise<Match> {
+  // Regla de 24 horas (Cesar, 2026-12-06): el partido debe empezar al
+  // menos 24 horas después de ahora; si no, se rechaza con el motivo en
+  // palabras simples (la UI también lo valida antes de llamar aquí).
+  const reason = addMatchRejectionReason(input.kickoff, 'scheduled')
+  if (reason) throw new Error(reason)
   const { data, error } = await supabase
     .from('quiniela_matches')
     .insert({
