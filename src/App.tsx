@@ -2,27 +2,35 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
-import { countPendingPayments } from './lib/data'
+import { countPendingPayments, countSubmittedQuinielas } from './lib/data'
 import Login from './pages/Login'
 import Home from './pages/Home'
 import RoundAdmin from './pages/RoundAdmin'
 import PendingPayments from './pages/PendingPayments'
+import RegisteredQuinielas from './pages/RegisteredQuinielas'
 import QuinielaPage from './pages/QuinielaPage'
 import { LigaMxMark } from './ui/LigaMxMark'
 
-// Menú lateral del admin (Cesar, 2026-12-06): el área de admin tiene dos
-// apartados, "Quinielas" (la lista actual) y "Pagos por confirmar" (solo
+// Menú lateral del admin (Cesar, 2026-12-06): el área de admin tiene tres
+// apartados, "Quinielas" (la lista actual), "Pagos por confirmar" (solo
 // para aceptar las quinielas que ya pagaron, de todas las quinielas,
-// incluida la del propio Cesar). El contador de pendientes se ve en el menú.
+// incluida la del propio Cesar) y "Quinielas registradas" (las quinielas ya
+// enviadas de cada participante, para verlas completas). Los contadores se
+// ven en el menú.
 function AdminShell({ session }: { session: Session }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [pendingCount, setPendingCount] = useState(0)
+  const [submittedCount, setSubmittedCount] = useState(0)
   const location = useLocation()
 
-  // Contador de pagos pendientes en el menú (se actualiza al navegar).
+  // Contadores del menú (se actualizan al navegar): pagos pendientes y
+  // quinielas ya enviadas.
   useEffect(() => {
     countPendingPayments()
       .then(setPendingCount)
+      .catch(() => undefined)
+    countSubmittedQuinielas()
+      .then(setSubmittedCount)
       .catch(() => undefined)
   }, [location.pathname])
 
@@ -88,6 +96,10 @@ function AdminShell({ session }: { session: Session }) {
               <span>💰 Pagos por confirmar</span>
               {pendingCount > 0 && <span className="drawer-badge">{pendingCount}</span>}
             </NavLink>
+            <NavLink to="/admin/registradas" className={({ isActive }) => `drawer-link${isActive ? ' drawer-link-on' : ''}`}>
+              <span>📝 Quinielas registradas</span>
+              {submittedCount > 0 && <span className="drawer-badge">{submittedCount}</span>}
+            </NavLink>
           </nav>
         </div>
       )}
@@ -96,6 +108,7 @@ function AdminShell({ session }: { session: Session }) {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/admin/pagos" element={<PendingPayments />} />
+          <Route path="/admin/registradas" element={<RegisteredQuinielas />} />
           <Route path="/admin/:roundId" element={<RoundAdmin />} />
           <Route path="*" element={<Home />} />
         </Routes>

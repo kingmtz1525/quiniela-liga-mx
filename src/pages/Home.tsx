@@ -169,9 +169,15 @@ export default function Home() {
               <Link className="btn btn-primary" to={`/admin/${menuRound.id}`}>
                 Administrar
               </Link>
-              <Link className="btn btn-ghost" to={`/q/${menuRound.code}`}>
+              {/* Enlace normal (no Link del router): /q/ es la rama pública
+                  de App y el router del admin no tiene esa ruta, así que
+                  con Link caía en el comodín "*" y volvía a mostrar la
+                  lista de quinielas (bug 2026-12-06: "no aparece nada").
+                  Con <a> el navegador recarga y App monta la vista de
+                  participante tal como la ve el grupo. */}
+              <a className="btn btn-ghost" href={`/q/${menuRound.code}`}>
                 Ver como participante
-              </Link>
+              </a>
               <button type="button" className="btn btn-ghost" onClick={() => copyLink(menuRound)}>
                 Copiar link
               </button>

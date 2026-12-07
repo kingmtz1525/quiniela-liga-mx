@@ -19,6 +19,7 @@ import {
   ENTRY_FEE_MXN,
   isLocked,
   isPaid,
+  leagueOf,
   matchFinalText,
   ORGANIZER_WHATSAPP_DISPLAY,
   paymentWhatsAppUrl,
@@ -479,6 +480,7 @@ export default function QuinielaPage() {
                   />
                   <p className="match-when">
                     <span className="match-when-text">{formatKickoff(m.kickoff)}</span>
+                    <span className="muted small"> · {leagueOf(m)}</span>
                     {m.status === 'finished' && <span className="badge badge-final">Final</span>}
                     {m.status === 'live' && <span className="badge badge-live">En vivo</span>}
                   </p>

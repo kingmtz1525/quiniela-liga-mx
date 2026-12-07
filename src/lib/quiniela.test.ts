@@ -16,6 +16,10 @@ import {
   generateRoundCode,
   isLocked,
   isPaid,
+  LEAGUES,
+  leagueNameForSlug,
+  leagueOf,
+  espnSlugForLeague,
   matchFinalText,
   confirmedParticipants,
   ORGANIZER_WHATSAPP,
@@ -49,6 +53,7 @@ function match(partial: Partial<Match> & { id: string }): Match {
     away_score: null,
     status: 'scheduled',
     result: null,
+    league: null,
     ...partial,
   }
 }
@@ -578,6 +583,64 @@ describe('quinielaImageFileName: nombre del PNG descargable', () => {
   it('nombre vacío o raro no rompe el archivo', () => {
     expect(quinielaImageFileName('HFYE4F', '   ')).toBe('quiniela-HFYE4F-participante.png')
     expect(quinielaImageFileName('HFYE4F', 'Ana/María')).toBe('quiniela-HFYE4F-ana-maria.png')
+  })
+})
+
+describe('ligas: partidos de otras ligas además de Liga MX', () => {
+  it('las 8 ligas del selector, con su slug de ESPN (Otra sin slug)', () => {
+    expect(LEAGUES.map((l) => l.name)).toEqual([
+      'Liga MX',
+      'LaLiga',
+      'Premier League',
+      'Serie A',
+      'Bundesliga',
+      'Ligue 1',
+      'MLS',
+      'Otra',
+    ])
+    expect(espnSlugForLeague('Liga MX')).toBe('mex.1')
+    expect(espnSlugForLeague('LaLiga')).toBe('esp.1')
+    expect(espnSlugForLeague('Premier League')).toBe('eng.1')
+    expect(espnSlugForLeague('Serie A')).toBe('ita.1')
+    expect(espnSlugForLeague('Bundesliga')).toBe('ger.1')
+    expect(espnSlugForLeague('Ligue 1')).toBe('fra.1')
+    expect(espnSlugForLeague('MLS')).toBe('usa.1')
+    expect(espnSlugForLeague('Otra')).toBeNull()
+    expect(espnSlugForLeague('Liga Inventada')).toBeNull()
+  })
+  it('el nombre de la liga por su slug de ESPN', () => {
+    expect(leagueNameForSlug('mex.1')).toBe('Liga MX')
+    expect(leagueNameForSlug('esp.1')).toBe('LaLiga')
+    expect(leagueNameForSlug('eng.1')).toBe('Premier League')
+    expect(leagueNameForSlug('slug-raro')).toBe('Liga MX')
+  })
+  it('leagueOf: la liga guardada, o Liga MX si la fila es vieja y no la trae', () => {
+    expect(leagueOf(match({ id: 'm1', league: 'LaLiga' }))).toBe('LaLiga')
+    expect(leagueOf(match({ id: 'm1', league: 'Liga MX' }))).toBe('Liga MX')
+    expect(leagueOf(match({ id: 'm1', league: null }))).toBe('Liga MX')
+    const oldRow = { ...match({ id: 'm1' }), league: undefined } as unknown as Match
+    expect(leagueOf(oldRow)).toBe('Liga MX')
+  })
+  it('parseEspnScoreboard marca los partidos con la liga del scoreboard consultado', () => {
+    const payload = {
+      events: [
+        {
+          id: '1',
+          date: '2026-12-06T20:00Z',
+          competitions: [
+            {
+              status: { type: { state: 'pre', completed: false } },
+              competitors: [
+                { homeAway: 'home', score: null, team: { displayName: 'Real Madrid', abbreviation: 'RMA' } },
+                { homeAway: 'away', score: null, team: { displayName: 'Barcelona', abbreviation: 'BAR' } },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+    expect(parseEspnScoreboard(payload, 'LaLiga')[0].league).toBe('LaLiga')
+    expect(parseEspnScoreboard(payload)[0].league).toBe('Liga MX')
   })
 })
 

@@ -5,10 +5,13 @@ import { supabase } from './supabase'
 import {
   buildManualResult,
   generateRoundCode,
+  isPaid,
+  potSummary,
   type Match,
   type Participant,
   type Pick,
   type PickRow,
+  type PotSummary,
   type Round,
 } from './quiniela'
 
@@ -86,6 +89,7 @@ export async function addMatches(
     away_score: number | null
     status: 'scheduled' | 'live' | 'finished'
     result: Pick | null
+    league: string
   }>,
 ): Promise<number> {
   const rows = parsed.map((p) => ({ ...p, round_id: roundId }))
@@ -95,6 +99,40 @@ export async function addMatches(
     .select('id')
   if (error) throw new Error(error.message)
   return data?.length ?? 0
+}
+
+/**
+ * Agrega un partido a mano (Cesar, 2026-12-06): para partidos de la semana
+ * que no están en ESPN, sobre todo de "Otra" liga. Sin logos ni marcador:
+ * solo equipos, fecha y hora, y la liga elegida. Requiere la migración 0006
+ * (columna league); sin ella el insert falla por columna desconocida.
+ */
+export async function addManualMatch(
+  roundId: string,
+  input: { home_team: string; away_team: string; kickoff: string; league: string },
+): Promise<Match> {
+  const { data, error } = await supabase
+    .from('quiniela_matches')
+    .insert({
+      round_id: roundId,
+      espn_event_id: null,
+      home_team: input.home_team.trim(),
+      away_team: input.away_team.trim(),
+      home_short: null,
+      away_short: null,
+      home_logo_url: null,
+      away_logo_url: null,
+      kickoff: input.kickoff,
+      home_score: null,
+      away_score: null,
+      status: 'scheduled',
+      result: null,
+      league: input.league,
+    })
+    .select()
+    .single()
+  if (error) throw new Error(error.message)
+  return data as Match
 }
 
 /**
@@ -297,6 +335,80 @@ export async function countPendingPayments(): Promise<number> {
     .eq('payment_status', 'pendiente')
   if (error) throw new Error(error.message)
   return count ?? 0
+}
+
+/** Cuántas quinielas ya enviadas hay en total (para el contador del menú lateral). */
+export async function countSubmittedQuinielas(): Promise<number> {
+  const { count, error } = await supabase
+    .from('quiniela_participants')
+    .select('*', { count: 'exact', head: true })
+    .not('submitted_at', 'is', null)
+  if (error) throw new Error(error.message)
+  return count ?? 0
+}
+
+// ---- Quinielas registradas (apartado del organizador, Cesar 2026-12-06) ----
+// TODAS las quinielas YA ENVIADAS de cada participante, de TODAS las
+// quinielas, para que el organizador vea la quiniela completa tal como se
+// envió (partidos con pronósticos, estado y puntos). Solo lectura. Mismo
+// patrón que loadPendingPayments: consultas simples unidas en el cliente
+// (quinielas, participantes enviados, pronósticos + partidos, y todos los
+// participantes de esas quinielas para calcular el bote), sin embed de
+// Supabase.
+
+export interface SubmittedQuiniela {
+  participant: Participant
+  round: Round
+  matches: Match[]
+  picks: PickRow[]
+  /** Bote de la quiniela (solo pagos confirmados; los pendientes se informan). */
+  pot: PotSummary
+}
+
+/** Quinielas ya enviadas de todas las quinielas, con quiniela, partidos, pronósticos y bote. */
+export async function loadSubmittedQuinielas(): Promise<SubmittedQuiniela[]> {
+  const rounds = await listRounds()
+  const byRound = new Map(rounds.map((r) => [r.id, r]))
+  const { data, error } = await supabase
+    .from('quiniela_participants')
+    .select('*')
+    .not('submitted_at', 'is', null)
+    .order('name', { ascending: true })
+  if (error) throw new Error(error.message)
+  const submitted = (data ?? []) as Participant[]
+  if (submitted.length === 0) return []
+  const ids = submitted.map((p) => p.id)
+  const roundIds = [...new Set(submitted.map((p) => p.round_id))]
+  const [picksRes, matchesRes, allParticipantsRes] = await Promise.all([
+    supabase.from('quiniela_picks').select('*').in('participant_id', ids),
+    supabase
+      .from('quiniela_matches')
+      .select('*')
+      .in('round_id', roundIds)
+      .order('kickoff', { ascending: true }),
+    supabase.from('quiniela_participants').select('*').in('round_id', roundIds),
+  ])
+  if (picksRes.error) throw new Error(picksRes.error.message)
+  if (matchesRes.error) throw new Error(matchesRes.error.message)
+  if (allParticipantsRes.error) throw new Error(allParticipantsRes.error.message)
+  const picks = (picksRes.data ?? []) as PickRow[]
+  const matches = (matchesRes.data ?? []) as Match[]
+  const allParticipants = (allParticipantsRes.data ?? []) as Participant[]
+  const potByRound = new Map<string, PotSummary>()
+  for (const roundId of roundIds) {
+    const ofRound = allParticipants.filter((p) => p.round_id === roundId)
+    const paid = ofRound.filter(isPaid).length
+    potByRound.set(roundId, potSummary(paid, ofRound.length - paid))
+  }
+  return submitted
+    .filter((p) => byRound.has(p.round_id))
+    .map((p) => ({
+      participant: p,
+      round: byRound.get(p.round_id)!,
+      matches: matches.filter((m) => m.round_id === p.round_id),
+      picks: picks.filter((k) => k.participant_id === p.id),
+      pot: potByRound.get(p.round_id)!,
+    }))
 }
 
 /** Intenta publicar la tabla con la Edge Function (Telegram). Devuelve null si no está desplegada. */

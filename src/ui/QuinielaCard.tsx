@@ -10,14 +10,18 @@
 // renderiza chico y luego se escala. La conversión espera a que las fuentes
 // carguen (document.fonts.ready, en quinielaImage.ts) y usa pixelRatio 3.
 //
-// Código de la ronda: badge visible en el encabezado ("FINAL · 3GYGP6") y
-// marca de agua grande, diagonal, con opacidad baja (~0.07), DETRÁS del
-// contenido (z-index 0; todo el texto va en un contenedor con z-index 1),
-// para que se vea a qué quiniela pertenece sin cruzar las letras.
+// Código de la ronda: SOLO como marca de agua grande, diagonal, con
+// opacidad baja (~0.07), DETRÁS del contenido (z-index 0; todo el texto va
+// en un contenedor con z-index 1), para que se vea a qué quiniela
+// pertenece sin cruzar las letras. El listón del encabezado lleva SOLO el
+// nombre de la quiniela (Cesar, 2026-12-06 ~21:09 CST): antes decía
+// "FINAL · LQ4ZPE" y el código en letras se encimaba con el texto
+// "LIGA MX" del título; el código en letras ya no va ahí.
 import { forwardRef, useState } from 'react'
 import {
   avatarHue,
   ENTRY_FEE_MXN,
+  leagueOf,
   matchFinalText,
   PICK_LABEL,
   teamInitials,
@@ -185,17 +189,20 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
                   fontSize: px(26),
                   letterSpacing: '0.04em',
                   textTransform: 'uppercase',
-                  lineHeight: 1,
+                  lineHeight: 1.15,
                 }}
               >
                 Quiniela Liga MX
               </div>
-              {/* Badge con ronda y código: se ve bien y resalta a qué
-                  quiniela pertenece la tarjeta. */}
+              {/* Listón con SOLO el nombre de la quiniela: el código va
+                  únicamente como marca de agua gigante detrás (ver arriba).
+                  En su propia línea (block + fit-content) para que nunca se
+                  encime con el título. */}
               <span
                 style={{
-                  display: 'inline-block',
-                  marginTop: px(6),
+                  display: 'block',
+                  width: 'fit-content',
+                  marginTop: px(8),
                   padding: `${px(2)}px ${px(10)}px`,
                   borderRadius: 999,
                   border: '1px solid rgba(0,230,118,0.45)',
@@ -208,7 +215,7 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
                   whiteSpace: 'nowrap',
                 }}
               >
-                {round.title} · {round.code}
+                {round.title}
               </span>
             </div>
           </div>
@@ -260,6 +267,13 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
                     <span style={{ color: MUTED, fontWeight: 400 }}> vs </span>
                     {m.away_short ?? m.away_team}
                   </span>
+                  {/* Liga del partido: solo se muestra cuando no es Liga MX,
+                      para que la tarjeta no se llene de texto repetido. */}
+                  {leagueOf(m) !== 'Liga MX' && (
+                    <span style={{ fontSize: px(11), color: MUTED, whiteSpace: 'nowrap' }}>
+                      {leagueOf(m)}
+                    </span>
+                  )}
                   <CardLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={px(40)} />
                   <span
                     style={{

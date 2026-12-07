@@ -1,19 +1,32 @@
 // Sincronización con la API pública de ESPN (sin llave, gratis).
-// GET https://site.api.espn.com/apis/site/v2/sports/soccer/mex.1/scoreboard
+// GET https://site.api.espn.com/apis/site/v2/sports/soccer/<liga>/scoreboard
+// Ligas (Cesar, 2026-12-06): mex.1 Liga MX, esp.1 LaLiga, eng.1 Premier
+// League, ita.1 Serie A, ger.1 Bundesliga, fra.1 Ligue 1, usa.1 MLS.
+// "Otra" no tiene slug y no se importa de ESPN: solo se captura a mano.
 // Se consulta al abrir la app y con el botón "Sincronizar resultados ahora".
 // Si ESPN falla o el navegador la bloquea, el admin puede poner el
 // resultado a mano en la página de la ronda.
 import { supabase } from './supabase'
-import { parseEspnScoreboard, type EspnParsedMatch, type Match } from './quiniela'
+import {
+  espnSlugForLeague,
+  leagueNameForSlug,
+  leagueOf,
+  parseEspnScoreboard,
+  type EspnParsedMatch,
+  type Match,
+} from './quiniela'
 
-const ESPN_URL = 'https://site.api.espn.com/apis/site/v2/sports/soccer/mex.1/scoreboard'
+function espnUrl(leagueSlug: string): string {
+  return `https://site.api.espn.com/apis/site/v2/sports/soccer/${leagueSlug}/scoreboard`
+}
 
-export async function fetchScoreboard(date?: string): Promise<EspnParsedMatch[]> {
-  const url = date ? `${ESPN_URL}?dates=${date}` : ESPN_URL
+export async function fetchScoreboard(leagueSlug: string, date?: string): Promise<EspnParsedMatch[]> {
+  const base = espnUrl(leagueSlug)
+  const url = date ? `${base}?dates=${date}` : base
   const res = await fetch(url)
   if (!res.ok) throw new Error(`ESPN respondió ${res.status}`)
   const payload: unknown = await res.json()
-  return parseEspnScoreboard(payload)
+  return parseEspnScoreboard(payload, leagueNameForSlug(leagueSlug))
 }
 
 /** Fecha YYYYMMDD en la zona de México, para pedirle a ESPN el día del partido. */
@@ -35,9 +48,12 @@ export interface SyncResult {
 }
 
 /**
- * Sincroniza una ronda: para cada fecha con partidos sin terminar (más hoy),
- * trae el scoreboard de ESPN y actualiza marcador/status/resultado.
- * Devuelve los partidos que recién terminaron, para publicar la tabla.
+ * Sincroniza una ronda: para cada (liga, fecha) con partidos sin terminar
+ * (más hoy, por cada liga que tenga partidos en la ronda), trae el
+ * scoreboard de ESPN de esa liga y actualiza marcador/status/resultado.
+ * Los partidos de "Otra" no tienen slug de ESPN y no se sincronizan: su
+ * resultado se pone a mano. Devuelve los partidos que recién terminaron,
+ * para publicar la tabla.
  */
 export async function syncRound(roundId: string): Promise<SyncResult> {
   const { data, error } = await supabase
@@ -47,21 +63,35 @@ export async function syncRound(roundId: string): Promise<SyncResult> {
   if (error) throw new Error(error.message)
   const matches = (data ?? []) as Match[]
 
-  const dates = new Set<string>()
+  // (liga, fecha) a consultar: fechas de los partidos sin terminar de cada
+  // liga con ESPN, más hoy por cada liga presente en la ronda.
+  const wanted = new Map<string, Set<string>>()
+  const addWanted = (leagueSlug: string, date: string) => {
+    const dates = wanted.get(leagueSlug) ?? new Set<string>()
+    dates.add(date)
+    wanted.set(leagueSlug, dates)
+  }
   for (const m of matches) {
-    if (m.status !== 'finished') dates.add(dateKeyForMatch(m.kickoff))
+    const slug = espnSlugForLeague(leagueOf(m))
+    if (!slug) continue
+    if (m.status !== 'finished') addWanted(slug, dateKeyForMatch(m.kickoff))
   }
   const today = dateKeyForMatch(new Date().toISOString())
-  dates.add(today)
+  for (const m of matches) {
+    const slug = espnSlugForLeague(leagueOf(m))
+    if (slug) addWanted(slug, today)
+  }
 
   const failedDates: string[] = []
   const byEvent = new Map<string, EspnParsedMatch>()
-  for (const date of dates) {
-    try {
-      const parsed = await fetchScoreboard(date)
-      for (const p of parsed) byEvent.set(p.espn_event_id, p)
-    } catch {
-      failedDates.push(date)
+  for (const [slug, dates] of wanted) {
+    for (const date of dates) {
+      try {
+        const parsed = await fetchScoreboard(slug, date)
+        for (const p of parsed) byEvent.set(p.espn_event_id, p)
+      } catch {
+        failedDates.push(`${slug}:${date}`)
+      }
     }
   }
 

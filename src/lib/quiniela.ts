@@ -22,6 +22,48 @@ export interface Match {
   away_score: number | null
   status: MatchStatus
   result: Pick | null
+  // Liga del partido (migración 0006, default 'Liga MX'). Las filas
+  // viejas o sin la columna llegan como null/undefined: leagueOf() las
+  // trata como Liga MX.
+  league: string | null
+}
+
+// ---- Ligas (Cesar, 2026-12-06): partidos de la semana aunque sean de
+// otras ligas, por si algún equipo no juega, para completar la quiniela.
+// Cada liga trae su slug de ESPN para la importación (esp.1 LaLiga, eng.1
+// Premier League, ita.1 Serie A, ger.1 Bundesliga, fra.1 Ligue 1, usa.1
+// MLS); "Otra" no está en ESPN y solo se captura a mano.
+
+export interface LeagueOption {
+  name: string
+  /** Slug de ESPN para el scoreboard; null = sin importación (solo a mano). */
+  espnSlug: string | null
+}
+
+export const LEAGUES: LeagueOption[] = [
+  { name: 'Liga MX', espnSlug: 'mex.1' },
+  { name: 'LaLiga', espnSlug: 'esp.1' },
+  { name: 'Premier League', espnSlug: 'eng.1' },
+  { name: 'Serie A', espnSlug: 'ita.1' },
+  { name: 'Bundesliga', espnSlug: 'ger.1' },
+  { name: 'Ligue 1', espnSlug: 'fra.1' },
+  { name: 'MLS', espnSlug: 'usa.1' },
+  { name: 'Otra', espnSlug: null },
+]
+
+/** Liga de un partido: la guardada, o Liga MX si la fila es vieja y no la trae. */
+export function leagueOf(match: Match): string {
+  return match.league ?? 'Liga MX'
+}
+
+/** Slug de ESPN de una liga por su nombre; null si no tiene importación. */
+export function espnSlugForLeague(name: string): string | null {
+  return LEAGUES.find((l) => l.name === name)?.espnSlug ?? null
+}
+
+/** Nombre de la liga por su slug de ESPN ('mex.1' → 'Liga MX'). */
+export function leagueNameForSlug(slug: string): string {
+  return LEAGUES.find((l) => l.espnSlug === slug)?.name ?? 'Liga MX'
 }
 
 /** Estado del pago de la cuota: solo los confirmados participan por el premio. */
@@ -347,6 +389,8 @@ export interface EspnParsedMatch {
   away_score: number | null
   status: MatchStatus
   result: Pick | null
+  /** Liga del partido (la del scoreboard que se consultó; default Liga MX). */
+  league: string
 }
 
 interface EspnCompetitor {
@@ -361,7 +405,7 @@ function parseScore(raw: string | null | undefined): number | null {
   return Number.isFinite(n) ? n : null
 }
 
-export function parseEspnScoreboard(payload: unknown): EspnParsedMatch[] {
+export function parseEspnScoreboard(payload: unknown, league: string = 'Liga MX'): EspnParsedMatch[] {
   if (!payload || typeof payload !== 'object') return []
   const events = (payload as { events?: unknown[] }).events
   if (!Array.isArray(events)) return []
@@ -401,6 +445,7 @@ export function parseEspnScoreboard(payload: unknown): EspnParsedMatch[] {
       away_score: awayScore,
       status,
       result: status === 'finished' ? deriveResult(homeScore, awayScore) : null,
+      league,
     })
   }
   return out

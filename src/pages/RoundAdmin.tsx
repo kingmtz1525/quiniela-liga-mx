@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
+  addManualMatch,
   addMatches,
   confirmPayment,
   deleteMatch,
@@ -21,8 +22,11 @@ import {
   buildStandingsText,
   computeStandings,
   ENTRY_FEE_MXN,
+  espnSlugForLeague,
   isLocked,
   isPaid,
+  LEAGUES,
+  leagueOf,
   matchFinalText,
   PICK_LABEL,
   potSummary,
@@ -73,6 +77,16 @@ export default function RoundAdmin() {
   const [espnEvents, setEspnEvents] = useState<EspnParsedMatch[]>([])
   const [selectedEvents, setSelectedEvents] = useState<Set<string>>(new Set())
   const [importBusy, setImportBusy] = useState(false)
+  // Liga de los partidos a agregar (Cesar, 2026-12-06): Liga MX, LaLiga,
+  // Premier League, Serie A, Bundesliga, Ligue 1, MLS u Otra. Vale para la
+  // importación de ESPN y para la captura manual.
+  const [importLeague, setImportLeague] = useState('Liga MX')
+  // Captura manual de un partido (sobre todo para "Otra", que no está en
+  // ESPN): equipos y fecha/hora; la liga es la elegida arriba.
+  const [manualHome, setManualHome] = useState('')
+  const [manualAway, setManualAway] = useState('')
+  const [manualKickoff, setManualKickoff] = useState(`${todayKey()}T20:00`)
+  const [manualBusy, setManualBusy] = useState(false)
   const [syncBusy, setSyncBusy] = useState(false)
   const [publishBusy, setPublishBusy] = useState(false)
   const [shareText, setShareText] = useState('')
@@ -176,11 +190,13 @@ export default function RoundAdmin() {
   }
 
   async function searchEspn() {
+    const slug = espnSlugForLeague(importLeague)
+    if (!slug) return
     setImportBusy(true)
     setError(null)
     setNotice(null)
     try {
-      const events = await fetchScoreboard(importDate)
+      const events = await fetchScoreboard(slug, importDate)
       setEspnEvents(events)
       setSelectedEvents(new Set(events.map((e) => e.espn_event_id)))
       if (events.length === 0) setNotice('ESPN no trae partidos para esa fecha.')
@@ -192,6 +208,35 @@ export default function RoundAdmin() {
       )
     } finally {
       setImportBusy(false)
+    }
+  }
+
+  // Agrega un partido a mano (equipos + fecha y hora + liga elegida).
+  // Es la única forma de meter partidos de "Otra" liga, que no está en ESPN.
+  async function addManual() {
+    if (!roundId) return
+    if (!manualHome.trim() || !manualAway.trim() || !manualKickoff) {
+      setError('Pon los dos equipos y la fecha y hora del partido.')
+      return
+    }
+    setManualBusy(true)
+    setError(null)
+    setNotice(null)
+    try {
+      await addManualMatch(roundId, {
+        home_team: manualHome,
+        away_team: manualAway,
+        kickoff: new Date(manualKickoff).toISOString(),
+        league: importLeague,
+      })
+      setNotice(`Partido ${manualHome.trim()} vs ${manualAway.trim()} (${importLeague}) agregado.`)
+      setManualHome('')
+      setManualAway('')
+      await refresh()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo agregar el partido.')
+    } finally {
+      setManualBusy(false)
     }
   }
 
@@ -336,7 +381,9 @@ export default function RoundAdmin() {
       <h1>{round.title}</h1>
       <p className="muted">
         Código <code>{round.code}</code> · Link:{' '}
-        <Link to={`/q/${round.code}`}>{window.location.origin}/q/{round.code}</Link>
+        {/* Enlace normal (no Link del router): mismo bug que "Ver como
+            participante" en Home (el router del admin no tiene /q/). */}
+        <a href={`/q/${round.code}`}>{window.location.origin}/q/{round.code}</a>
       </p>
       {error && <p className="bad">{error}</p>}
       {notice && <p className="good">{notice}</p>}
@@ -352,7 +399,7 @@ export default function RoundAdmin() {
 
       <div className="card">
         <div className="org-head">
-          <h2 style={{ margin: 0, flex: 1 }}>Agregar partidos desde ESPN</h2>
+          <h2 style={{ margin: 0, flex: 1 }}>Agregar partidos</h2>
           <button type="button" className="btn btn-ghost" onClick={() => setImportOpen((v) => !v)}>
             {importOpen ? 'Cerrar' : 'Agregar partidos'}
           </button>
@@ -360,48 +407,112 @@ export default function RoundAdmin() {
         {importOpen && (
           <>
             <div className="row-form" style={{ marginTop: '0.75rem' }}>
-              <Field label="Fecha (Liga MX)">
-                <input type="date" className="input" value={importDate} onChange={(e) => setImportDate(e.target.value)} />
+              <Field label="Liga">
+                <select
+                  className="input"
+                  value={importLeague}
+                  onChange={(e) => {
+                    setImportLeague(e.target.value)
+                    setEspnEvents([])
+                  }}
+                >
+                  {LEAGUES.map((l) => (
+                    <option key={l.name} value={l.name}>
+                      {l.name}
+                    </option>
+                  ))}
+                </select>
               </Field>
-              <Button busy={importBusy} onClick={() => void searchEspn()}>
-                Buscar partidos
+            </div>
+            {espnSlugForLeague(importLeague) ? (
+              <>
+                <div className="row-form">
+                  <Field label={`Fecha (${importLeague})`}>
+                    <input type="date" className="input" value={importDate} onChange={(e) => setImportDate(e.target.value)} />
+                  </Field>
+                  <Button busy={importBusy} onClick={() => void searchEspn()}>
+                    Buscar partidos
+                  </Button>
+                </div>
+                {espnEvents.length > 0 && (
+                  <div className="stack" style={{ marginTop: '0.75rem' }}>
+                    {espnEvents.map((e) => {
+                      const already = matches.some((m) => m.espn_event_id === e.espn_event_id)
+                      return (
+                        <label key={e.espn_event_id} className="check-row">
+                          <input
+                            type="checkbox"
+                            checked={selectedEvents.has(e.espn_event_id)}
+                            onChange={(ev) => {
+                              const next = new Set(selectedEvents)
+                              if (ev.target.checked) next.add(e.espn_event_id)
+                              else next.delete(e.espn_event_id)
+                              setSelectedEvents(next)
+                            }}
+                          />
+                          <span>
+                            {e.home_team} vs {e.away_team}
+                            <span className="muted small"> · {formatKickoff(e.kickoff)}</span>
+                            {already && <span className="muted small"> · ya está en la quiniela</span>}
+                          </span>
+                        </label>
+                      )
+                    })}
+                    <Button busy={importBusy} onClick={() => void importSelected()}>
+                      Agregar seleccionados
+                    </Button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="muted small" style={{ marginTop: '0.5rem' }}>
+                La liga “Otra” no está en ESPN: agrega el partido a mano abajo.
+              </p>
+            )}
+            <h3 style={{ marginTop: '1rem', marginBottom: 0 }}>Agregar partido a mano</h3>
+            <p className="muted small" style={{ marginTop: '0.25rem' }}>
+              Para partidos que no están en ESPN (sobre todo de “Otra” liga). Se agrega como
+              partido de {importLeague}.
+            </p>
+            <div className="row-form">
+              <Field label="Local">
+                <input
+                  type="text"
+                  className="input"
+                  value={manualHome}
+                  onChange={(e) => setManualHome(e.target.value)}
+                  placeholder="Ej. Real Madrid"
+                  maxLength={80}
+                />
+              </Field>
+              <Field label="Visita">
+                <input
+                  type="text"
+                  className="input"
+                  value={manualAway}
+                  onChange={(e) => setManualAway(e.target.value)}
+                  placeholder="Ej. Barcelona"
+                  maxLength={80}
+                />
+              </Field>
+              <Field label="Fecha y hora">
+                <input
+                  type="datetime-local"
+                  className="input"
+                  value={manualKickoff}
+                  onChange={(e) => setManualKickoff(e.target.value)}
+                />
+              </Field>
+              <Button busy={manualBusy} onClick={() => void addManual()}>
+                Agregar partido
               </Button>
             </div>
-            {espnEvents.length > 0 && (
-              <div className="stack" style={{ marginTop: '0.75rem' }}>
-                {espnEvents.map((e) => {
-                  const already = matches.some((m) => m.espn_event_id === e.espn_event_id)
-                  return (
-                    <label key={e.espn_event_id} className="check-row">
-                      <input
-                        type="checkbox"
-                        checked={selectedEvents.has(e.espn_event_id)}
-                        onChange={(ev) => {
-                          const next = new Set(selectedEvents)
-                          if (ev.target.checked) next.add(e.espn_event_id)
-                          else next.delete(e.espn_event_id)
-                          setSelectedEvents(next)
-                        }}
-                      />
-                      <span>
-                        {e.home_team} vs {e.away_team}
-                        <span className="muted small"> · {formatKickoff(e.kickoff)}</span>
-                        {already && <span className="muted small"> · ya está en la quiniela</span>}
-                      </span>
-                    </label>
-                  )
-                })}
-                <Button busy={importBusy} onClick={() => void importSelected()}>
-                  Agregar seleccionados
-                </Button>
-              </div>
-            )}
           </>
         )}
       </div>
 
       <h2>Partidos ({matches.length})</h2>
-      {matches.length === 0 && <p className="muted">Aún no hay partidos. Búscalos arriba en ESPN.</p>}
+      {matches.length === 0 && <p className="muted">Aún no hay partidos. Búscalos arriba en ESPN o agrégalos a mano.</p>}
       <div className="stack">
         {matches.map((m) => {
           const counts = pickCounts.get(m.id) ?? { home: 0, draw: 0, away: 0 }
@@ -433,7 +544,7 @@ export default function RoundAdmin() {
                 </div>
               </div>
               <p className="muted small">
-                {formatKickoff(m.kickoff)} ·{' '}
+                {formatKickoff(m.kickoff)} · {leagueOf(m)} ·{' '}
                 {m.status === 'finished'
                   ? `Final: ${matchFinalText(m)}`
                   : m.status === 'live'
