@@ -16,7 +16,7 @@ import {
   type Pick,
 } from '../lib/quiniela'
 import { Avatar } from '../ui/TeamLogo'
-import { QuinielaCard } from '../ui/QuinielaCard'
+import { FitQuinielaCard } from '../ui/QuinielaCard'
 
 function formatSent(iso: string): string {
   return new Intl.DateTimeFormat('es-MX', {
@@ -115,7 +115,10 @@ export default function RegisteredQuinielas() {
                 </p>
                 {open && (
                   <div style={{ marginTop: '0.75rem' }}>
-                    <QuinielaCard
+                    {/* Tarjeta responsiva: se ajusta al ancho real de la
+                        pantalla (Cesar, 2026-12-06 ~21:22 CST: antes se
+                        veía muy grande y no cabía en el teléfono). */}
+                    <FitQuinielaCard
                       participant={p}
                       round={item.round}
                       matches={item.matches}

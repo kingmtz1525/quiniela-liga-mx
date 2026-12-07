@@ -6,7 +6,8 @@
 //
 // Nitidez (Cesar, 2026-12-06 ~17:16 CST): la tarjeta se puede renderizar a
 // un ancho fijo grande (1080 px, instancia oculta para la captura) y todas
-// las medidas escalan con ese ancho (factor s = width/560), así nada se
+// las medidas escalan con ese ancho (cardScale(width), con piso 0.72 para
+// que en pantallas angostas el texto no se vuelva ilegible), así nada se
 // renderiza chico y luego se escala. La conversión espera a que las fuentes
 // carguen (document.fonts.ready, en quinielaImage.ts) y usa pixelRatio 3.
 //
@@ -17,13 +18,15 @@
 // nombre de la quiniela (Cesar, 2026-12-06 ~21:09 CST): antes decía
 // "FINAL · LQ4ZPE" y el código en letras se encimaba con el texto
 // "LIGA MX" del título; el código en letras ya no va ahí.
-import { forwardRef, useState } from 'react'
+import { forwardRef, useLayoutEffect, useRef, useState } from 'react'
 import {
   avatarHue,
+  cardScale,
   ENTRY_FEE_MXN,
   leagueOf,
   matchFinalText,
   PICK_LABEL,
+  QUINIELA_CARD_DESIGN_WIDTH,
   teamInitials,
   type Match,
   type Participant,
@@ -101,10 +104,55 @@ export interface QuinielaCardProps {
   /**
    * Ancho fijo de la tarjeta en px (default 560, la vista en pantalla).
    * Para la descarga se renderiza una instancia oculta a 1080 px: todas
-   * las medidas escalan con width/560 para que la imagen salga nítida.
+   * las medidas escalan con cardScale(width), con piso 0.72 para que en
+   * pantallas angostas el texto no se vuelva ilegible.
    */
   width?: number
 }
+
+/**
+ * Envoltorio responsivo de la tarjeta para la vista en pantalla: mide el
+ * ancho real del contenedor y renderiza la tarjeta a ese ancho (nunca más
+ * de 560 px, el diseño base), para que quepa sin desbordamiento horizontal
+ * y legible en el teléfono (Cesar, 2026-12-06 ~21:22 CST: en "Quinielas
+ * registradas" la tarjeta desplegada se veía muy grande y no cabía).
+ * La descarga sigue usando su propia instancia oculta a 1080 px, que no
+ * pasa por aquí, así que la imagen sale igual de nítida.
+ */
+export const FitQuinielaCard = forwardRef<HTMLDivElement, Omit<QuinielaCardProps, 'width'>>(
+  function FitQuinielaCard(props, ref) {
+    const wrapRef = useRef<HTMLDivElement | null>(null)
+    const [width, setWidth] = useState<number | null>(null)
+    useLayoutEffect(() => {
+      const el = wrapRef.current
+      if (!el) return
+      const update = () => {
+        const next = el.clientWidth
+        if (next > 0) setWidth(next)
+      }
+      update()
+      if (typeof ResizeObserver === 'undefined') {
+        // Sin ResizeObserver (navegador muy viejo): ancho del diseño base.
+        setWidth((prev) => prev ?? QUINIELA_CARD_DESIGN_WIDTH)
+        return
+      }
+      const ro = new ResizeObserver(update)
+      ro.observe(el)
+      return () => ro.disconnect()
+    }, [])
+    return (
+      <div ref={wrapRef} style={{ width: '100%', minWidth: 0 }}>
+        {width !== null && (
+          <QuinielaCard
+            ref={ref}
+            {...props}
+            width={Math.min(width, QUINIELA_CARD_DESIGN_WIDTH)}
+          />
+        )}
+      </div>
+    )
+  },
+)
 
 /**
  * Tarjeta de la quiniela, en el tema oscuro de la app. Se muestra en la
@@ -112,9 +160,10 @@ export interface QuinielaCardProps {
  */
 export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
   function QuinielaCard({ participant, round, matches, pickByMatch, points, pot, locked, width }, ref) {
-    const w = width ?? 560
-    // Escala de todas las medidas respecto al diseño base de 560 px.
-    const s = w / 560
+    const w = width ?? QUINIELA_CARD_DESIGN_WIDTH
+    // Escala de todas las medidas respecto al diseño base de 560 px, con
+    // piso para que en pantallas angostas no se vuelva ilegible.
+    const s = cardScale(w)
     const px = (n: number) => Math.round(n * s)
     const finishedCount = matches.filter((m) => m.status === 'finished').length
     return (

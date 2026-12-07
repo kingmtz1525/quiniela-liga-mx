@@ -517,6 +517,27 @@ export function quinielaImageFileName(roundCode: string, participantName: string
   return `quiniela-${roundCode.toUpperCase()}-${slug || 'participante'}.png`
 }
 
+/** Ancho del diseño base de la tarjeta de la quiniela (QuinielaCard). */
+export const QUINIELA_CARD_DESIGN_WIDTH = 560
+/**
+ * Piso de la escala de la tarjeta en pantallas angostas: por debajo de
+ * 0.72 el texto se vuelve ilegible. La instancia oculta de 1080 px para
+ * la descarga no se ve afectada (1080/560 = 1.93, por encima del piso).
+ */
+export const QUINIELA_CARD_MIN_SCALE = 0.72
+
+/**
+ * Escala de todas las medidas de la tarjeta según su ancho en pantalla
+ * (Cesar, 2026-12-06 ~21:22 CST: en "Quinielas registradas" la tarjeta
+ * desplegada se veía muy grande y no cabía en el teléfono, porque se
+ * diseñaba a 560 px fijos y la caja solo se recortaba). Con el piso, en un
+ * teléfono (~330 px) la tarjeta se achica a 0.72 y cabe sin desbordar, y el
+ * texto sigue legible.
+ */
+export function cardScale(width: number): number {
+  return Math.max(width / QUINIELA_CARD_DESIGN_WIDTH, QUINIELA_CARD_MIN_SCALE)
+}
+
 // ---- Texto para compartir (WhatsApp / Telegram) ----
 
 export function buildStandingsText(

@@ -8,6 +8,7 @@ import {
   buildQuinielaRows,
   buildStandingsText,
   canPick,
+  cardScale,
   computeStandings,
   currentStreak,
   deriveResult,
@@ -671,5 +672,24 @@ describe('texto para compartir', () => {
     )
     expect(text).toContain('Final: América 2 - 0 Chivas')
     expect(text).toContain('🥇 Cesar')
+  })
+})
+
+describe('cardScale: escala de la tarjeta según su ancho en pantalla', () => {
+  it('a 560 px la escala es 1 (diseño base de la tarjeta)', () => {
+    expect(cardScale(560)).toBe(1)
+  })
+
+  it('a 1080 px la escala es 1080/560 (la descarga nítida no se toca)', () => {
+    expect(cardScale(1080)).toBeCloseTo(1080 / 560, 10)
+  })
+
+  it('en escritorio (699 px) la escala sube proporcional', () => {
+    expect(cardScale(699)).toBeCloseTo(699 / 560, 10)
+  })
+
+  it('en un teléfono (~330 px) la escala no baja de 0.72 para que se lea', () => {
+    expect(cardScale(330)).toBe(0.72)
+    expect(cardScale(200)).toBe(0.72)
   })
 })

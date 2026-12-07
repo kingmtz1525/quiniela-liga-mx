@@ -38,7 +38,7 @@ import { Button, Field } from '../ui/ui'
 import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
 import { LigaMxMark } from '../ui/LigaMxMark'
 import { PaymentCard } from '../ui/PaymentCard'
-import { QuinielaCard } from '../ui/QuinielaCard'
+import { QuinielaCard, FitQuinielaCard } from '../ui/QuinielaCard'
 
 function formatKickoff(iso: string): string {
   return new Intl.DateTimeFormat('es-MX', {
@@ -720,7 +720,12 @@ export default function QuinielaPage() {
           {me && (
             <div className="card">
               <h3 style={{ marginTop: 0 }}>Tu quiniela</h3>
-              <QuinielaCard
+              {/* Tarjeta visible responsiva: se ajusta al ancho real de la
+                  pantalla (mismo arreglo que en "Quinielas registradas":
+                  antes se diseñaba a 560 px fijos y en el teléfono se veía
+                  muy grande). La descarga sigue con la instancia oculta
+                  a 1080 px de abajo. */}
+              <FitQuinielaCard
                 ref={cardRef}
                 participant={me}
                 round={round}
