@@ -229,6 +229,38 @@ code {
 .btn-danger { background: rgb(255 84 112 / 0.08); color: var(--err); border-color: rgb(255 84 112 / 0.35); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+
+/* ---- Tarjeta digital de pago por transferencia (BBVA Débito) ---- */
+.payment-wrap { margin-top: 0.75rem; }
+.payment-card {
+  background: linear-gradient(135deg, #00a9e0 0%, #0091d2 55%, #0073b8 100%);
+  border-radius: 16px;
+  padding: 1rem 1.1rem 0.9rem;
+  color: #fff;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.45);
+  aspect-ratio: 1.586;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+.payment-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.payment-card-bank { font-weight: 900; font-style: italic; font-size: 1.5rem; letter-spacing: 0.02em; }
+.payment-card-visa { font-weight: 900; font-style: italic; font-size: 1.35rem; line-height: 1; text-align: right; }
+.payment-card-visa small { display: block; font-size: 0.7rem; font-weight: 600; font-style: normal; opacity: 0.9; margin-top: 0.1rem; }
+.payment-card-chip { width: 44px; height: 32px; border-radius: 7px; background: linear-gradient(135deg, #f6d365, #c9971a); opacity: 0.92; }
+.payment-card-number {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: clamp(1.05rem, 5.5vw, 1.4rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  margin: 0.15rem 0 0;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+.payment-card-foot { margin: 0; font-size: 0.85rem; opacity: 0.92; }
+.payment-copy-btn { margin-top: 0.6rem; }
 .row-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
 .row-form .field { flex: 1 1 180px; }
 

@@ -35,6 +35,7 @@ import { teamColors, versusGradient } from '../lib/teamTheme'
 import { Button, Field } from '../ui/ui'
 import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
 import { LigaMxMark } from '../ui/LigaMxMark'
+import { PaymentCard } from '../ui/PaymentCard'
 import { QuinielaCard } from '../ui/QuinielaCard'
 
 function formatKickoff(iso: string): string {
@@ -369,12 +370,14 @@ export default function QuinielaPage() {
           ) : (
             <>
               <p className="muted" style={{ marginBottom: '0.5rem' }}>
-                💰 Pago pendiente: para que tu quiniela cuente por el premio, manda tu
-                comprobante de pago a Cesar por WhatsApp. Este mensaje es el aviso que le
-                llega a él para confirmar tu pago.
+                💰 Pago pendiente: para que tu quiniela cuente por el premio, transfiere $
+                {ENTRY_FEE_MXN} a esta tarjeta y manda tu comprobante de pago a Cesar por
+                WhatsApp. Este mensaje es el aviso que le llega a él para confirmar tu pago.
               </p>
+              <PaymentCard />
               <a
                 className="btn btn-primary"
+                style={{ marginTop: '0.75rem' }}
                 href={paymentWhatsAppUrl(me.name, round.title, round.code)}
                 target="_blank"
                 rel="noreferrer"
@@ -665,6 +668,16 @@ export default function QuinielaPage() {
             <p className="muted small" style={{ marginTop: '0.5rem' }}>
               Solo los pagos confirmados participan por el premio. El cobro se hace fuera de la app.
             </p>
+          </div>
+
+          <div className="card">
+            <h3 style={{ marginTop: 0 }}>Cómo pagar</h3>
+            <p className="muted">
+              La cuota es de <strong>${ENTRY_FEE_MXN}</strong> por transferencia a esta tarjeta.
+              Copia el número, transfiere y manda tu comprobante por WhatsApp al{' '}
+              <strong>775 220 38 41</strong> (después de enviar tu quiniela).
+            </p>
+            <PaymentCard />
           </div>
 
           <div className="card">

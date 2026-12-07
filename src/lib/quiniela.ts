@@ -217,9 +217,25 @@ export function canPick(match: Match, now: Date = new Date()): boolean {
 export const ENTRY_FEE_MXN = 30
 export const ADMIN_FEE_MXN = 70
 
-// WhatsApp del organizador (Cesar), el que usa en su negocio: 771 755 39 67
-// (México, código país 52). Aquí va el número completo para wa.me.
-export const ORGANIZER_WHATSAPP = '527717553967'
+// WhatsApp del organizador (Cesar) SOLO para la quiniela: 775 220 38 41
+// (México, código país 52). Aquí va el número completo para wa.me. El
+// 771 755 39 67 sigue siendo el de los tickets de Modas Sophie, pero para
+// este proyecto Cesar usa el 775 220 38 41 (cambio 2026-12-06 ~18:35 CST).
+export const ORGANIZER_WHATSAPP = '527752203841'
+
+// ---- Método de pago: transferencia (Cesar, 2026-12-06) ----
+// La cuota ($30) se paga por transferencia a esta tarjeta BBVA Débito. Se
+// muestra como TARJETA DIGITAL dentro de la app (componente PaymentCard):
+// fondo azul BBVA, VISA Débito y el número como texto grande y legible (no
+// es foto), con botón para copiarlo. El número vive solo en esta constante
+// y en el componente; no se escribe en docs, tests ni otros archivos.
+export const PAYMENT_CARD_NUMBER = '4152314562574478'
+export const PAYMENT_CARD_BANK = 'BBVA'
+
+/** Número de tarjeta en grupos de 4 para mostrarlo: "4152 3145 6257 4478". */
+export function formatCardNumber(digits: string): string {
+  return digits.replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ')
+}
 
 export interface PotSummary {
   /** Pagos confirmados: los únicos que cuentan para el premio. */

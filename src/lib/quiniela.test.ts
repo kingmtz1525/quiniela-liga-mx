@@ -12,6 +12,7 @@ import {
   currentStreak,
   deriveResult,
   ENTRY_FEE_MXN,
+  formatCardNumber,
   generateRoundCode,
   isLocked,
   isPaid,
@@ -19,6 +20,7 @@ import {
   ORGANIZER_WHATSAPP,
   parseEspnScoreboard,
   paymentWhatsAppUrl,
+  PAYMENT_CARD_NUMBER,
   pointsForPick,
   potSummary,
   quinielaImageFileName,
@@ -459,10 +461,25 @@ describe('aviso de pago por WhatsApp al organizador', () => {
     expect(msg).toContain('comprobante')
   })
   it('el link va al WhatsApp del organizador con el mensaje prellenado', () => {
-    expect(ORGANIZER_WHATSAPP).toBe('527717553967')
+    // Número nuevo de la quiniela (2026-12-06): 775 220 38 41. El viejo
+    // (771 755 39 67) sigue siendo el de los tickets de Modas Sophie.
+    expect(ORGANIZER_WHATSAPP).toBe('527752203841')
     const url = paymentWhatsAppUrl('Cesar', 'FINAL', '3GYGP6')
-    expect(url.startsWith('https://wa.me/527717553967?text=')).toBe(true)
+    expect(url.startsWith('https://wa.me/527752203841?text=')).toBe(true)
     expect(decodeURIComponent(url)).toContain('ya envié mi quiniela FINAL (3GYGP6)')
+  })
+})
+
+describe('tarjeta digital de pago por transferencia', () => {
+  it('formatCardNumber agrupa en bloques de 4', () => {
+    expect(formatCardNumber('1234567812345678')).toBe('1234 5678 1234 5678')
+    expect(formatCardNumber('1234 5678 1234 5678')).toBe('1234 5678 1234 5678')
+  })
+  it('el número de la tarjeta son 16 dígitos (sin escribirlo en el test)', () => {
+    expect(PAYMENT_CARD_NUMBER).toMatch(/^\d{16}$/)
+    const groups = formatCardNumber(PAYMENT_CARD_NUMBER).split(' ')
+    expect(groups).toHaveLength(4)
+    expect(groups.every((g) => g.length === 4)).toBe(true)
   })
 })
 
