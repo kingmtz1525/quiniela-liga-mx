@@ -1,0 +1,78 @@
+name: Build Quiniela Liga MX APK
+
+on:
+  push:
+    paths:
+      - capacitor.config.json
+      - www/**
+      - package.json
+      - package-lock.json
+      - .github/workflows/build-quiniela-apk.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build web app
+        run: npm run build
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Download app icon
+        run: |
+          mkdir -p resources
+          curl -fsSL https://quiniela-liga-mx-2xg.pages.dev/pwa-512.png -o resources/icon.png
+          file resources/icon.png
+      - name: Add Android platform
+        run: npx cap add android
+      - name: Sync web assets
+        run: npx cap sync android
+      - name: Generate launcher icons and splash
+        run: npm run android-icons
+      - name: Restore signing keystore
+        if: ${{ secrets.Q_KEYSTORE_B64 != '' }}
+        run: echo "${{ secrets.Q_KEYSTORE_B64 }}" | base64 -d > android/app/quiniela.keystore
+      - name: Build release APK (signed)
+        if: ${{ secrets.Q_KEYSTORE_B64 != '' }}
+        run: |
+          cd android
+          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=${{ github.workspace }}/android/app/quiniela.keystore -Pandroid.injected.signing.store.password="${{ secrets.Q_STORE_PASS }}" -Pandroid.injected.signing.key.alias=quiniela -Pandroid.injected.signing.key.password="${{ secrets.Q_KEY_PASS }}"
+      - name: Build debug APK (no signing secrets yet)
+        if: ${{ secrets.Q_KEYSTORE_B64 == '' }}
+        run: |
+          cd android
+          ./gradlew assembleDebug
+      - name: Verify APK
+        run: |
+          APK=$(ls android/app/build/outputs/apk/*/app-*.apk | head -1)
+          echo "APK: $APK"
+          ls -lh "$APK"
+          AAPT=$(ls -d $ANDROID_HOME/build-tools/*/aapt | sort -V | tail -1)
+          "$AAPT" dump badging "$APK" | grep -E "^(package|application-label|launchable-activity)"
+      - name: Publish APK as release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="quiniela-apk-v1.0.0"
+          APK=$(ls android/app/build/outputs/apk/*/app-*.apk | head -1)
+          cp "$APK" Quiniela-Liga-MX.apk
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" Quiniela-Liga-MX.apk --clobber
+          else
+            gh release create "$TAG" --title "Quiniela Liga MX v1.0.0" --notes "APK instalable (WebView del sistema, no necesita abrir Chrome) de Quiniela Liga MX. Carga el sitio en vivo https://quiniela-liga-mx-2xg.pages.dev" Quiniela-Liga-MX.apk
+          fi
