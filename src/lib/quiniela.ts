@@ -45,6 +45,16 @@ export function isPaid(participant: Participant | null | undefined): boolean {
   return participant?.payment_status === 'confirmado'
 }
 
+/** Participantes con pago pendiente (no confirmados todavía). */
+export function pendingParticipants(participants: Participant[]): Participant[] {
+  return participants.filter((p) => !isPaid(p))
+}
+
+/** Participantes con pago confirmado. */
+export function confirmedParticipants(participants: Participant[]): Participant[] {
+  return participants.filter(isPaid)
+}
+
 export interface PickRow {
   id: string
   participant_id: string
@@ -217,11 +227,15 @@ export function canPick(match: Match, now: Date = new Date()): boolean {
 export const ENTRY_FEE_MXN = 30
 export const ADMIN_FEE_MXN = 70
 
-// WhatsApp del organizador (Cesar) SOLO para la quiniela: 775 220 38 41
+// WhatsApp del organizador (Cesar) SOLO para la quiniela: 775 200 38 41
 // (México, código país 52). Aquí va el número completo para wa.me. El
 // 771 755 39 67 sigue siendo el de los tickets de Modas Sophie, pero para
-// este proyecto Cesar usa el 775 220 38 41 (cambio 2026-12-06 ~18:35 CST).
-export const ORGANIZER_WHATSAPP = '527752203841'
+// este proyecto Cesar usa el 775 200 38 41. OJO: Cesar se equivocó primero
+// y dio el 775 220 38 41 (2026-12-06 ~18:35 CST); el correcto es el
+// 775 200 38 41 (corrección 2026-12-06 ~19:42 CST).
+export const ORGANIZER_WHATSAPP = '527752003841'
+/** El número del organizador como se muestra en pantalla: "775 200 38 41". */
+export const ORGANIZER_WHATSAPP_DISPLAY = '775 200 38 41'
 
 // ---- Método de pago: transferencia (Cesar, 2026-12-06) ----
 // La cuota ($30) se paga por transferencia a esta tarjeta BBVA Débito. Se
@@ -266,16 +280,17 @@ export function potSummary(paidCount: number, pendingCount = 0): PotSummary {
 }
 
 /**
- * Mensaje prellenado para que el participante le mande su comprobante de
- * pago a Cesar por WhatsApp. Este mensaje ES el aviso que le llega a Cesar
- * de que alguien envió su quiniela y falta confirmar el pago.
+ * Mensaje prellenado para que el participante le avise a Cesar por WhatsApp
+ * de que ya pagó. Este mensaje ES el aviso que le llega a Cesar de que
+ * alguien envió su quiniela y falta confirmar el pago. No asume comprobante:
+ * si pagó en efectivo no hay comprobante que mandar, solo confirma el pago.
  */
 export function buildPaymentMessage(
   participantName: string,
   roundTitle: string,
   roundCode: string,
 ): string {
-  return `Hola, soy ${participantName}, ya envié mi quiniela ${roundTitle} (${roundCode}). Te mando mi comprobante de pago.`
+  return `Hola, soy ${participantName}, ya envié mi quiniela ${roundTitle} (${roundCode}). Te confirmo mi pago.`
 }
 
 /** Link wa.me al WhatsApp del organizador con el mensaje de pago prellenado. */

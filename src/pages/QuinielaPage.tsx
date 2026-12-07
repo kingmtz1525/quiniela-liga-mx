@@ -20,6 +20,7 @@ import {
   isLocked,
   isPaid,
   matchFinalText,
+  ORGANIZER_WHATSAPP_DISPLAY,
   paymentWhatsAppUrl,
   PICK_LABEL,
   pointsForPick,
@@ -370,9 +371,10 @@ export default function QuinielaPage() {
           ) : (
             <>
               <p className="muted" style={{ marginBottom: '0.5rem' }}>
-                💰 Pago pendiente: para que tu quiniela cuente por el premio, transfiere $
-                {ENTRY_FEE_MXN} a esta tarjeta y manda tu comprobante de pago a Cesar por
-                WhatsApp. Este mensaje es el aviso que le llega a él para confirmar tu pago.
+                💰 Pago pendiente: para que tu quiniela cuente por el premio, paga $
+                {ENTRY_FEE_MXN} en efectivo a Cesar. Si no has pagado en efectivo,
+                transfiere a esta tarjeta y avísale por WhatsApp: ese mensaje es el
+                aviso que le llega a él para confirmar tu pago.
               </p>
               <PaymentCard />
               <a
@@ -382,7 +384,7 @@ export default function QuinielaPage() {
                 target="_blank"
                 rel="noreferrer"
               >
-                Enviar comprobante por WhatsApp
+                Confirmar mi pago por WhatsApp
               </a>
             </>
           )}
@@ -673,11 +675,14 @@ export default function QuinielaPage() {
           <div className="card">
             <h3 style={{ marginTop: 0 }}>Cómo pagar</h3>
             <p className="muted">
-              La cuota es de <strong>${ENTRY_FEE_MXN}</strong> por transferencia a esta tarjeta.
-              Copia el número, transfiere y manda tu comprobante por WhatsApp al{' '}
-              <strong>775 220 38 41</strong> (después de enviar tu quiniela).
+              Paga <strong>${ENTRY_FEE_MXN} en efectivo</strong> a Cesar. Si no has pagado
+              en efectivo, transfiere a esta tarjeta:
             </p>
             <PaymentCard />
+            <p className="muted small" style={{ marginTop: '0.5rem' }}>
+              Después de enviar tu quiniela, avísale por WhatsApp al{' '}
+              <strong>{ORGANIZER_WHATSAPP_DISPLAY}</strong> para que confirme tu pago.
+            </p>
           </div>
 
           <div className="card">

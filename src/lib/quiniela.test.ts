@@ -17,8 +17,11 @@ import {
   isLocked,
   isPaid,
   matchFinalText,
+  confirmedParticipants,
   ORGANIZER_WHATSAPP,
+  ORGANIZER_WHATSAPP_DISPLAY,
   parseEspnScoreboard,
+  pendingParticipants,
   paymentWhatsAppUrl,
   PAYMENT_CARD_NUMBER,
   pointsForPick,
@@ -453,20 +456,47 @@ describe('matchFinalText: texto del resultado final', () => {
 })
 
 describe('aviso de pago por WhatsApp al organizador', () => {
-  it('el mensaje lleva el nombre, la quiniela y el código', () => {
+  it('el mensaje lleva el nombre, la quiniela y el código, y confirma el pago (sin asumir comprobante: en efectivo no hay)', () => {
     const msg = buildPaymentMessage('Cesar', 'FINAL', '3GYGP6')
     expect(msg).toContain('Cesar')
     expect(msg).toContain('FINAL')
     expect(msg).toContain('3GYGP6')
-    expect(msg).toContain('comprobante')
+    expect(msg).toContain('Te confirmo mi pago')
+    expect(msg).not.toContain('comprobante')
   })
   it('el link va al WhatsApp del organizador con el mensaje prellenado', () => {
-    // Número nuevo de la quiniela (2026-12-06): 775 220 38 41. El viejo
-    // (771 755 39 67) sigue siendo el de los tickets de Modas Sophie.
-    expect(ORGANIZER_WHATSAPP).toBe('527752203841')
+    // Número correcto de la quiniela (2026-12-06): 775 200 38 41. Cesar
+    // primero dio el 775 220 38 41 por error y lo corrigió a las 19:42. El
+    // viejo (771 755 39 67) sigue siendo el de los tickets de Modas Sophie.
+    expect(ORGANIZER_WHATSAPP).toBe('527752003841')
+    expect(ORGANIZER_WHATSAPP_DISPLAY).toBe('775 200 38 41')
     const url = paymentWhatsAppUrl('Cesar', 'FINAL', '3GYGP6')
-    expect(url.startsWith('https://wa.me/527752203841?text=')).toBe(true)
+    expect(url.startsWith('https://wa.me/527752003841?text=')).toBe(true)
     expect(decodeURIComponent(url)).toContain('ya envié mi quiniela FINAL (3GYGP6)')
+  })
+})
+
+describe('pagos por confirmar: pendientes y confirmados', () => {
+  const list = [
+    participant('p1', 'Cesar', '2026-12-06T22:00:00Z', 'pendiente'),
+    participant('p2', 'Ana', '2026-12-06T22:00:00Z', 'confirmado'),
+    participant('p3', 'Luis', null, 'pendiente'),
+    participant('p4', 'Sofía', null, 'confirmado'),
+  ]
+  it('pendientes son los no confirmados, incluidos los sin enviar', () => {
+    expect(pendingParticipants(list).map((p) => p.id)).toEqual(['p1', 'p3'])
+  })
+  it('confirmados son solo los de pago confirmado', () => {
+    expect(confirmedParticipants(list).map((p) => p.id)).toEqual(['p2', 'p4'])
+  })
+  it('sin participantes no hay pendientes ni confirmados', () => {
+    expect(pendingParticipants([])).toEqual([])
+    expect(confirmedParticipants([])).toEqual([])
+  })
+  it('una fila vieja sin payment_status se trata como pendiente', () => {
+    const old = { ...participant('p5', 'Viejo'), payment_status: null } as Participant
+    expect(pendingParticipants([old])).toHaveLength(1)
+    expect(confirmedParticipants([old])).toHaveLength(0)
   })
 })
 

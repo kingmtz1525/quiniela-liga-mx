@@ -216,6 +216,89 @@ export async function confirmPayment(participantId: string): Promise<Participant
   return data as Participant
 }
 
+// ---- Pagos por confirmar (apartado central del organizador, Cesar 2026-12-06) ----
+// Todos los participantes con pago pendiente de TODAS las quinielas, con su
+// quiniela y sus pronósticos, para confirmarlos desde un solo lugar (incluida
+// la quiniela del propio Cesar: él también aparece y puede confirmar su
+// propio pago). Las uniones se hacen en el cliente con 3 consultas simples
+// (quinielas, participantes pendientes, pronósticos y partidos) en vez de un
+// embed de Supabase: así no depende de que exista la llave foránea
+// participants.round_id → quiniela_rounds en la BD (esta base ya tuvo
+// diseños distintos y no se asume nada de su esquema).
+
+export interface PendingPayment {
+  participant: Participant
+  round: Round
+  matches: Match[]
+  picks: PickRow[]
+}
+
+/** Pagos pendientes de todas las quinielas, con quiniela, partidos y pronósticos. */
+export async function loadPendingPayments(): Promise<PendingPayment[]> {
+  const rounds = await listRounds()
+  const byRound = new Map(rounds.map((r) => [r.id, r]))
+  const { data, error } = await supabase
+    .from('quiniela_participants')
+    .select('*')
+    .eq('payment_status', 'pendiente')
+    .order('name', { ascending: true })
+  if (error) throw new Error(error.message)
+  const pending = (data ?? []) as Participant[]
+  if (pending.length === 0) return []
+  const ids = pending.map((p) => p.id)
+  const roundIds = [...new Set(pending.map((p) => p.round_id))]
+  const [picksRes, matchesRes] = await Promise.all([
+    supabase.from('quiniela_picks').select('*').in('participant_id', ids),
+    supabase
+      .from('quiniela_matches')
+      .select('*')
+      .in('round_id', roundIds)
+      .order('kickoff', { ascending: true }),
+  ])
+  if (picksRes.error) throw new Error(picksRes.error.message)
+  if (matchesRes.error) throw new Error(matchesRes.error.message)
+  const picks = (picksRes.data ?? []) as PickRow[]
+  const matches = (matchesRes.data ?? []) as Match[]
+  return pending
+    .filter((p) => byRound.has(p.round_id))
+    .map((p) => ({
+      participant: p,
+      round: byRound.get(p.round_id)!,
+      matches: matches.filter((m) => m.round_id === p.round_id),
+      picks: picks.filter((k) => k.participant_id === p.id),
+    }))
+}
+
+export interface ConfirmedPayment {
+  participant: Participant
+  round: Round
+}
+
+/** Pagos ya confirmados, solo de referencia (nombre y quiniela, con ✓). */
+export async function loadConfirmedPayments(): Promise<ConfirmedPayment[]> {
+  const rounds = await listRounds()
+  const byRound = new Map(rounds.map((r) => [r.id, r]))
+  const { data, error } = await supabase
+    .from('quiniela_participants')
+    .select('*')
+    .eq('payment_status', 'confirmado')
+    .order('name', { ascending: true })
+  if (error) throw new Error(error.message)
+  return ((data ?? []) as Participant[])
+    .filter((p) => byRound.has(p.round_id))
+    .map((p) => ({ participant: p, round: byRound.get(p.round_id)! }))
+}
+
+/** Cuántos pagos pendientes hay en total (para el contador del menú lateral). */
+export async function countPendingPayments(): Promise<number> {
+  const { count, error } = await supabase
+    .from('quiniela_participants')
+    .select('*', { count: 'exact', head: true })
+    .eq('payment_status', 'pendiente')
+  if (error) throw new Error(error.message)
+  return count ?? 0
+}
+
 /** Intenta publicar la tabla con la Edge Function (Telegram). Devuelve null si no está desplegada. */
 export async function publishViaEdgeFunction(
   roundId: string,

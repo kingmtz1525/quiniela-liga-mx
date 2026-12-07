@@ -275,7 +275,8 @@ export default function RoundAdmin() {
 
   // Confirma el pago de un participante (RPC de la migración 0005, solo
   // pone payment_status='confirmado'). El aviso llega por WhatsApp: el
-  // participante manda su comprobante con el mensaje prellenado.
+  // participante avisa con el mensaje prellenado (en efectivo no hay
+  // comprobante, solo confirma el pago).
   async function confirmPay(p: Participant) {
     setConfirmingId(p.id)
     setError(null)
