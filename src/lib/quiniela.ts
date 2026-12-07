@@ -321,6 +321,93 @@ export function potSummary(paidCount: number, pendingCount = 0): PotSummary {
   }
 }
 
+// ---- Ganador automático (Cesar, 2026-12-06 ~22:18 CST; ajuste ~22:22 CST) ----
+// Al terminar la quiniela (TODOS los partidos terminados), la app cuenta
+// los aciertos y declara al ganador en automático: quien tenga MÁS puntos
+// ENTRE LOS DE PAGO CONFIRMADO. Solo los confirmados pueden ganar
+// (decisión de Cesar): los pendientes siguen en la tabla con sus puntos,
+// pero no se les declara ganadores ni llevan el distintivo. Si varios
+// confirmados empatan en puntos, TODOS son ganadores y el premio se reparte
+// en partes iguales entre ellos. Si ningún confirmado acertó nada (máximo
+// 0 puntos) o no hay ningún confirmado, no se declara ganador
+// ("sin ganador"). El premio es el bote (solo pagos confirmados:
+// confirmados × $30 − $70); el reparto es en pesos enteros (hacia abajo).
+// Se calcula en el cliente con los datos que ya hay: no hace falta
+// migración ni tocar pagos ni el bloqueo al enviar.
+
+export interface WinnerResult {
+  /** Todos los partidos terminados (y hay al menos uno). */
+  finished: boolean
+  /** Ganadores con más puntos (vacío si no terminó o nadie acertó). */
+  winners: StandingRow[]
+  /** Puntos del ganador (0 si no hay). */
+  maxPoints: number
+  /** ¿Empate entre varios ganadores? */
+  tied: boolean
+  /** Bote total (premio). */
+  prize: number
+  /** Premio por ganador: bote / ganadores (pesos enteros). */
+  prizePerWinner: number
+  /** ¿Alguien (confirmado o no) acertó al menos un partido? Para el texto
+   * de "sin ganador": si un pendiente acertó pero ningún confirmado, el
+   * mensaje dice que ningún confirmado acertó (no que nadie acertó). */
+  anyoneScored: boolean
+}
+
+export function computeWinner(
+  participants: Participant[],
+  matches: Match[],
+  picks: PickRow[],
+  paidCount: number,
+  pendingCount = 0,
+): WinnerResult {
+  const standings = computeStandings(participants, matches, picks)
+  const finished = matches.length > 0 && matches.every((m) => m.status === 'finished')
+  // Elegibles: solo los de pago confirmado (los pendientes aparecen en la
+  // tabla con sus puntos, pero no pueden ganar). La tabla viene ordenada
+  // por puntos desc, así que el primero elegible es el máximo confirmado.
+  const eligible = standings.filter((r) => isPaid(r.participant))
+  const maxPoints = eligible.length > 0 ? eligible[0].points : 0
+  const winners = finished && maxPoints > 0 ? eligible.filter((r) => r.points === maxPoints) : []
+  const anyoneScored = standings.length > 0 && standings[0].points > 0
+  const prize = potSummary(paidCount, pendingCount).premio
+  return {
+    finished,
+    winners,
+    maxPoints: winners.length > 0 ? maxPoints : 0,
+    tied: winners.length > 1,
+    prize,
+    prizePerWinner: winners.length > 0 ? Math.floor(prize / winners.length) : 0,
+    anyoneScored,
+  }
+}
+
+/** "Ana", "Ana y Luis", "Ana, Luis y Pedro". */
+export function joinNames(names: string[]): string {
+  if (names.length === 0) return ''
+  if (names.length === 1) return names[0]
+  if (names.length === 2) return `${names[0]} y ${names[1]}`
+  return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
+}
+
+/** Línea del ganador para el texto a compartir (vacía si no terminó). */
+export function winnerLine(winner: WinnerResult): string {
+  if (!winner.finished) return ''
+  if (winner.winners.length === 0) {
+    // Si alguien acertó pero ningún confirmado, se dice así (no que nadie
+    // acertó): el pendiente sí acertó, solo que no puede ganar sin pagar.
+    return winner.anyoneScored
+      ? 'Sin ganador: ningún participante con pago confirmado acertó.'
+      : 'Sin ganador: nadie acertó ningún partido.'
+  }
+  const names = joinNames(winner.winners.map((w) => w.participant.name))
+  const pts = `${winner.maxPoints} pt${winner.maxPoints === 1 ? '' : 's'}`
+  if (winner.tied) {
+    return `🏆 Empate entre ${names} — ${pts} c/u · Premio $${winner.prizePerWinner} c/u`
+  }
+  return `🏆 Ganador: ${names} — ${pts} · Premio $${winner.prizePerWinner}`
+}
+
 /**
  * Mensaje prellenado para que el participante le avise a Cesar por WhatsApp
  * de que ya pagó. Este mensaje ES el aviso que le llega a Cesar de que
@@ -545,6 +632,7 @@ export function buildStandingsText(
   standings: StandingRow[],
   totalMatches: number,
   finishedMatches: number,
+  winner?: WinnerResult | null,
 ): string {
   const lines = [
     `🏆 Tabla Quiniela — ${roundTitle}`,
@@ -559,6 +647,8 @@ export function buildStandingsText(
       lines.push(`${medal}${row.participant.name} — ${row.points} pt${row.points === 1 ? '' : 's'}`)
     })
   }
+  const wLine = winner ? winnerLine(winner) : ''
+  if (wLine) lines.push('', wLine)
   lines.push('', '⚽ Quiniela Liga MX')
   return lines.join('\n')
 }
@@ -569,6 +659,7 @@ export function buildMatchFinishedText(
   standings: StandingRow[],
   totalMatches: number,
   finishedMatches: number,
+  winner?: WinnerResult | null,
 ): string {
   const score =
     match.home_score !== null && match.away_score !== null
@@ -577,7 +668,7 @@ export function buildMatchFinishedText(
   const header = [
     `⚽ Final: ${match.home_team} ${score} ${match.away_team}`,
     '',
-    buildStandingsText(roundTitle, standings, totalMatches, finishedMatches),
+    buildStandingsText(roundTitle, standings, totalMatches, finishedMatches, winner),
   ]
   return header.join('\n')
 }

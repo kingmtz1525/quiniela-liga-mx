@@ -16,6 +16,7 @@ import {
   avatarHue,
   canPick,
   computeStandings,
+  computeWinner,
   ENTRY_FEE_MXN,
   isLocked,
   isPaid,
@@ -39,6 +40,7 @@ import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
 import { LigaMxMark } from '../ui/LigaMxMark'
 import { PaymentCard } from '../ui/PaymentCard'
 import { QuinielaCard, FitQuinielaCard } from '../ui/QuinielaCard'
+import { WinnerBanner } from '../ui/WinnerBanner'
 
 function formatKickoff(iso: string): string {
   return new Intl.DateTimeFormat('es-MX', {
@@ -141,6 +143,14 @@ export default function QuinielaPage() {
     [paidCount, participants.length],
   )
   const finishedCount = matches.filter((m) => m.status === 'finished').length
+  // Ganador automático: solo cuando TODOS los partidos terminaron (si no,
+  // no se declara nada). Más puntos gana ENTRE LOS DE PAGO CONFIRMADO;
+  // empate = todos ganan y el premio se reparte en partes iguales; nadie
+  // acertó = sin ganador. Los pendientes siguen en la tabla con sus puntos.
+  const winner = useMemo(
+    () => computeWinner(participants, matches, picks, paidCount, participants.length - paidCount),
+    [participants, matches, picks, paidCount],
+  )
   const myPicks = useMemo(() => {
     const map = new Map<string, Pick>()
     for (const p of picks) {
@@ -574,6 +584,7 @@ export default function QuinielaPage() {
       {tab === 'tabla' && (
         <>
           <h2>Tabla general</h2>
+          <WinnerBanner winner={winner} />
           {standings.length === 0 ? (
             <p className="muted">Aún no hay participantes.</p>
           ) : (
@@ -597,6 +608,11 @@ export default function QuinielaPage() {
                         {row.participant.name}
                         {row.participant.id === me?.id ? ' (tú)' : ''}
                       </span>
+                      {winner.winners.some((w) => w.participant.id === row.participant.id) && (
+                        <span className="badge badge-final" style={{ marginLeft: '0.4rem' }}>
+                          🏆 Ganador
+                        </span>
+                      )}
                       {!isPaid(row.participant) && (
                         <span className="badge badge-pending" style={{ marginLeft: '0.4rem' }}>
                           Pago pendiente
@@ -629,6 +645,7 @@ export default function QuinielaPage() {
       {tab === 'grupo' && (
         <>
           <h2>Mi quiniela</h2>
+          <WinnerBanner winner={winner} />
           <div className="card">
             <h3 style={{ marginTop: 0 }}>El grupo</h3>
             <p className="muted">

@@ -10,6 +10,7 @@ import {
   canPick,
   cardScale,
   computeStandings,
+  computeWinner,
   currentStreak,
   deriveResult,
   ENTRY_FEE_MXN,
@@ -17,6 +18,7 @@ import {
   generateRoundCode,
   isLocked,
   isPaid,
+  joinNames,
   LEAGUES,
   leagueNameForSlug,
   leagueOf,
@@ -33,6 +35,7 @@ import {
   potSummary,
   quinielaImageFileName,
   teamInitials,
+  winnerLine,
   type Match,
   type Participant,
   type PickRow,
@@ -718,5 +721,201 @@ describe('cardScale: escala de la tarjeta según su ancho en pantalla', () => {
   it('en un teléfono (~330 px) la escala no baja de 0.72 para que se lea', () => {
     expect(cardScale(330)).toBe(0.72)
     expect(cardScale(200)).toBe(0.72)
+  })
+})
+
+describe('computeWinner: ganador automático al terminar la quiniela', () => {
+  // Dos partidos terminados (Local y Empate) y uno programado.
+  const finishedMatches: Match[] = [
+    match({ id: 'm1', status: 'finished', result: 'home', home_score: 2, away_score: 0 }),
+    match({ id: 'm2', status: 'finished', result: 'draw', home_score: 1, away_score: 1 }),
+  ]
+  const unfinishedMatches: Match[] = [
+    ...finishedMatches,
+    match({ id: 'm3', status: 'scheduled' }),
+  ]
+  const people = [
+    participant('p1', 'Cesar', null, 'confirmado'),
+    participant('p2', 'Ana', null, 'confirmado'),
+    participant('p3', 'Luis', null, 'confirmado'),
+  ]
+  const picksOneWinner: PickRow[] = [
+    { id: 'k1', participant_id: 'p1', match_id: 'm1', pick: 'home' },
+    { id: 'k2', participant_id: 'p1', match_id: 'm2', pick: 'draw' },
+    { id: 'k3', participant_id: 'p2', match_id: 'm1', pick: 'away' },
+    { id: 'k4', participant_id: 'p2', match_id: 'm2', pick: 'draw' },
+    { id: 'k5', participant_id: 'p3', match_id: 'm1', pick: 'away' },
+    { id: 'k6', participant_id: 'p3', match_id: 'm2', pick: 'home' },
+  ]
+  const picksTieTwo: PickRow[] = [
+    { id: 'k1', participant_id: 'p1', match_id: 'm1', pick: 'home' },
+    { id: 'k2', participant_id: 'p1', match_id: 'm2', pick: 'home' },
+    { id: 'k3', participant_id: 'p2', match_id: 'm1', pick: 'away' },
+    { id: 'k4', participant_id: 'p2', match_id: 'm2', pick: 'draw' },
+    { id: 'k5', participant_id: 'p3', match_id: 'm1', pick: 'away' },
+    { id: 'k6', participant_id: 'p3', match_id: 'm2', pick: 'home' },
+  ]
+  const picksTieAll: PickRow[] = [
+    { id: 'k1', participant_id: 'p1', match_id: 'm1', pick: 'home' },
+    { id: 'k2', participant_id: 'p1', match_id: 'm2', pick: 'home' },
+    { id: 'k3', participant_id: 'p2', match_id: 'm1', pick: 'home' },
+    { id: 'k4', participant_id: 'p2', match_id: 'm2', pick: 'home' },
+    { id: 'k5', participant_id: 'p3', match_id: 'm1', pick: 'home' },
+    { id: 'k6', participant_id: 'p3', match_id: 'm2', pick: 'home' },
+  ]
+  const picksNobody: PickRow[] = [
+    { id: 'k1', participant_id: 'p1', match_id: 'm1', pick: 'away' },
+    { id: 'k2', participant_id: 'p1', match_id: 'm2', pick: 'home' },
+    { id: 'k3', participant_id: 'p2', match_id: 'm1', pick: 'away' },
+    { id: 'k4', participant_id: 'p2', match_id: 'm2', pick: 'home' },
+    { id: 'k5', participant_id: 'p3', match_id: 'm1', pick: 'away' },
+    { id: 'k6', participant_id: 'p3', match_id: 'm2', pick: 'home' },
+  ]
+
+  it('un ganador: el de más puntos se lleva todo el premio', () => {
+    const w = computeWinner(people, finishedMatches, picksOneWinner, 3)
+    expect(w.finished).toBe(true)
+    expect(w.winners.map((r) => r.participant.name)).toEqual(['Cesar'])
+    expect(w.maxPoints).toBe(2)
+    expect(w.tied).toBe(false)
+    expect(w.prize).toBe(20) // 3 pagados × $30 − $70
+    expect(w.prizePerWinner).toBe(20)
+  })
+
+  it('empate de 2: los dos ganan y el premio se reparte en partes iguales', () => {
+    const w = computeWinner(people, finishedMatches, picksTieTwo, 3)
+    expect(w.finished).toBe(true)
+    expect(w.winners.map((r) => r.participant.name)).toEqual(['Ana', 'Cesar'])
+    expect(w.maxPoints).toBe(1)
+    expect(w.tied).toBe(true)
+    expect(w.prizePerWinner).toBe(10)
+  })
+
+  it('empate de todos: los tres ganan y el premio se divide entre 3', () => {
+    const w = computeWinner(people, finishedMatches, picksTieAll, 3)
+    expect(w.winners).toHaveLength(3)
+    expect(w.tied).toBe(true)
+    expect(w.prizePerWinner).toBe(6) // $20 / 3, en pesos enteros
+  })
+
+  it('nadie acertó: quiniela terminada pero sin ganador', () => {
+    const w = computeWinner(people, finishedMatches, picksNobody, 3)
+    expect(w.finished).toBe(true)
+    expect(w.winners).toEqual([])
+    expect(w.maxPoints).toBe(0)
+    expect(w.prizePerWinner).toBe(0)
+  })
+
+  it('quiniela sin terminar: no se declara ganador aunque alguien vaya ganando', () => {
+    const w = computeWinner(people, unfinishedMatches, picksOneWinner, 3)
+    expect(w.finished).toBe(false)
+    expect(w.winners).toEqual([])
+    expect(w.prizePerWinner).toBe(0)
+  })
+
+  it('sin partidos no hay quiniela terminada ni ganador', () => {
+    const w = computeWinner(people, [], [], 3)
+    expect(w.finished).toBe(false)
+    expect(w.winners).toEqual([])
+  })
+
+  it('sin premio (pocos confirmados) el ganador se declara igual pero con $0', () => {
+    const solo = [participant('p1', 'Cesar', null, 'confirmado')]
+    const picks: PickRow[] = [
+      { id: 'k1', participant_id: 'p1', match_id: 'm1', pick: 'home' },
+      { id: 'k2', participant_id: 'p1', match_id: 'm2', pick: 'draw' },
+    ]
+    const w = computeWinner(solo, finishedMatches, picks, 1)
+    expect(w.winners.map((r) => r.participant.name)).toEqual(['Cesar'])
+    expect(w.prize).toBe(0) // 1 confirmado × $30 − $70 no alcanza
+    expect(w.prizePerWinner).toBe(0)
+  })
+
+  it('el de más puntos no pagó: gana el mejor confirmado', () => {
+    // Cesar (pendiente) tiene 2 aciertos, pero no puede ganar; Ana
+    // (confirmada) tiene 1 y se lleva el premio sola.
+    const mixed = [
+      participant('p1', 'Cesar', null, 'pendiente'),
+      participant('p2', 'Ana', null, 'confirmado'),
+      participant('p3', 'Luis', null, 'confirmado'),
+      participant('p4', 'Pedro', null, 'confirmado'),
+    ]
+    const picks: PickRow[] = [
+      ...picksOneWinner,
+      { id: 'k7', participant_id: 'p4', match_id: 'm1', pick: 'away' },
+      { id: 'k8', participant_id: 'p4', match_id: 'm2', pick: 'home' },
+    ]
+    const w = computeWinner(mixed, finishedMatches, picks, 3, 1)
+    expect(w.finished).toBe(true)
+    expect(w.winners.map((r) => r.participant.name)).toEqual(['Ana'])
+    expect(w.maxPoints).toBe(1)
+    expect(w.tied).toBe(false)
+    expect(w.prize).toBe(20) // 3 confirmados × $30 − $70
+    expect(w.prizePerWinner).toBe(20)
+    expect(winnerLine(w)).toBe('🏆 Ganador: Ana — 1 pt · Premio $20')
+  })
+
+  it('nadie confirmado acertó: sin ganador aunque un pendiente sí haya acertado', () => {
+    // Cesar (pendiente) acertó los 2 partidos; Ana y Luis (confirmados) 0.
+    const mixed = [
+      participant('p1', 'Cesar', null, 'pendiente'),
+      participant('p2', 'Ana', null, 'confirmado'),
+      participant('p3', 'Luis', null, 'confirmado'),
+    ]
+    const picks: PickRow[] = [
+      { id: 'k1', participant_id: 'p1', match_id: 'm1', pick: 'home' },
+      { id: 'k2', participant_id: 'p1', match_id: 'm2', pick: 'draw' },
+      { id: 'k3', participant_id: 'p2', match_id: 'm1', pick: 'away' },
+      { id: 'k4', participant_id: 'p2', match_id: 'm2', pick: 'home' },
+      { id: 'k5', participant_id: 'p3', match_id: 'm1', pick: 'away' },
+      { id: 'k6', participant_id: 'p3', match_id: 'm2', pick: 'home' },
+    ]
+    const w = computeWinner(mixed, finishedMatches, picks, 2, 1)
+    expect(w.finished).toBe(true)
+    expect(w.winners).toEqual([])
+    expect(w.maxPoints).toBe(0)
+    expect(w.prizePerWinner).toBe(0)
+    expect(winnerLine(w)).toBe('Sin ganador: ningún participante con pago confirmado acertó.')
+  })
+
+  it('sin ningún confirmado no hay ganador', () => {
+    const allPending = [
+      participant('p1', 'Cesar'),
+      participant('p2', 'Ana'),
+      participant('p3', 'Luis'),
+    ]
+    const w = computeWinner(allPending, finishedMatches, picksOneWinner, 0, 3)
+    expect(w.finished).toBe(true)
+    expect(w.winners).toEqual([])
+    expect(w.maxPoints).toBe(0)
+  })
+
+  it('joinNames une nombres con "y" en español', () => {
+    expect(joinNames([])).toBe('')
+    expect(joinNames(['Ana'])).toBe('Ana')
+    expect(joinNames(['Ana', 'Cesar'])).toBe('Ana y Cesar')
+    expect(joinNames(['Ana', 'Cesar', 'Luis'])).toBe('Ana, Cesar y Luis')
+  })
+
+  it('winnerLine: un ganador, empate y sin ganador', () => {
+    const one = computeWinner(people, finishedMatches, picksOneWinner, 3)
+    expect(winnerLine(one)).toBe('🏆 Ganador: Cesar — 2 pts · Premio $20')
+    const tie = computeWinner(people, finishedMatches, picksTieTwo, 3)
+    expect(winnerLine(tie)).toBe('🏆 Empate entre Ana y Cesar — 1 pt c/u · Premio $10 c/u')
+    const none = computeWinner(people, finishedMatches, picksNobody, 3)
+    expect(winnerLine(none)).toBe('Sin ganador: nadie acertó ningún partido.')
+    const open = computeWinner(people, unfinishedMatches, picksOneWinner, 3)
+    expect(winnerLine(open)).toBe('')
+  })
+
+  it('el texto para publicar incluye la línea del ganador solo cuando terminó', () => {
+    const standings = computeStandings(people, finishedMatches, picksOneWinner)
+    const one = computeWinner(people, finishedMatches, picksOneWinner, 3)
+    const text = buildStandingsText('FINAL', standings, 2, 2, one)
+    expect(text).toContain('🏆 Ganador: Cesar — 2 pts · Premio $20')
+    const open = computeWinner(people, unfinishedMatches, picksOneWinner, 3)
+    const textOpen = buildStandingsText('FINAL', standings, 3, 2, open)
+    expect(textOpen).not.toContain('Ganador')
+    expect(textOpen).not.toContain('Empate entre')
   })
 })

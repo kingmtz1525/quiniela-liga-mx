@@ -21,6 +21,7 @@ import {
   buildQuinielaRows,
   buildStandingsText,
   computeStandings,
+  computeWinner,
   ENTRY_FEE_MXN,
   espnSlugForLeague,
   isLocked,
@@ -39,6 +40,7 @@ import {
 } from '../lib/quiniela'
 import { Button, Field } from '../ui/ui'
 import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
+import { WinnerBanner } from '../ui/WinnerBanner'
 import { versusGradient } from '../lib/teamTheme'
 
 function formatKickoff(iso: string): string {
@@ -158,6 +160,13 @@ export default function RoundAdmin() {
     () => potSummary(paidCount, participants.length - paidCount),
     [paidCount, participants.length],
   )
+  // Ganador automático: solo cuando TODOS los partidos terminaron. Solo
+  // los de pago confirmado pueden ganar (los pendientes siguen en la tabla
+  // con sus puntos, pero sin distintivo de ganador).
+  const winner = useMemo(
+    () => computeWinner(participants, matches, picks, paidCount, participants.length - paidCount),
+    [participants, matches, picks, paidCount],
+  )
   // Pronóstico por partido de cada participante (solo lectura, para el
   // apartado del organizador).
   const picksByParticipant = useMemo(() => {
@@ -185,8 +194,8 @@ export default function RoundAdmin() {
 
   function currentShareText(match: Match | null): string {
     if (!round) return ''
-    if (match) return buildMatchFinishedText(round.title, match, standings, matches.length, finishedCount)
-    return buildStandingsText(round.title, standings, matches.length, finishedCount)
+    if (match) return buildMatchFinishedText(round.title, match, standings, matches.length, finishedCount, winner)
+    return buildStandingsText(round.title, standings, matches.length, finishedCount, winner)
   }
 
   async function searchEspn() {
@@ -618,6 +627,7 @@ export default function RoundAdmin() {
           puntos, estado y pronósticos en línea. Solo lectura: no hay botones
           de edición, borrado ni cambio de pronósticos en esta vista. */}
       <h2>Participantes ({participants.length})</h2>
+      <WinnerBanner winner={winner} />
       <p className="muted small">
         Solo lectura · {finishedCount}/{matches.length} partidos terminados · 1 punto por acertar quién gana.
       </p>
@@ -644,6 +654,9 @@ export default function RoundAdmin() {
                     <Medal place={i} />
                     <Avatar name={p.name} size={36} ring={`hsl(${avatarHue(p.name)} 85% 60%)`} />
                     <strong>{p.name}</strong>
+                    {winner.winners.some((w) => w.participant.id === p.id) && (
+                      <span className="org-badge org-badge-sent">🏆 Ganador</span>
+                    )}
                   </span>
                   <span className={`org-badge ${sent ? 'org-badge-sent' : 'org-badge-pending'}`}>
                     {sent ? '🔒 Enviada' : 'Sin enviar'}

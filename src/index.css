@@ -669,6 +669,13 @@ code {
 
 .confirm-card { border: 2px solid var(--accent); background: rgb(0 230 118 / 0.07); }
 .confirm-card h2 { color: var(--accent); }
+
+/* Banner del ganador (quiniela terminada): trofeo en verde neón. */
+.winner-banner { border: 2px solid var(--accent); background: rgb(0 230 118 / 0.09); text-align: center; box-shadow: var(--glow-accent); }
+.winner-banner h2 { color: var(--accent); }
+.winner-banner-none { border-color: var(--line); background: var(--card); box-shadow: none; }
+.winner-banner-none h2 { color: var(--ink); }
+.winner-names { font-size: 1.4rem; font-weight: 800; margin: 0.35rem 0; }
 .confirm-line { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; border-bottom: 1px solid var(--line); padding: 0.45rem 0; }
 .confirm-line:last-child { border-bottom: 0; }
 .confirm-teams { display: flex; align-items: center; gap: 0.4rem; min-width: 0; flex-wrap: wrap; }
