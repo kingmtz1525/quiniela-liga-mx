@@ -122,6 +122,10 @@ function AdminShell({ session }: { session: Session }) {
               </span>
               {submittedCount > 0 && <span className="drawer-badge">{submittedCount}</span>}
             </NavLink>
+            <footer className="drawer-foot">
+              <LigaMxMark size={28} />
+              <span>Quiniela Liga MX</span>
+            </footer>
           </nav>
         </div>
       )}
