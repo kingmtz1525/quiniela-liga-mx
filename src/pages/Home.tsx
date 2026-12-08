@@ -10,12 +10,15 @@ import { createRound, deleteRound, listRounds, setRoundStatus } from '../lib/dat
 import type { Round } from '../lib/quiniela'
 import { Button, Field } from '../ui/ui'
 import {
+  BallIcon,
+  BoltIcon,
   ChevronRightIcon,
   EyeIcon,
   LinkIcon,
   LockIcon,
   SlidersIcon,
   TrashIcon,
+  TrophyIcon,
   UnlockIcon,
   XIcon,
 } from '../ui/icons'
@@ -101,8 +104,14 @@ export default function Home() {
 
   return (
     <div className="page">
-      <div className="card">
-        <h1>Crear quiniela</h1>
+      <div className="card create-card">
+        <div className="create-card-head">
+          <h1>Crear quiniela</h1>
+          <span className="create-badge">
+            <BoltIcon size={14} />
+            Link para el grupo
+          </span>
+        </div>
         <p className="muted">Crea una quiniela para el grupo: cada una tiene su propio link para compartir.</p>
         <form className="row-form" onSubmit={submit}>
           <Field label="Nombre de la quiniela">
@@ -116,9 +125,12 @@ export default function Home() {
               required
             />
           </Field>
-          <Button type="submit" busy={busy}>
-            Crear quiniela
-          </Button>
+          <span className="create-submit">
+            <Button type="submit" busy={busy}>
+              <BallIcon size={18} />
+              Crear quiniela
+            </Button>
+          </span>
         </form>
         {error && <p className="bad">{error}</p>}
       </div>
@@ -132,14 +144,23 @@ export default function Home() {
           <button
             key={round.id}
             type="button"
-            className="card quiniela-row"
+            className={`card quiniela-row ${round.status === 'open' ? 'is-open' : 'is-closed'}`}
             onClick={() => setMenuRound(round)}
             aria-haspopup="dialog"
           >
+            <span className="quiniela-row-icon" aria-hidden="true">
+              <TrophyIcon size={22} />
+            </span>
             <span className="quiniela-row-main">
               <strong>{round.title}</strong>
-              <span className="muted small">
-                Código <code>{round.code}</code> · {round.status === 'open' ? 'Abierta' : 'Cerrada'}
+              <span className="muted small quiniela-row-meta">
+                <span className="quiniela-row-code">
+                  Código <code>{round.code}</code>
+                </span>
+                <span className="quiniela-row-status">
+                  <span className="status-dot" aria-hidden="true" />
+                  {round.status === 'open' ? 'Abierta' : 'Cerrada'}
+                </span>
               </span>
             </span>
             <span className="quiniela-row-chevron" aria-hidden="true">

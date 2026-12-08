@@ -163,6 +163,9 @@ code {
   opacity: 0.55;
   pointer-events: none;
 }
+/* Marco nítido con acento cian/dorado (Cesar, 2026-12-08): el logo del
+   appbar destaca sobre el fondo oscuro con borde cian, anillo dorado
+   fino y brillo sutil, sin cambiar el fondo global de la app. */
 .appbar-logo {
   display: inline-flex;
   align-items: center;
@@ -171,7 +174,11 @@ code {
   height: 40px;
   border-radius: 12px;
   background: var(--cyan-soft);
-  border: 1px solid rgb(0 229 255 / 0.35);
+  border: 1px solid rgb(0 229 255 / 0.65);
+  box-shadow:
+    0 0 0 1px rgb(226 185 59 / 0.28),
+    0 0 16px rgb(0 229 255 / 0.22),
+    inset 0 0 10px rgb(0 229 255 / 0.12);
   flex-shrink: 0;
 }
 .appbar-title {
@@ -618,6 +625,97 @@ code {
 .quiniela-row-main { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
 .quiniela-row-main strong { overflow-wrap: anywhere; }
 .quiniela-row-chevron { color: var(--muted); display: inline-flex; flex-shrink: 0; }
+.quiniela-row:hover .quiniela-row-chevron { color: var(--cyan-text); }
+
+/* ---- Pantalla principal: tarjeta Crear quiniela y listado (Cesar,
+   2026-12-08) ---- */
+/* Tarjeta de crear con borde superior cian y badge de torneo. El campo
+   de texto brilla en cian al enfocar (en vez del esmeralda global) y el
+   botón va en degradado esmeralda con sombra luminosa. */
+.create-card { border-top: 2px solid var(--cyan); }
+.create-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.25rem;
+}
+.create-card-head h1 { margin: 0; }
+.create-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgb(0 229 255 / 0.45);
+  background: var(--cyan-soft);
+  color: var(--cyan-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.create-card .input:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgb(0 229 255 / 0.18), 0 0 18px rgb(0 229 255 / 0.15);
+}
+.create-submit .btn-primary {
+  background: linear-gradient(135deg, #00E676, #00C853);
+  box-shadow: 0 6px 20px rgb(0 230 118 / 0.35);
+}
+.create-submit .btn-primary:hover { background: linear-gradient(135deg, #1CEA82, #00D45C); }
+
+/* Listado: trofeo a la izquierda, borde lateral según estado
+   (esmeralda abierta, cian cerrada), código destacado en dorado e
+   indicador de estado con punto luminoso. */
+.quiniela-row.is-open { border-left: 3px solid var(--accent); }
+.quiniela-row.is-closed { border-left: 3px solid var(--cyan); }
+.quiniela-row-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--gold-soft);
+  border: 1px solid rgb(226 185 59 / 0.35);
+  color: var(--gold-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.quiniela-row.is-closed .quiniela-row-icon {
+  background: var(--cyan-soft);
+  border-color: rgb(0 229 255 / 0.35);
+  color: var(--cyan-text);
+}
+.quiniela-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.8rem;
+}
+.quiniela-row-code code {
+  color: var(--gold-text);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+.quiniela-row-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+.quiniela-row.is-open .quiniela-row-status { color: var(--accent-text); }
+.quiniela-row.is-closed .quiniela-row-status { color: var(--muted); }
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+  flex-shrink: 0;
+}
 
 /* ---- Pantalla sobrepuesta (hoja inferior) con las opciones de una quiniela ---- */
 .sheet-backdrop {
