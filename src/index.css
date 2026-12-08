@@ -260,6 +260,20 @@ code {
   from { transform: translateX(-24px); opacity: 0.6; }
   to { transform: translateX(0); opacity: 1; }
 }
+/* Micro-encabezado sobre MENÚ (Cesar, 2026-12-08): "Panel de Control"
+   con rayo cian, como ceja del menú del organizador. */
+.drawer-micro {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.1rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cyan-text);
+}
+.drawer-micro svg { flex-shrink: 0; }
 .drawer-head {
   display: flex;
   align-items: center;
@@ -271,6 +285,26 @@ code {
   font-weight: 800;
   letter-spacing: 0.03em;
   text-transform: uppercase;
+}
+/* Botón de cierre ✕ del menú (ya existía; se realza con marco sutil
+   cuadrado en vez de duplicarlo): cierra con el mismo mecanismo. */
+.drawer-head .drawer-close {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.drawer-head .drawer-close:hover,
+.drawer-head .drawer-close:focus-visible {
+  border-color: rgb(0 229 255 / 0.65);
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.2);
+  outline: none;
 }
 .drawer-link {
   display: flex;
@@ -307,22 +341,60 @@ code {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-shadow: 0 0 12px rgb(226 185 59 / 0.35);
 }
-.drawer-foot {
+/* Tarjeta compacta de estado al pie del menú (Cesar, 2026-12-08): el
+   espacio inferior del menú ahora muestra el modo en vivo. Absorbe el
+   espacio libre (margin-top: auto) para que tarjeta y pie queden juntos
+   abajo; el pie ya no lleva el auto. */
+.drawer-status {
   margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 12px;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--cyan);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.drawer-status svg { color: var(--cyan-text); flex-shrink: 0; }
+.drawer-status strong { color: var(--gold-text); }
+.drawer-foot {
+  margin-top: 0;
   padding-top: 1rem;
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  color: var(--muted);
+  color: var(--ink);
 }
-.drawer-foot .ligamx-mark,
-.drawer-foot .ligamx-mark-fallback { opacity: 0.8; }
+/* Emblema con marco iluminado cian/dorado, coherente con el logo del
+   appbar (.appbar-logo), para que el pie del menú tenga más presencia. */
+.drawer-foot-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--cyan-soft);
+  border: 1px solid rgb(0 229 255 / 0.65);
+  box-shadow:
+    0 0 0 1px rgb(226 185 59 / 0.28),
+    0 0 16px rgb(0 229 255 / 0.22),
+    inset 0 0 10px rgb(0 229 255 / 0.12);
+  flex-shrink: 0;
+}
+.drawer-foot-mark .ligamx-mark,
+.drawer-foot-mark .ligamx-mark-fallback { opacity: 1; }
 .drawer-foot span {
   font-family: var(--font-display);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;

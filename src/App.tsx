@@ -11,11 +11,13 @@ import RegisteredQuinielas from './pages/RegisteredQuinielas'
 import QuinielaPage from './pages/QuinielaPage'
 import { LigaMxMark } from './ui/LigaMxMark'
 import {
+  BallIcon,
   BanknoteIcon,
-  ClipboardListIcon,
+  BoltIcon,
   FileTextIcon,
   LogOutIcon,
   MenuIcon,
+  SignalIcon,
   XIcon,
 } from './ui/icons'
 
@@ -91,11 +93,15 @@ function AdminShell({ session }: { session: Session }) {
             aria-label="Menú del organizador"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="drawer-micro">
+              <BoltIcon size={14} />
+              <span>Panel de Control</span>
+            </div>
             <div className="drawer-head">
               <strong>Menú</strong>
               <button
                 type="button"
-                className="btn btn-ghost sheet-close"
+                className="btn btn-ghost sheet-close drawer-close"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Cerrar menú"
               >
@@ -104,7 +110,7 @@ function AdminShell({ session }: { session: Session }) {
             </div>
             <NavLink to="/" end className={({ isActive }) => `drawer-link${isActive ? ' drawer-link-on' : ''}`}>
               <span className="drawer-item">
-                <ClipboardListIcon size={20} />
+                <BallIcon size={20} />
                 <span>Quinielas</span>
               </span>
             </NavLink>
@@ -122,8 +128,14 @@ function AdminShell({ session }: { session: Session }) {
               </span>
               {submittedCount > 0 && <span className="drawer-badge">{submittedCount}</span>}
             </NavLink>
+            <div className="drawer-status">
+              <SignalIcon size={18} />
+              <span><strong>Modo Liga MX</strong> · ESPN y pagos en tiempo real</span>
+            </div>
             <footer className="drawer-foot">
-              <LigaMxMark size={28} />
+              <span className="drawer-foot-mark">
+                <LigaMxMark size={30} />
+              </span>
               <span>Quiniela Liga MX</span>
             </footer>
           </nav>

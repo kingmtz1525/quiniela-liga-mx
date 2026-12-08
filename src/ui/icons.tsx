@@ -350,6 +350,19 @@ export function BoltIcon(props: IconProps) {
   )
 }
 
+/** Señal en vivo: punto con ondas de transmisión. */
+export function SignalIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" />
+      <path d="M8.6 15.4a4.8 4.8 0 0 1 0-6.8" />
+      <path d="M15.4 8.6a4.8 4.8 0 0 1 0 6.8" />
+      <path d="M5.8 18.2a8.8 8.8 0 0 1 0-12.4" />
+      <path d="M18.2 5.8a8.8 8.8 0 0 1 0 12.4" />
+    </Svg>
+  )
+}
+
 export function SendIcon(props: IconProps) {
   return (
     <Svg {...props}>
