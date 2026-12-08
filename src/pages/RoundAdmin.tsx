@@ -57,15 +57,9 @@ function formatKickoff(iso: string): string {
   }).format(new Date(iso))
 }
 
-function todayKey(): string {
-  const d = new Date()
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Mexico_City',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(d)
-  return parts.replaceAll('-', '')
+/** Fecha de hoy en formato de <input type="date">: YYYY-MM-DD. */
+function todayInputValue(): string {
+  return localInputValue(new Date()).slice(0, 10)
 }
 
 /** Fecha/hora local en formato de <input type="datetime-local">: YYYY-MM-DDTHH:mm. */
@@ -96,7 +90,7 @@ export default function RoundAdmin() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  const [importDate, setImportDate] = useState(todayKey())
+  const [importDate, setImportDate] = useState(todayInputValue())
   const [espnEvents, setEspnEvents] = useState<EspnParsedMatch[]>([])
   const [selectedEvents, setSelectedEvents] = useState<Set<string>>(new Set())
   const [importBusy, setImportBusy] = useState(false)
@@ -246,12 +240,8 @@ export default function RoundAdmin() {
       } else if (!events.some((e) => canAddMatch(e.kickoff) && e.status === 'scheduled')) {
         setNotice('Ningún partido de esa fecha se puede agregar: todos ya empezaron, terminaron o empiezan en menos de 24 horas.')
       }
-    } catch (e) {
-      setError(
-        e instanceof Error
-          ? `No se pudo consultar ESPN: ${e.message}. Puedes agregar el resultado a mano.`
-          : 'No se pudo consultar ESPN.',
-      )
+    } catch {
+      setError('No se pudo consultar ESPN en este momento. Puedes agregar el resultado a mano.')
     } finally {
       setImportBusy(false)
     }
@@ -343,7 +333,9 @@ export default function RoundAdmin() {
     try {
       const res = await syncRound(roundId)
       await refresh()
-      if (res.newlyFinished.length > 0) {
+      if (res.nothingToSync) {
+        setNotice('Aún no hay partidos en esta quiniela para sincronizar.')
+      } else if (res.newlyFinished.length > 0) {
         const last = res.newlyFinished[res.newlyFinished.length - 1]
         const text = currentShareText(last)
         setShareText(text)

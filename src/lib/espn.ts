@@ -20,11 +20,30 @@ function espnUrl(leagueSlug: string): string {
   return `https://site.api.espn.com/apis/site/v2/sports/soccer/${leagueSlug}/scoreboard`
 }
 
+/** Slug válido de ESPN para el scoreboard (ej. mex.1, esp.1). */
+function isValidEspnSlug(slug: string): boolean {
+  return /^[a-z]+\.\d+$/.test(slug)
+}
+
+/**
+ * Fecha para el parámetro `dates` de ESPN: YYYYMMDD sin guiones. Acepta
+ * también YYYY-MM-DD (lo que devuelve <input type="date">) y lo convierte:
+ * con guiones ESPN responde 400 (bug 2026-12-08: "Buscar partidos" con
+ * fecha 12/12/2026 mandaba ?dates=2026-12-12). Si la fecha no es válida,
+ * se rechaza antes de llamar a ESPN.
+ */
+export function espnDateParam(date: string): string {
+  const digits = date.replaceAll('-', '')
+  if (!/^\d{8}$/.test(digits)) throw new Error('La fecha no es válida.')
+  return digits
+}
+
 export async function fetchScoreboard(leagueSlug: string, date?: string): Promise<EspnParsedMatch[]> {
+  if (!isValidEspnSlug(leagueSlug)) throw new Error('La liga no tiene importación de ESPN.')
   const base = espnUrl(leagueSlug)
-  const url = date ? `${base}?dates=${date}` : base
+  const url = date === undefined ? base : `${base}?dates=${espnDateParam(date)}`
   const res = await fetch(url)
-  if (!res.ok) throw new Error(`ESPN respondió ${res.status}`)
+  if (!res.ok) throw new Error('ESPN no respondió')
   const payload: unknown = await res.json()
   return parseEspnScoreboard(payload, leagueNameForSlug(leagueSlug))
 }
@@ -45,6 +64,9 @@ export interface SyncResult {
   updated: number
   newlyFinished: Match[]
   failedDates: string[]
+  /** No había nada que sincronizar: sin partidos, o todos de liga "Otra"
+   * (sin ESPN). En ese caso no se llamó a ESPN. */
+  nothingToSync: boolean
 }
 
 /**
@@ -80,6 +102,12 @@ export async function syncRound(roundId: string): Promise<SyncResult> {
   for (const m of matches) {
     const slug = espnSlugForLeague(leagueOf(m))
     if (slug) addWanted(slug, today)
+  }
+
+  // Sin nada que sincronizar (sin partidos, o todos de "Otra" sin ESPN),
+  // no se llama a ESPN: antes se intentaba consultar y fallaba.
+  if (wanted.size === 0) {
+    return { updated: 0, newlyFinished: [], failedDates: [], nothingToSync: true }
   }
 
   const failedDates: string[] = []
@@ -122,5 +150,5 @@ export async function syncRound(roundId: string): Promise<SyncResult> {
       newlyFinished.push({ ...m, ...fresh })
     }
   }
-  return { updated, newlyFinished, failedDates }
+  return { updated, newlyFinished, failedDates, nothingToSync: false }
 }
