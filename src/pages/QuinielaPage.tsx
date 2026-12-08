@@ -18,6 +18,7 @@ import {
   computeStandings,
   computeWinner,
   ENTRY_FEE_MXN,
+  isAdminPreview,
   isLocked,
   isPaid,
   leagueOf,
@@ -41,18 +42,20 @@ import { PaymentCard } from '../ui/PaymentCard'
 import { QuinielaCard, FitQuinielaCard } from '../ui/QuinielaCard'
 import { WinnerBanner } from '../ui/WinnerBanner'
 import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
   BallIcon,
   BanknoteIcon,
+  BoltIcon,
   CheckCircleIcon,
   CheckIcon,
   ClockIcon,
-  DollarIcon,
   DownloadIcon,
+  EyeIcon,
   FlameIcon,
   LockIcon,
   MessageCircleIcon,
   TrophyIcon,
-  TvIcon,
   UsersIcon,
   XIcon,
 } from '../ui/icons'
@@ -303,16 +306,51 @@ export default function QuinielaPage() {
   }
 
   const showSubmitBar = me !== null && round.status === 'open' && tab === 'jornada' && !locked
+  // Vista de participante desde el admin (?vista=admin): franja compacta
+  // arriba con el botón para volver a administrar. El link público normal
+  // (/q/<código>) no la muestra. Se ve en las tres pestañas porque vive
+  // fuera de los condicionales de pestaña.
+  const adminPreview = isAdminPreview(window.location.search)
 
   return (
     <div className="page quiniela-page">
-      <header className="quiniela-hero">
-        <div className="quiniela-hero-mark">
-          <LigaMxMark size={48} />
+      {adminPreview && (
+        <div className="admin-preview-bar">
+          <span className="admin-preview-label">
+            <EyeIcon size={16} />
+            Vista de participante
+          </span>
+          <a className="btn btn-ghost admin-preview-btn" href={`/admin/${round.id}`}>
+            <ArrowLeftIcon size={16} />
+            Volver a administrar
+          </a>
         </div>
-        <div>
-          <h1>{round.title}</h1>
-          <p>Quiniela Liga MX · 1 punto por acertar quién gana</p>
+      )}
+      <header className="quiniela-hero">
+        <div className="quiniela-hero-top">
+          <div className="quiniela-hero-mark">
+            <LigaMxMark size={48} />
+          </div>
+          <div className="quiniela-hero-text">
+            <h1>{round.title}</h1>
+            <p>Quiniela Liga MX · 1 punto por acertar quién gana</p>
+            <div className="hero-badges">
+              <span className={`badge ${round.status === 'open' ? 'badge-open' : 'badge-closed'}`}>
+                {round.status === 'open' ? 'Abierta' : 'Cerrada'}
+              </span>
+              <span className="badge badge-code">{round.code}</span>
+            </div>
+          </div>
+        </div>
+        <div className="hero-trust">
+          <span className="hero-trust-item">
+            <BoltIcon size={14} />
+            Resultados en vivo ESPN
+          </span>
+          <span className="hero-trust-item">
+            <LockIcon size={14} />
+            Pronóstico protegido
+          </span>
         </div>
       </header>
 
@@ -324,7 +362,11 @@ export default function QuinielaPage() {
           {/* Registro del nombre: vive solo en Jornada (es la entrada para
               pronosticar); en Tabla y Mi Quiniela no se repite. */}
           {!me && (
-            <div className="card">
+            <div className="card player-pass">
+              <p className="player-pass-kicker">
+                <BallIcon size={14} />
+                Pase oficial de jugador
+              </p>
               <h2>¿Cómo te llamas?</h2>
               <p className="muted">
                 Pon tu nombre para guardar tus pronósticos. Si ya participaste antes, pon el mismo
@@ -346,6 +388,7 @@ export default function QuinielaPage() {
                 </Field>
                 <Button busy={saving} disabled={!name.trim()} onClick={() => void enter()}>
                   Entrar a la quiniela
+                  <ArrowRightIcon size={18} />
                 </Button>
               </div>
             </div>
@@ -479,7 +522,20 @@ export default function QuinielaPage() {
           )}
 
           <h2>Jornada actual</h2>
-          {matches.length === 0 && <p className="muted">Aún no hay partidos en esta quiniela.</p>}
+          {matches.length === 0 && (
+            <div className="card empty-billboard">
+              <span className="empty-billboard-icon">
+                <BallIcon size={28} />
+              </span>
+              <div>
+                <h3>Cartelera en preparación</h3>
+                <p className="muted">
+                  Aún no hay partidos en esta quiniela. Registra tu nombre desde este momento: en
+                  cuanto Cesar publique la cartelera, podrás pronosticar.
+                </p>
+              </div>
+            </div>
+          )}
           <div className="stack">
             {matches.map((m) => {
               const matchLocked = !canPick(m) || round.status !== 'open'
@@ -650,7 +706,23 @@ export default function QuinielaPage() {
             </p>
           </div>
           {standings.length === 0 ? (
-            <p className="muted">Aún no hay participantes.</p>
+            <div className="card podium-preview">
+              <div className="podium-row" aria-hidden="true">
+                <span className="podium-step podium-2">
+                  <span className="podium-num">#2</span>
+                </span>
+                <span className="podium-step podium-1">
+                  <span className="podium-num">#1</span>
+                </span>
+                <span className="podium-step podium-3">
+                  <span className="podium-num">#3</span>
+                </span>
+              </div>
+              <p className="muted small podium-caption">
+                El podio espera al primer líder: en cuanto lleguen los primeros pronósticos, aquí
+                se verá quién va ganando.
+              </p>
+            </div>
           ) : (
             <div className="card">
               {standings.map((row, i) => (
@@ -773,7 +845,7 @@ export default function QuinielaPage() {
             <h3 style={{ marginTop: 0 }}>Reglas del torneo</h3>
             <ul className="rules-list">
               <li>
-                <span className="rules-num">1</span>
+                <span className="rules-num">+1</span>
                 <span><strong>1 punto</strong> por acertar quién gana: Local, Empate o Visita.</span>
               </li>
               <li>
@@ -793,15 +865,11 @@ export default function QuinielaPage() {
                 <span>Una vez <strong>enviada</strong>, tu quiniela queda <strong>bloqueada</strong>: ya no se puede modificar ni tu nombre ni tus pronósticos.</span>
               </li>
               <li>
-                <span className="rules-num">
-                  <TvIcon size={15} />
-                </span>
+                <span className="rules-num rules-num-text">ESPN</span>
                 <span>Los resultados se actualizan <strong>solos con ESPN</strong> al terminar cada partido.</span>
               </li>
               <li>
-                <span className="rules-num">
-                  <DollarIcon size={15} />
-                </span>
+                <span className="rules-num rules-num-text">$30</span>
                 <span>Costo por participación: <strong>${ENTRY_FEE_MXN}</strong>. Del total recaudado se descuentan <strong>${ADMIN_FEE_MXN} por costo administrativo</strong>; el resto es el premio.</span>
               </li>
             </ul>

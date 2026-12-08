@@ -66,6 +66,29 @@ export function leagueNameForSlug(slug: string): string {
   return LEAGUES.find((l) => l.espnSlug === slug)?.name ?? 'Liga MX'
 }
 
+/** ID del logo de cada liga en el CDN de ESPN, verificado contra el
+ * scoreboard de ESPN (2026-12-08): mex.1 → 22, esp.1 → 15, eng.1 → 23,
+ * ita.1 → 12, ger.1 → 10, fra.1 → 9, usa.1 → 19. */
+const LEAGUE_LOGO_ID: Record<string, number> = {
+  'mex.1': 22,
+  'esp.1': 15,
+  'eng.1': 23,
+  'ita.1': 12,
+  'ger.1': 10,
+  'fra.1': 9,
+  'usa.1': 19,
+}
+
+/** URL del logo de una liga en el CDN de ESPN; null si no tiene logo
+ * ("Otra" o nombre desconocido). */
+export function leagueLogoUrl(leagueName: string): string | null {
+  const slug = espnSlugForLeague(leagueName)
+  if (!slug) return null
+  const id = LEAGUE_LOGO_ID[slug]
+  if (id === undefined) return null
+  return `https://a.espncdn.com/i/leaguelogos/soccer/500/${id}.png`
+}
+
 /** Estado del pago de la cuota: solo los confirmados participan por el premio. */
 export type PaymentStatus = 'pendiente' | 'confirmado'
 
@@ -427,6 +450,19 @@ export function joinNames(names: string[]): string {
   if (names.length === 1) return names[0]
   if (names.length === 2) return `${names[0]} y ${names[1]}`
   return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
+}
+
+/**
+ * Vista de participante desde el admin: /q/<código>?vista=admin muestra la
+ * franja "Volver a administrar" en la vista del participante; el link
+ * público normal (/q/<código>) no la muestra.
+ */
+export function isAdminPreview(search: string): boolean {
+  try {
+    return new URLSearchParams(search).get('vista') === 'admin'
+  } catch {
+    return false
+  }
 }
 
 /** Línea del ganador para el texto a compartir (vacía si no terminó). */

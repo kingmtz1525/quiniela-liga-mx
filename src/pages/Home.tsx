@@ -185,8 +185,11 @@ export default function Home() {
                   con Link caía en el comodín "*" y volvía a mostrar la
                   lista de quinielas (bug 2026-12-06: "no aparece nada").
                   Con <a> el navegador recarga y App monta la vista de
-                  participante tal como la ve el grupo. */}
-              <a className="btn btn-ghost" href={`/q/${menuRound.code}`}>
+                  participante tal como la ve el grupo. El ?vista=admin
+                  marca que se viene del admin para mostrar arriba la
+                  franja "Volver a administrar" (el link público normal,
+                  sin ese parámetro, no la muestra). */}
+              <a className="btn btn-ghost" href={`/q/${menuRound.code}?vista=admin`}>
                 <EyeIcon size={18} />
                 Ver como participante
               </a>

@@ -332,6 +332,24 @@ export function ArrowLeftIcon(props: IconProps) {
   )
 }
 
+export function ArrowRightIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m12 5 7 7-7 7" />
+      <path d="M19 12H5" />
+    </Svg>
+  )
+}
+
+/** Rayo: resultados en vivo. */
+export function BoltIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+    </Svg>
+  )
+}
+
 export function SendIcon(props: IconProps) {
   return (
     <Svg {...props}>

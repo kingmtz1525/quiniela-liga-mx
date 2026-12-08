@@ -387,7 +387,10 @@ code {
 /* ---- Tarjeta digital de pago por transferencia (BBVA Débito) ---- */
 /* Se conserva el diseño azul de la tarjeta BBVA: es la identidad del
    medio de pago, no del tema de la app. */
-.payment-wrap { margin-top: 0.75rem; }
+/* Espacio inferior interno: el botón Copiar número de tarjeta quedaba
+   pegado al borde inferior de su bloque y se cortaba encima de la barra
+   inferior fija; con este respiro se ve completo. */
+.payment-wrap { margin-top: 0.75rem; padding-bottom: 0.75rem; }
 .payment-card {
   background: linear-gradient(135deg, #00a9e0 0%, #0091d2 55%, #0073b8 100%);
   border-radius: 16px;
@@ -417,7 +420,7 @@ code {
   font-variant-numeric: tabular-nums;
 }
 .payment-card-foot { margin: 0; font-size: 0.85rem; opacity: 0.92; }
-.payment-copy-btn { margin-top: 0.6rem; }
+.payment-copy-btn { margin-top: 0.6rem; margin-bottom: 0.5rem; }
 .row-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
 .row-form .field { flex: 1 1 180px; }
 /* Local y Visita lado a lado en la captura manual (ahorra espacio vertical). */
@@ -449,6 +452,107 @@ code {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgb(0 230 118 / 0.18);
 }
+
+/* ---- Fecha y Fecha y hora: mismo estilo oscuro, sin el calendario
+   nativo gris/claro del sistema. appearance: none quita el indicador del
+   navegador (se pone una flecha limpia propia) y color-scheme: dark (ya
+   en .input) hace oscuro el calendario que se abre al tocar el campo. */
+.input--date {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #142035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2300E5FF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 18px 18px;
+  border: 1px solid #1E2F4A;
+  border-radius: 10px;
+  padding-right: 2.4rem;
+}
+.input--date:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgb(0 229 255 / 0.18);
+}
+.input--date::-webkit-calendar-picker-indicator { display: none; }
+
+/* ---- Selector de liga personalizado (LeagueSelect): desplegable propio,
+   no el <select> nativo (su menú no se puede estilizar ni mostrar logos).
+   Fondo #142035, borde 1px #1E2F4A, cian al enfocar/abrir, 10px, Inter
+   con números tabulares, flecha limpia a la derecha, 48px de alto. */
+.league-select { position: relative; width: 100%; }
+.league-select-btn {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.85rem;
+  background: #142035;
+  border: 1px solid #1E2F4A;
+  border-radius: 10px;
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+.league-select-btn:focus-visible {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgb(0 229 255 / 0.18);
+}
+.league-select-btn--open {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgb(0 229 255 / 0.18);
+}
+.league-select-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.league-select-chevron { color: var(--cyan-text); flex-shrink: 0; transition: transform 0.15s ease; }
+.league-select-btn--open .league-select-chevron { transform: rotate(180deg); }
+.league-logo { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; }
+.league-logo-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cyan-text);
+  flex-shrink: 0;
+}
+.league-select-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  max-height: min(320px, 60vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #142035;
+  border: 1px solid #1E2F4A;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.league-select-menu--up { top: auto; bottom: calc(100% + 6px); }
+.league-select-option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 48px;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.league-select-option--active { background: var(--cyan-soft); color: var(--cyan-text); }
+.league-select-option--selected .league-select-check { color: var(--accent); flex-shrink: 0; }
 
 /* ---- Login ---- */
 .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
@@ -606,14 +710,46 @@ code {
 .my-line { display: flex; justify-content: space-between; gap: 0.75rem; border-bottom: 1px solid var(--line); padding: 0.4rem 0; }
 
 /* ---- Quiniela: hero, logos, versus, progreso y enviar fijo ---- */
-.quiniela-page { padding-bottom: calc(var(--bottom-nav-h) + 5.5rem); }
+/* El relleno inferior deja libre la barra inferior fija (62 px) MÁS la
+   barra de envío fija que va apilada encima cuando se puede enviar (~71 px)
+   MÁS el área segura del teléfono: antes solo contaba la barra inferior y
+   sin safe-area, así que el último contenido (el botón Copiar número de
+   tarjeta de la tarjeta BBVA) podía terminar pegado o cortado encima de
+   las barras fijas. */
+.quiniela-page { padding-bottom: calc(var(--bottom-nav-h) + 6.5rem + env(safe-area-inset-bottom)); }
+
+/* Franja "Volver a administrar" en la vista de participante cuando se
+   viene del admin (?vista=admin): compacta arriba del hero, con el botón
+   a la derecha. Se ve en las tres pestañas; el link público normal no la
+   muestra. */
+.admin-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  margin: 0.25rem 0 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--cyan-soft);
+  border: 1px solid rgb(0 229 255 / 0.35);
+}
+.admin-preview-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--cyan-text);
+  font-weight: 700;
+  font-size: 0.85rem;
+  min-width: 0;
+}
+.admin-preview-btn { flex-shrink: 0; min-height: 38px; padding: 0.35rem 0.7rem; }
 
 .quiniela-hero {
   display: flex;
+  flex-direction: column;
   gap: 0.75rem;
-  align-items: center;
   margin: 0.5rem 0 0.25rem;
-  padding: 1rem 1.1rem;
+  padding: 1rem 1.1rem 0.85rem;
   border-radius: var(--radius);
   background: var(--card);
   border: 1px solid var(--line);
@@ -622,6 +758,8 @@ code {
   position: relative;
   overflow: hidden;
 }
+.quiniela-hero-top { display: flex; gap: 0.75rem; align-items: center; min-width: 0; }
+.quiniela-hero-text { flex: 1; min-width: 0; }
 .quiniela-hero::after {
   content: '';
   position: absolute;
@@ -633,6 +771,7 @@ code {
 }
 .quiniela-hero h1 { margin: 0; font-size: 1.5rem; }
 .quiniela-hero p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.9rem; }
+/* Emblema con marco iluminado en cian/dorado. */
 .quiniela-hero-mark {
   display: inline-flex;
   align-items: center;
@@ -641,9 +780,52 @@ code {
   height: 56px;
   border-radius: 14px;
   background: var(--card-2);
-  border: 1px solid var(--line);
+  border: 1px solid rgb(0 229 255 / 0.5);
+  box-shadow:
+    0 0 0 1px rgb(226 185 59 / 0.35),
+    0 0 18px rgb(0 229 255 / 0.22);
   flex-shrink: 0;
 }
+/* Insignias compactas del hero: estado real de la quiniela + código. */
+.hero-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.badge-open { background: var(--accent-soft); color: var(--accent-text); }
+.badge-open::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.badge-closed { background: var(--card-2); color: var(--muted); }
+.badge-closed::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.badge-code { background: var(--gold-soft); color: var(--gold-text); font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
+/* Franja inferior sutil con indicadores de confianza. */
+.hero-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--line);
+}
+.hero-trust-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.hero-trust-item svg { color: var(--cyan); flex-shrink: 0; }
+.hero-trust-item:last-child svg { color: var(--accent-text); }
 
 .team-logo-img { object-fit: contain; display: block; filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.45)); }
 .logo-fallback, .avatar {
@@ -741,7 +923,7 @@ code {
 .progress-bar { height: 10px; border-radius: 999px; background: var(--card-2); overflow: hidden; margin-top: 0.5rem; }
 .progress-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.25s ease; }
 
-.confirm-card { border: 2px solid var(--accent); background: var(--accent-soft); }
+.confirm-card { border: 2px solid var(--accent); background: var(--accent-soft); padding-bottom: 1.4rem; }
 .confirm-card h2 { color: var(--accent-text); }
 .confirm-title { display: flex; align-items: center; gap: 0.5rem; }
 
@@ -777,11 +959,23 @@ code {
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--cyan), var(--gold));
+  height: 4px;
+  background: linear-gradient(90deg, var(--gold), #f0d878 50%, var(--gold));
 }
 .pot-head { display: flex; align-items: center; gap: 0.5rem; color: var(--gold-text); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85rem; }
-.pot-amount { font-size: 2rem; font-weight: 800; color: var(--gold); line-height: 1.1; font-variant-numeric: tabular-nums; margin: 0.25rem 0; }
+/* Cifra grande con brillo metálico dorado. */
+.pot-amount {
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  margin: 0.25rem 0;
+  background: linear-gradient(180deg, #fdf6d8 0%, #f0d878 35%, var(--gold) 60%, #a8871c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
 
 .submit-bar {
   position: fixed;
@@ -885,15 +1079,19 @@ code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgb(0 229 255 / 0.08);
+  border: 1px solid rgb(0 229 255 / 0.35);
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.12);
+  color: var(--cyan-text);
   font-family: var(--font-display);
   font-weight: 800;
+  font-size: 0.85rem;
   flex-shrink: 0;
 }
+.rules-num-text { font-size: 0.7rem; letter-spacing: 0.02em; }
 .participant-chip {
   display: inline-flex;
   align-items: center;
@@ -958,14 +1156,15 @@ code {
   display: block;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .group-stat-sub { display: block; font-size: 0.8rem; color: var(--muted); }
-.group-stat-wide { grid-column: span 2; }
+.group-stat-wide { grid-column: span 2; border-color: rgb(226 185 59 / 0.4); }
+.group-stat-wide .group-stat-value { font-size: 1.35rem; }
 .group-stat-gold { color: var(--gold); }
 
 /* Boleto TU QUINIELA (Mi Quiniela): acento deportivo cian → dorado. */
@@ -983,6 +1182,94 @@ code {
 /* Estado vacío formal (sin partidos, sin pagos, sin quinielas). */
 .empty-state { display: flex; align-items: center; gap: 0.6rem; }
 .empty-state svg { color: var(--muted); flex-shrink: 0; }
+
+/* Pase oficial de jugador (registro del nombre, Jornada): borde cian sutil
+   con brillo tenue, campo con brillo al enfocar y botón en degradado
+   esmeralda con sombra luminosa. */
+.player-pass {
+  border-color: rgb(0 229 255 / 0.35);
+  box-shadow: var(--shadow), 0 0 22px rgb(0 229 255 / 0.10);
+  position: relative;
+  overflow: hidden;
+}
+.player-pass::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--cyan), var(--accent) 55%, var(--gold));
+}
+.player-pass-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--cyan-text);
+}
+.player-pass-kicker svg { color: var(--cyan); }
+.player-pass .input:focus {
+  border-color: var(--cyan);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(0 229 255 / 0.15), 0 0 18px rgb(0 229 255 / 0.12);
+}
+.player-pass .btn-primary {
+  background: linear-gradient(90deg, var(--accent-strong), var(--accent));
+  box-shadow: 0 6px 20px rgb(0 230 118 / 0.35);
+}
+.player-pass .btn-primary:hover { filter: brightness(1.08); }
+
+/* Cartelera en preparación (Jornada sin partidos): tarjeta elegante con
+   ícono deportivo. */
+.empty-billboard { display: flex; gap: 0.8rem; align-items: flex-start; }
+.empty-billboard-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--cyan-soft);
+  border: 1px solid rgb(0 229 255 / 0.35);
+  color: var(--cyan);
+  flex-shrink: 0;
+}
+.empty-billboard h3 { margin: 0 0 0.15rem; }
+.empty-billboard p { margin: 0; }
+
+/* Vista previa del podio (Tabla vacía): #1, #2 y #3 esperando al primer
+   líder, para que la mitad inferior no quede vacía. Solo visual: no cambia
+   la tabla real ni el premio. */
+.podium-preview { text-align: center; }
+.podium-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0.4rem 0 0.75rem;
+}
+.podium-step {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 64px;
+  border-radius: 10px 10px 0 0;
+  padding-top: 0.5rem;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+}
+.podium-1 { height: 72px; background: linear-gradient(180deg, rgb(226 185 59 / 0.22), rgb(226 185 59 / 0.05)); border-color: rgb(226 185 59 / 0.5); }
+.podium-2 { height: 54px; background: var(--card-2); }
+.podium-3 { height: 42px; background: var(--card-2); }
+.podium-num { font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.podium-1 .podium-num { color: var(--gold); }
+.podium-2 .podium-num, .podium-3 .podium-num { color: var(--muted); }
+.podium-caption { margin: 0; }
 
 @media (max-width: 480px) {
   .hide-mobile { display: none; }

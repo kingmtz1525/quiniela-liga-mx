@@ -28,7 +28,6 @@ import {
   espnSlugForLeague,
   isLocked,
   isPaid,
-  LEAGUES,
   leagueOf,
   matchFinalText,
   MIN_HOURS_BEFORE_KICKOFF,
@@ -42,6 +41,7 @@ import {
   type Round,
 } from '../lib/quiniela'
 import { Button, Field } from '../ui/ui'
+import { LeagueSelect } from '../ui/LeagueSelect'
 import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
 import { WinnerBanner } from '../ui/WinnerBanner'
 import { versusGradient } from '../lib/teamTheme'
@@ -470,9 +470,17 @@ export default function RoundAdmin() {
       <p className="muted">
         Código <code>{round.code}</code> · Link:{' '}
         {/* Enlace normal (no Link del router): mismo bug que "Ver como
-            participante" en Home (el router del admin no tiene /q/). */}
+            participante" en Home (el router del admin no tiene /q/). Este
+            link se muestra tal cual para compartirlo con el grupo. */}
         <a href={`/q/${round.code}`}>{window.location.origin}/q/{round.code}</a>
       </p>
+      {/* Ver como participante: enlace normal con ?vista=admin para que la
+          vista del participante muestre arriba la franja "Volver a
+          administrar" y se pueda regresar sin cerrar ni recargar. */}
+      <a className="btn btn-ghost" href={`/q/${round.code}?vista=admin`}>
+        <EyeIcon size={18} />
+        Ver como participante
+      </a>
       {error && <p className="bad">{error}</p>}
       {notice && <p className="good">{notice}</p>}
 
@@ -496,29 +504,28 @@ export default function RoundAdmin() {
         </div>
         {importOpen && (
           <>
+            {/* Selector de liga personalizado (LeagueSelect): el <select>
+                nativo no se puede estilizar ni mostrar logos. Va en un
+                div.field (no en <Field>, que es un <label> y no puede
+                contener un botón) con el mismo aspecto visual. Guarda
+                exactamente el mismo valor: el nombre de la liga. */}
             <div className="row-form" style={{ marginTop: '0.75rem' }}>
-              <Field label="Liga">
-                <select
-                  className="input"
+              <div className="field">
+                <span className="field-label">Liga</span>
+                <LeagueSelect
                   value={importLeague}
-                  onChange={(e) => {
-                    setImportLeague(e.target.value)
+                  onChange={(name) => {
+                    setImportLeague(name)
                     setEspnEvents([])
                   }}
-                >
-                  {LEAGUES.map((l) => (
-                    <option key={l.name} value={l.name}>
-                      {l.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+                />
+              </div>
             </div>
             {espnSlugForLeague(importLeague) ? (
               <>
                 <div className="row-form">
                   <Field label={`Fecha (${importLeague})`}>
-                    <input type="date" className="input" value={importDate} onChange={(e) => setImportDate(e.target.value)} />
+                    <input type="date" className="input input--date" value={importDate} onChange={(e) => setImportDate(e.target.value)} />
                   </Field>
                   <Button busy={importBusy} onClick={() => void searchEspn()}>
                     <SearchIcon size={18} />
@@ -601,7 +608,7 @@ export default function RoundAdmin() {
               <Field label="Fecha y hora">
                 <input
                   type="datetime-local"
-                  className="input"
+                  className="input input--date"
                   value={manualKickoff}
                   min={manualMinKickoff}
                   onChange={(e) => setManualKickoff(e.target.value)}

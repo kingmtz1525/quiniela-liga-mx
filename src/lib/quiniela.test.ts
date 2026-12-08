@@ -18,10 +18,12 @@ import {
   ENTRY_FEE_MXN,
   formatCardNumber,
   generateRoundCode,
+  isAdminPreview,
   isLocked,
   isPaid,
   joinNames,
   LEAGUES,
+  leagueLogoUrl,
   leagueNameForSlug,
   leagueOf,
   espnSlugForLeague,
@@ -706,6 +708,17 @@ describe('ligas: partidos de otras ligas además de Liga MX', () => {
     expect(leagueNameForSlug('eng.1')).toBe('Premier League')
     expect(leagueNameForSlug('slug-raro')).toBe('Liga MX')
   })
+  it('el logo de cada liga en el CDN de ESPN (ids verificados)', () => {
+    expect(leagueLogoUrl('Liga MX')).toBe('https://a.espncdn.com/i/leaguelogos/soccer/500/22.png')
+    expect(leagueLogoUrl('LaLiga')).toBe('https://a.espncdn.com/i/leaguelogos/soccer/500/15.png')
+    expect(leagueLogoUrl('Premier League')).toBe('https://a.espncdn.com/i/leaguelogos/soccer/500/23.png')
+    expect(leagueLogoUrl('Serie A')).toBe('https://a.espncdn.com/i/leaguelogos/soccer/500/12.png')
+    expect(leagueLogoUrl('Bundesliga')).toBe('https://a.espncdn.com/i/leaguelogos/soccer/500/10.png')
+    expect(leagueLogoUrl('Ligue 1')).toBe('https://a.espncdn.com/i/leaguelogos/soccer/500/9.png')
+    expect(leagueLogoUrl('MLS')).toBe('https://a.espncdn.com/i/leaguelogos/soccer/500/19.png')
+    expect(leagueLogoUrl('Otra')).toBeNull()
+    expect(leagueLogoUrl('Liga Inventada')).toBeNull()
+  })
   it('leagueOf: la liga guardada, o Liga MX si la fila es vieja y no la trae', () => {
     expect(leagueOf(match({ id: 'm1', league: 'LaLiga' }))).toBe('LaLiga')
     expect(leagueOf(match({ id: 'm1', league: 'Liga MX' }))).toBe('Liga MX')
@@ -978,5 +991,18 @@ describe('computeWinner: ganador automático al terminar la quiniela', () => {
     const textOpen = buildStandingsText('FINAL', standings, 3, 2, open)
     expect(textOpen).not.toContain('Ganador')
     expect(textOpen).not.toContain('Empate entre')
+  })
+})
+
+describe('isAdminPreview: franja "Volver a administrar" solo desde el admin', () => {
+  it('?vista=admin es vista de participante desde el admin', () => {
+    expect(isAdminPreview('?vista=admin')).toBe(true)
+    expect(isAdminPreview('?vista=admin&x=1')).toBe(true)
+  })
+
+  it('el link público normal no muestra la franja', () => {
+    expect(isAdminPreview('')).toBe(false)
+    expect(isAdminPreview('?vista=otro')).toBe(false)
+    expect(isAdminPreview('?x=1')).toBe(false)
   })
 })
