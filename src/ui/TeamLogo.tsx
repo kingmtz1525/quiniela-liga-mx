@@ -69,7 +69,7 @@ export function Avatar({
         height: size,
         fontSize: Math.max(12, size * 0.36),
         background: `hsl(${hue} 55% 38%)`,
-        boxShadow: ring ? `0 0 0 2px #080d16, 0 0 0 4px ${ring}` : undefined,
+        boxShadow: ring ? `0 0 0 2px #070B14, 0 0 0 4px ${ring}` : undefined,
       }}
       aria-label={name}
     >

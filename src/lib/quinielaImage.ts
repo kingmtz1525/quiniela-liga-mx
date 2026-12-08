@@ -12,7 +12,7 @@
 import { toPng } from 'html-to-image'
 
 export async function downloadQuinielaImage(node: HTMLElement, fileName: string): Promise<void> {
-  // La fuente (Inter) debe estar cargada, si no la imagen sale con otra
+  // Las fuentes (Space Grotesk para títulos, Inter para el cuerpo) deben estar cargadas, si no la imagen sale con otra
   // tipografía y se ve borrosa o descuadrada.
   try {
     await document.fonts.ready

@@ -1,9 +1,9 @@
 // Tarjeta de la quiniela de un participante, lista para descargarse como
 // imagen (PNG) con html-to-image. Usa SOLO estilos en línea con colores
-// literales de la paleta formal (#080d16, esmeralda #10b981, dorado
-// #d4af37): al convertir a imagen se clona el nodo y las variables CSS
-// del tema no siempre se resuelven igual, así que aquí no se depende de
-// ellas.
+// literales de la paleta futurista (#070B14, cian #00E5FF, esmeralda
+// #00E676, dorado #E2B93B): al convertir a imagen se clona el nodo y las
+// variables CSS del tema no siempre se resuelven igual, así que aquí no
+// se depende de ellas.
 //
 // Nitidez (Cesar, 2026-12-06 ~17:16 CST): la tarjeta se puede renderizar a
 // un ancho fijo grande (1080 px, instancia oculta para la captura) y todas
@@ -38,14 +38,15 @@ import { teamFullName } from '../lib/teamTheme'
 import { LIGA_MX_LOGO_URL } from './LigaMxMark'
 import { CheckIcon, LockIcon, XIcon } from './icons'
 
-const INK = '#f2f6fa'
-const MUTED = '#93a1b5'
-const ACCENT = '#10b981'
-const GOLD = '#d4af37'
-const CARD_BG = '#101826'
-const CARD_BG_2 = '#162133'
-const BG = '#080d16'
-const LINE = '#1e2d44'
+const INK = '#EDF2F8'
+const MUTED = '#8B9BB4'
+const ACCENT = '#00E676'
+const CYAN = '#00E5FF'
+const GOLD = '#E2B93B'
+const CARD_BG = '#0E1626'
+const CARD_BG_2 = '#142035'
+const BG = '#070B14'
+const LINE = '#1E2E4A'
 const WATERMARK_OPACITY = 0.07
 
 /** Escudo con fallback: si el logo de ESPN no carga, círculo con iniciales. */
@@ -132,8 +133,8 @@ function MatchTeamLine({
         gap: px(10),
         padding: `${px(6)}px ${px(10)}px`,
         borderRadius: px(10),
-        background: picked ? 'rgba(16,185,129,0.12)' : 'transparent',
-        border: picked ? '1px solid rgba(16,185,129,0.55)' : '1px solid transparent',
+        background: picked ? 'rgba(0,230,118,0.12)' : 'transparent',
+        border: picked ? '1px solid rgba(0,230,118,0.55)' : '1px solid transparent',
       }}
     >
       <CardLogo name={name} short={short} logoUrl={logoUrl} size={px(40)} />
@@ -172,7 +173,7 @@ function MatchTeamLine({
             gap: px(4),
             padding: `${px(3)}px ${px(8)}px`,
             borderRadius: 999,
-            background: 'rgba(16,185,129,0.18)',
+            background: 'rgba(0,230,118,0.18)',
             color: ACCENT,
             fontSize: px(12),
             fontWeight: 800,
@@ -299,7 +300,7 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
             style={{
               display: 'block',
               transform: 'rotate(-18deg)',
-              fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+              fontFamily: "'Space Grotesk', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
               fontWeight: 800,
               fontSize: px(120),
               letterSpacing: '0.05em',
@@ -328,8 +329,8 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
             <div>
               <div
                 style={{
-                  fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
-                  fontWeight: 800,
+                  fontFamily: "'Space Grotesk', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+                  fontWeight: 700,
                   fontSize: px(26),
                   letterSpacing: '0.04em',
                   textTransform: 'uppercase',
@@ -349,8 +350,8 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
                   marginTop: px(8),
                   padding: `${px(2)}px ${px(10)}px`,
                   borderRadius: 999,
-                  border: '1px solid rgba(16,185,129,0.45)',
-                  background: 'rgba(16,185,129,0.14)',
+                  border: '1px solid rgba(0,230,118,0.45)',
+                  background: 'rgba(0,230,118,0.14)',
                   color: ACCENT,
                   fontSize: px(13),
                   fontWeight: 800,
@@ -367,14 +368,22 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
             style={{
               height: px(3),
               borderRadius: 999,
-              background: `linear-gradient(90deg, ${ACCENT}, ${GOLD})`,
+              background: `linear-gradient(90deg, ${CYAN}, ${ACCENT} 55%, ${GOLD})`,
               margin: `${px(10)}px 0 ${px(14)}px`,
             }}
           />
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: px(8) }}>
             <div style={{ fontSize: px(19), fontWeight: 800 }}>{participant.name}</div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
-              <div style={{ fontSize: px(22), fontWeight: 800, color: ACCENT, lineHeight: 1 }}>
+              <div
+                style={{
+                  fontFamily: "'Space Grotesk', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+                  fontSize: px(22),
+                  fontWeight: 700,
+                  color: ACCENT,
+                  lineHeight: 1,
+                }}
+              >
                 {points} pt{points === 1 ? '' : 's'}
               </div>
               <div style={{ color: MUTED, fontSize: px(12) }}>
@@ -451,8 +460,8 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
                           gap: px(5),
                           padding: `${px(4)}px ${px(12)}px`,
                           borderRadius: 999,
-                          background: 'rgba(16,185,129,0.18)',
-                          border: '1px solid rgba(16,185,129,0.55)',
+                          background: 'rgba(0,230,118,0.18)',
+                          border: '1px solid rgba(0,230,118,0.55)',
                           color: ACCENT,
                           fontSize: px(13),
                           fontWeight: 800,

@@ -80,7 +80,7 @@ function AdminShell({ session }: { session: Session }) {
           onClick={() => void supabase.auth.signOut()}
         >
           <LogOutIcon size={18} />
-          Salir
+          <span className="appbar-exit-text">Salir</span>
         </button>
       </header>
 
