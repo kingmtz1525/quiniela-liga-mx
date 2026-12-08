@@ -1,26 +1,36 @@
-/* QUINIELA LIGA MX — tema oscuro futurista, móvil primero.
-   Obsidiana #0A0E17, glassmorphism, neón esmeralda #00E676 y cian eléctrico.
-   Títulos: Barlow Condensed (Google Fonts, con fallback del sistema). */
+/* QUINIELA LIGA MX — tema oscuro formal y deportivo (Cesar, 2026-12-08).
+   Azul marino/pizarra profundo #080d16 / #0a0f18, tarjetas #101826 y
+   #162133 con bordes sutiles #1e2d44 y esquinas 12-14 px. Verde esmeralda
+   #10b981 para acciones y selecciones activas, dorado #d4af37 para premios
+   y jerarquía, rojo #ef4444 SOLO para eliminar/borrar. Tipografía Inter
+   con números tabulares. Sin glassmorphism ni brillos neón: superficies
+   sólidas, jerarquía por color y espaciado. */
 :root {
   color-scheme: dark;
-  --bg: #0a0e17;
-  --bg-2: #0e1524;
-  --card: rgb(255 255 255 / 0.045);
-  --card-solid: #121a2b;
-  --line: rgb(255 255 255 / 0.09);
+  --bg: #080d16;
+  --bg-2: #0a0f18;
+  --card: #101826;
+  --card-2: #162133;
+  --line: #1e2d44;
   --ink: #f2f6fa;
   --muted: #93a1b5;
-  --accent: #00e676;
-  --accent-ink: #00c853;
-  --cyan: #22d3ee;
-  --err: #ff5470;
-  --ok: #00e676;
-  --radius: 18px;
+  --accent: #10b981;
+  --accent-strong: #0da271;
+  --accent-text: #34d399;
+  --accent-soft: rgb(16 185 129 / 0.12);
+  --gold: #d4af37;
+  --gold-text: #e3c766;
+  --gold-soft: rgb(212 175 55 / 0.12);
+  --err: #ef4444;
+  --err-text: #f87171;
+  --err-soft: rgb(239 68 68 / 0.08);
+  --ok: #10b981;
+  --radius: 14px;
+  --radius-sm: 12px;
   --bottom-nav-h: 62px;
-  --font-display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 28px rgb(0 0 0 / 0.35);
-  --glow-accent: 0 0 18px rgb(0 230 118 / 0.35);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.3);
 }
 
 * { box-sizing: border-box; }
@@ -30,33 +40,17 @@ html, body { overscroll-behavior: none; }
 body {
   margin: 0;
   background:
-    radial-gradient(700px 320px at 85% -5%, rgb(34 211 238 / 0.12), transparent 60%),
-    radial-gradient(700px 340px at -10% 0%, rgb(0 230 118 / 0.14), transparent 60%),
+    linear-gradient(180deg, #0a1220 0%, var(--bg) 260px),
     var(--bg);
   background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   touch-action: manipulation;
   -webkit-touch-callout: none;
   user-select: none;
-}
-
-/* Textura diagonal sutil estilo broadcast, fija detrás de todo. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    -55deg,
-    transparent 0,
-    transparent 90px,
-    rgb(255 255 255 / 0.014) 90px,
-    rgb(255 255 255 / 0.014) 91px
-  );
 }
 
 input, textarea, select, [contenteditable], pre {
@@ -66,21 +60,22 @@ input, textarea, select, [contenteditable], pre {
 
 h1, h2, h3 {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
   margin: 0 0 0.5rem;
 }
-h1 { font-size: 1.7rem; }
-h2 { font-size: 1.3rem; margin-top: 1.4rem; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.15rem; margin-top: 1.4rem; }
+h3 { font-size: 1rem; }
 p { margin: 0.35rem 0; }
-a { color: var(--accent); }
+a { color: var(--accent-text); }
 
 button { font: inherit; }
 code {
-  background: rgb(0 230 118 / 0.12);
-  color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
   padding: 0.05rem 0.35rem;
   border-radius: 6px;
   font-size: 0.9em;
@@ -91,9 +86,13 @@ code {
 .page { max-width: 760px; margin: 0 auto; padding: 1rem 0.9rem 3rem; }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
-.good { color: var(--ok); }
-.bad { color: var(--err); }
+.good { color: var(--accent-text); }
+.bad { color: var(--err-text); }
 .stack { display: grid; gap: 0.75rem; }
+/* Números alineados (horarios, fechas, puntos, montos). */
+.num { font-variant-numeric: tabular-nums; }
+/* Icono en línea dentro de un texto o botón. */
+.inline-icon { display: inline-flex; vertical-align: -0.18em; }
 
 /* ---- Header / appbar ---- */
 .appbar {
@@ -102,9 +101,7 @@ code {
   gap: 0.6rem;
   min-height: 64px;
   padding: calc(env(safe-area-inset-top) + 0.55rem) 0.9rem 0.55rem;
-  background: rgb(10 14 23 / 0.85);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--bg-2);
   border-bottom: 1px solid var(--line);
   max-width: 760px;
   margin: 0 auto;
@@ -119,46 +116,63 @@ code {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: rgb(0 230 118 / 0.14);
-  border: 1px solid rgb(0 230 118 / 0.35);
-  font-size: 1.25rem;
+  background: var(--accent-soft);
+  border: 1px solid rgb(16 185 129 / 0.4);
   flex-shrink: 0;
 }
 .appbar-title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   letter-spacing: 0.06em;
   color: var(--ink);
   text-decoration: none;
   text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .appbar-spacer { flex: 1; }
-.link { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0.4rem; text-decoration: none; }
+.link {
+  background: none;
+  border: 0;
+  color: var(--accent-text);
+  cursor: pointer;
+  padding: 0.4rem;
+  text-decoration: none;
+  font-weight: 600;
+}
+.back-link { display: inline-flex; align-items: center; gap: 0.35rem; }
+.appbar-exit {
+  min-height: 40px;
+  padding: 0.4rem 0.8rem;
+  flex-shrink: 0;
+}
 
 /* ---- Menú lateral del organizador (drawer con ☰) ---- */
-/* Dos apartados sobrios: "Quinielas" y "Pagos por confirmar" con su
-   contador de pendientes. Se abre con ☰ y se cierra tocando fuera, con ✕
-   o con Escape. */
+/* Tres apartados sobrios con espaciado limpio: "Quinielas", "Pagos por
+   confirmar" y "Quinielas registradas", con su contador. Se abre con ☰ y
+   se cierra tocando fuera, con ✕ o con Escape. */
 .appbar-menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
   background: none;
   border: 1px solid transparent;
   border-radius: 10px;
   color: var(--ink);
   cursor: pointer;
-  font-size: 1.35rem;
-  line-height: 1;
-  padding: 0.45rem 0.55rem;
+  padding: 0;
   flex-shrink: 0;
 }
-.appbar-menu:active { background: rgb(255 255 255 / 0.06); }
+.appbar-menu:active { background: var(--card-2); }
 .drawer-backdrop {
   position: fixed;
   inset: 0;
   z-index: 50;
   background: rgb(4 6 10 / 0.65);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
 }
 .drawer {
   position: fixed;
@@ -166,13 +180,13 @@ code {
   top: 0;
   bottom: 0;
   width: min(320px, 85vw);
-  background: var(--card-solid);
+  background: var(--card);
   border-right: 1px solid var(--line);
   box-shadow: 8px 0 32px rgb(0 0 0 / 0.5);
   padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.5rem;
   animation: drawer-in 0.18s ease-out;
 }
 @keyframes drawer-in {
@@ -186,44 +200,49 @@ code {
   gap: 0.75rem;
   margin-bottom: 0.5rem;
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  letter-spacing: 0.04em;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 .drawer-link {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
+  gap: 0.7rem;
   padding: 0.8rem 0.9rem;
   border-radius: 12px;
   border: 1px solid transparent;
   color: var(--ink);
   text-decoration: none;
-  font-weight: 700;
+  font-weight: 600;
 }
-.drawer-link-on { background: rgb(0 230 118 / 0.08); border-color: rgb(0 230 118 / 0.35); color: var(--accent); }
+.drawer-link svg { color: var(--muted); flex-shrink: 0; }
+.drawer-link-on { background: var(--accent-soft); border-color: rgb(16 185 129 / 0.4); color: var(--accent-text); }
+.drawer-link-on svg { color: var(--accent-text); }
+.drawer-item { display: flex; align-items: center; gap: 0.7rem; flex: 1; min-width: 0; }
 .drawer-badge {
   min-width: 26px;
   height: 26px;
   padding: 0 0.45rem;
   border-radius: 999px;
-  background: linear-gradient(135deg, var(--accent), #00c853);
-  color: #04140a;
+  background: var(--gold);
+  color: #080d16;
   font-weight: 800;
   font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.ligamx-mark { object-fit: contain; display: block; filter: drop-shadow(0 0 10px rgb(0 230 118 / 0.25)); }
+.ligamx-mark { object-fit: contain; display: block; }
 .ligamx-mark-fallback {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  color: var(--accent-text);
 }
 
 /* Bottom navigation (pantalla del participante): pulgar, 3 pestañas. */
@@ -237,9 +256,7 @@ code {
   max-width: 760px;
   margin: 0 auto;
   padding: 0.35rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
-  background: rgb(10 14 23 / 0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--bg-2);
   border-top: 1px solid var(--line);
 }
 .bottom-nav-btn {
@@ -247,9 +264,9 @@ code {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.1rem;
+  gap: 0.15rem;
   min-height: 52px;
-  padding: 0.35rem 0.2rem 0.2rem;
+  padding: 0.4rem 0.2rem 0.2rem;
   border: 0;
   border-radius: 12px;
   background: none;
@@ -260,8 +277,8 @@ code {
   position: relative;
   transition: color 0.15s ease, background 0.15s ease;
 }
-.bottom-nav-btn .bottom-nav-icon { font-size: 1.3rem; line-height: 1; }
-.bottom-nav-on { color: var(--accent); background: rgb(0 230 118 / 0.08); }
+.bottom-nav-btn .bottom-nav-icon { display: inline-flex; line-height: 1; }
+.bottom-nav-on { color: var(--accent-text); background: var(--accent-soft); }
 .bottom-nav-on::before {
   content: '';
   position: absolute;
@@ -270,28 +287,26 @@ code {
   right: 22%;
   height: 3px;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), var(--cyan));
-  box-shadow: var(--glow-accent);
+  background: var(--accent);
 }
 
-/* ---- Tarjetas glass ---- */
+/* ---- Tarjetas ---- */
 .card {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   padding: 1rem;
   margin: 0.75rem 0;
 }
+.card-solid { background: var(--card-2); }
 
 /* ---- Botones ---- */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
   min-height: 44px;
   padding: 0.55rem 1.1rem;
   border-radius: 12px;
@@ -299,20 +314,22 @@ code {
   cursor: pointer;
   text-decoration: none;
   font-weight: 700;
-  transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  transition: transform 0.12s ease, background 0.15s ease, filter 0.15s ease;
 }
 .btn:active { transform: scale(0.97); }
 .btn-primary {
-  background: linear-gradient(135deg, var(--accent), #00c853);
+  background: var(--accent);
   color: #04140a;
-  box-shadow: var(--glow-accent);
 }
-.btn-ghost { background: var(--card); color: var(--ink); border-color: var(--line); }
-.btn-danger { background: rgb(255 84 112 / 0.08); color: var(--err); border-color: rgb(255 84 112 / 0.35); }
+.btn-primary:hover { background: var(--accent-strong); }
+.btn-ghost { background: var(--card-2); color: var(--ink); border-color: var(--line); }
+.btn-danger { background: var(--err-soft); color: var(--err-text); border-color: rgb(239 68 68 / 0.4); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
 
 /* ---- Tarjeta digital de pago por transferencia (BBVA Débito) ---- */
+/* Se conserva el diseño azul de la tarjeta BBVA: es la identidad del
+   medio de pago, no del tema de la app. */
 .payment-wrap { margin-top: 0.75rem; }
 .payment-card {
   background: linear-gradient(135deg, #00a9e0 0%, #0091d2 55%, #0073b8 100%);
@@ -340,34 +357,32 @@ code {
   white-space: nowrap;
   margin: 0.15rem 0 0;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  font-variant-numeric: tabular-nums;
 }
 .payment-card-foot { margin: 0; font-size: 0.85rem; opacity: 0.92; }
 .payment-copy-btn { margin-top: 0.6rem; }
 .row-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
 .row-form .field { flex: 1 1 180px; }
+/* Local y Visita lado a lado en la captura manual (ahorra espacio vertical). */
+.manual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 
 .field { display: grid; gap: 0.3rem; }
 .field-label { font-weight: 600; font-size: 0.9rem; }
 .field-hint { color: var(--muted); font-size: 0.85rem; }
-/* ---- Inputs de texto: UNA sola clase compartida (.input), tema oscuro glass.
-   Antes los campos sin type="text" (p. ej. "Tu nombre" y "Nombre de la ronda")
-   no coincidían con el selector input[type="text"] y el navegador los pintaba
-   como cajas blancas. Ahora todos los inputs de texto llevan className="input"
-   y comparten este estilo: fondo glass como las tarjetas, texto claro,
-   placeholder gris apagado, bordes como las tarjetas y brillo verde neón al
-   enfocar. Los checkboxes no usan esta clase (tienen su propio estilo). */
+/* ---- Inputs de texto: UNA sola clase compartida (.input), tema oscuro.
+   Todos los inputs de texto llevan className="input" y comparten este
+   estilo: fondo sólido, texto claro, placeholder gris apagado, bordes
+   como las tarjetas y brillo esmeralda al enfocar. Los checkboxes no
+   usan esta clase (tienen su propio estilo). */
 .input {
   width: 100%;
   min-height: 48px;
   padding: 0.6rem 0.85rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   font: inherit;
   color: var(--ink);
-  background: var(--card);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: var(--shadow);
+  background: var(--card-2);
   color-scheme: dark;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -375,7 +390,7 @@ code {
 .input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent) inset, 0 0 18px rgb(0 230 118 / 0.35);
+  box-shadow: 0 0 0 3px rgb(16 185 129 / 0.18);
 }
 
 /* ---- Login ---- */
@@ -388,8 +403,8 @@ code {
   width: 76px;
   height: 76px;
   border-radius: 20px;
-  background: rgb(0 230 118 / 0.1);
-  border: 1px solid rgb(0 230 118 / 0.3);
+  background: var(--accent-soft);
+  border: 1px solid rgb(16 185 129 / 0.35);
   margin-bottom: 0.5rem;
 }
 .login-title { text-align: center; }
@@ -408,9 +423,10 @@ code {
   color: var(--ink);
   font: inherit;
 }
+.quiniela-row:hover { border-color: rgb(16 185 129 / 0.4); }
 .quiniela-row-main { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
 .quiniela-row-main strong { overflow-wrap: anywhere; }
-.quiniela-row-chevron { color: var(--muted); font-size: 1.6rem; line-height: 1; flex-shrink: 0; }
+.quiniela-row-chevron { color: var(--muted); display: inline-flex; flex-shrink: 0; }
 
 /* ---- Pantalla sobrepuesta (hoja inferior) con las opciones de una quiniela ---- */
 .sheet-backdrop {
@@ -421,13 +437,11 @@ code {
   align-items: flex-end;
   justify-content: center;
   background: rgb(4 6 10 / 0.65);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
 }
 .sheet {
   width: 100%;
   max-width: 760px;
-  background: var(--card-solid);
+  background: var(--card);
   border: 1px solid var(--line);
   border-bottom: 0;
   border-radius: 20px 20px 0 0;
@@ -443,6 +457,8 @@ code {
 .sheet-close { min-height: 40px; padding: 0.4rem 0.85rem; flex-shrink: 0; }
 .sheet-actions { display: grid; gap: 0.5rem; }
 .sheet-actions .btn { width: 100%; }
+/* Separación clara entre las acciones normales y la destructiva (Borrar). */
+.danger-zone { border-top: 1px solid var(--line); margin-top: 0.5rem; padding-top: 0.75rem; }
 
 .match-card { padding: 1rem; }
 .match-teams { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem; }
@@ -454,7 +470,7 @@ code {
   min-height: 56px;
   border-radius: 12px;
   border: 2px solid var(--line);
-  background: rgb(255 255 255 / 0.03);
+  background: var(--card-2);
   font-weight: 700;
   font-size: 1.05rem;
   cursor: pointer;
@@ -470,9 +486,9 @@ code {
 .pick-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .pick-btn.pick-on {
   border-color: var(--accent);
-  background: linear-gradient(135deg, rgb(0 230 118 / 0.28), rgb(34 211 238 / 0.16));
+  background: var(--accent-soft);
   color: #fff;
-  box-shadow: 0 0 0 1px var(--accent) inset, 0 0 20px rgb(0 230 118 / 0.35);
+  box-shadow: 0 0 0 1px var(--accent) inset;
 }
 .pick-draw-mark { font-size: 1.4rem; font-weight: 800; line-height: 1; }
 .pick-check {
@@ -487,8 +503,6 @@ code {
   border-radius: 50%;
   background: var(--accent);
   color: #04140a;
-  font-size: 0.85rem;
-  font-weight: 800;
   border: 2px solid var(--bg);
 }
 
@@ -501,8 +515,9 @@ code {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-family: var(--font-display);
+  font-weight: 700;
 }
-.row-me { background: rgb(0 230 118 / 0.09); }
+.row-me { background: var(--accent-soft); }
 
 .check-row {
   display: flex;
@@ -512,7 +527,7 @@ code {
   border: 1px solid var(--line);
   border-radius: 10px;
   cursor: pointer;
-  background: rgb(255 255 255 / 0.02);
+  background: var(--card-2);
 }
 .check-row input { margin-top: 0.25rem; width: 18px; height: 18px; accent-color: var(--accent); }
 
@@ -543,13 +558,10 @@ code {
   margin: 0.5rem 0 0.25rem;
   padding: 1rem 1.1rem;
   border-radius: var(--radius);
-  background:
-    linear-gradient(120deg, rgb(0 230 118 / 0.16) 0%, rgb(10 14 23 / 0.4) 45%, rgb(34 211 238 / 0.12) 100%),
-    var(--card-solid);
-  border: 1px solid rgb(0 230 118 / 0.25);
-  color: #fff;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink);
   box-shadow: var(--shadow);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 18px) 100%, 0 100%);
   position: relative;
   overflow: hidden;
 }
@@ -560,19 +572,19 @@ code {
   right: 0;
   bottom: 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--accent), var(--cyan));
+  background: linear-gradient(90deg, var(--accent), var(--gold));
 }
-.quiniela-hero h1 { margin: 0; font-size: 1.6rem; }
-.quiniela-hero p { margin: 0.15rem 0 0; color: #b9c6d4; font-size: 0.9rem; }
+.quiniela-hero h1 { margin: 0; font-size: 1.5rem; }
+.quiniela-hero p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.9rem; }
 .quiniela-hero-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 56px;
   height: 56px;
-  border-radius: 16px;
-  background: rgb(255 255 255 / 0.07);
-  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 14px;
+  background: var(--card-2);
+  border: 1px solid var(--line);
   flex-shrink: 0;
 }
 
@@ -590,24 +602,32 @@ code {
 .avatar { letter-spacing: 0.02em; }
 
 .match-when { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin: 0 0 0.6rem; }
-.match-when-text { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
-.badge { padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
-.badge-final { background: rgb(0 230 118 / 0.15); color: var(--accent); }
-.badge-live { background: rgb(255 84 112 / 0.15); color: var(--err); }
-.badge-pending { background: rgb(255 176 32 / 0.15); color: #ffb020; }
+.match-when-text { color: var(--muted); font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.badge-final { background: var(--accent-soft); color: var(--accent-text); }
+.badge-live { background: var(--gold-soft); color: var(--gold-text); }
+.badge-pending { background: var(--gold-soft); color: var(--gold-text); }
 .badge-live::before {
   content: '';
   display: inline-block;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--err);
-  margin-right: 0.35rem;
+  background: var(--gold);
   animation: live-pulse 1.2s ease-in-out infinite;
 }
 @keyframes live-pulse {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgb(255 84 112 / 0.5); }
-  50% { opacity: 0.6; box-shadow: 0 0 0 5px rgb(255 84 112 / 0); }
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgb(212 175 55 / 0.5); }
+  50% { opacity: 0.6; box-shadow: 0 0 0 5px rgb(212 175 55 / 0); }
 }
 
 /* Barra superior de la tarjeta: gradiente local → visita (colores de equipo). */
@@ -618,11 +638,11 @@ code {
 .team-col { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; text-align: center; min-width: 0; }
 .team-name {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.15rem;
-  line-height: 1.1;
+  font-weight: 800;
+  font-size: 1.1rem;
+  line-height: 1.15;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   overflow-wrap: anywhere;
 }
 .team-tag { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -634,13 +654,12 @@ code {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--bg-2);
-  color: var(--accent);
+  background: var(--card-2);
+  color: var(--accent-text);
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1rem;
-  border: 1px solid rgb(0 230 118 / 0.4);
-  box-shadow: 0 0 14px rgb(0 230 118 / 0.2);
+  border: 1px solid rgb(16 185 129 / 0.4);
 }
 .versus-score {
   font-weight: 800;
@@ -658,27 +677,43 @@ code {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   padding: 0.8rem 1rem;
   margin: 0.75rem 0;
 }
 .progress-text { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
-.progress-bar { height: 10px; border-radius: 999px; background: rgb(255 255 255 / 0.1); overflow: hidden; margin-top: 0.5rem; }
-.progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--cyan)); transition: width 0.25s ease; box-shadow: var(--glow-accent); }
+.progress-bar { height: 10px; border-radius: 999px; background: var(--card-2); overflow: hidden; margin-top: 0.5rem; }
+.progress-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.25s ease; }
 
-.confirm-card { border: 2px solid var(--accent); background: rgb(0 230 118 / 0.07); }
-.confirm-card h2 { color: var(--accent); }
+.confirm-card { border: 2px solid var(--accent); background: var(--accent-soft); }
+.confirm-card h2 { color: var(--accent-text); }
+.confirm-title { display: flex; align-items: center; gap: 0.5rem; }
 
-/* Banner del ganador (quiniela terminada): trofeo en verde neón. */
-.winner-banner { border: 2px solid var(--accent); background: rgb(0 230 118 / 0.09); text-align: center; box-shadow: var(--glow-accent); }
-.winner-banner h2 { color: var(--accent); }
+/* Banner del ganador (quiniela terminada): dorado, color del premio. */
+.winner-banner { border: 2px solid var(--gold); background: var(--gold-soft); text-align: center; }
+.winner-banner h2 { color: var(--gold-text); }
 .winner-banner-none { border-color: var(--line); background: var(--card); box-shadow: none; }
 .winner-banner-none h2 { color: var(--ink); }
 .winner-names { font-size: 1.4rem; font-weight: 800; margin: 0.35rem 0; }
+.winner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--gold-soft);
+  border: 1px solid rgb(212 175 55 / 0.5);
+  color: var(--gold);
+  margin-bottom: 0.5rem;
+}
 .confirm-line { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; border-bottom: 1px solid var(--line); padding: 0.45rem 0; }
 .confirm-line:last-child { border-bottom: 0; }
 .confirm-teams { display: flex; align-items: center; gap: 0.4rem; min-width: 0; flex-wrap: wrap; }
+
+/* Tarjeta del premio acumulado (pestaña Tabla): dorado, jerarquía de premio. */
+.pot-card { border-color: rgb(212 175 55 / 0.45); }
+.pot-head { display: flex; align-items: center; gap: 0.5rem; color: var(--gold-text); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85rem; }
+.pot-amount { font-size: 2rem; font-weight: 800; color: var(--gold); line-height: 1.1; font-variant-numeric: tabular-nums; margin: 0.25rem 0; }
 
 .submit-bar {
   position: fixed;
@@ -692,9 +727,7 @@ code {
   max-width: 760px;
   margin: 0 auto;
   padding: 0.6rem 0.9rem;
-  background: rgb(10 14 23 / 0.94);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--bg-2);
   border-top: 1px solid var(--line);
   box-shadow: 0 -4px 16px rgb(0 0 0 / 0.4);
 }
@@ -704,12 +737,27 @@ code {
 .standings-name { display: inline-flex; align-items: center; gap: 0.55rem; }
 .standings-points {
   font-size: 1.35rem;
-  color: var(--accent);
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
   font-family: var(--font-display);
   font-weight: 800;
 }
-.medal { font-size: 1.15rem; }
+/* Posición en la tabla: círculo dorado/plata/bronce para los 3 primeros. */
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.rank-1 { background: var(--gold); color: #080d16; }
+.rank-2 { background: #c0c7d1; color: #080d16; }
+.rank-3 { background: #cd7f32; color: #fff; }
 .medal-place { font-weight: 700; color: var(--muted); padding: 0 0.25rem; font-variant-numeric: tabular-nums; }
 .pick-who-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .pick-who-names { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -724,30 +772,35 @@ code {
   border-bottom: 1px solid var(--line);
 }
 .leader-row:last-child { border-bottom: 0; }
-.leader-row-me { background: rgb(0 230 118 / 0.08); border-radius: 12px; padding-left: 0.6rem; padding-right: 0.6rem; }
-.leader-place { min-width: 2rem; text-align: center; }
+.leader-row-me { background: var(--accent-soft); border-radius: 12px; padding-left: 0.6rem; padding-right: 0.6rem; }
+.leader-place { min-width: 2rem; text-align: center; display: inline-flex; justify-content: center; }
 .leader-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.6rem; }
+.leader-main { display: grid; gap: 0.1rem; min-width: 0; flex: 1; }
+.leader-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem 0.5rem; }
+.leader-badges { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
 .leader-name { font-weight: 700; overflow-wrap: anywhere; }
-.leader-meta { font-size: 0.8rem; color: var(--muted); }
+.leader-meta { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .leader-points {
   text-align: right;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1.5rem;
-  color: var(--accent);
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  flex-shrink: 0;
 }
 .leader-points small { display: block; font-family: var(--font-body); font-size: 0.7rem; color: var(--muted); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
-.streak { font-size: 0.85rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
-.streak-hot { color: #ffb020; text-shadow: 0 0 12px rgb(255 176 32 / 0.5); }
+.streak { font-size: 0.85rem; font-weight: 700; color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 0.2rem; }
+.streak-hot { color: var(--gold-text); }
 
 /* ---- Apartado del organizador (solo lectura) ---- */
 .org-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
 .org-head .standings-name { flex: 1; min-width: 0; }
-.org-badge { padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
-.org-badge-sent { background: rgb(0 230 118 / 0.15); color: var(--accent); }
-.org-badge-pending { background: rgb(255 255 255 / 0.07); color: var(--muted); }
+.org-badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+.org-badge-sent { background: var(--accent-soft); color: var(--accent-text); }
+.org-badge-pending { background: var(--gold-soft); color: var(--gold-text); }
+.org-badge-winner { background: var(--gold-soft); color: var(--gold-text); }
 
 /* ---- Mi Quiniela (grupo y reglas) ---- */
 .rules-list { display: grid; gap: 0.6rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
@@ -758,7 +811,7 @@ code {
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgb(255 255 255 / 0.02);
+  background: var(--card-2);
 }
 .rules-list .rules-num {
   display: inline-flex;
@@ -767,8 +820,8 @@ code {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: rgb(0 230 118 / 0.15);
-  color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
   font-family: var(--font-display);
   font-weight: 800;
   flex-shrink: 0;
@@ -780,14 +833,19 @@ code {
   padding: 0.3rem 0.6rem 0.3rem 0.3rem;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.03);
+  background: var(--card-2);
   font-weight: 600;
   font-size: 0.9rem;
 }
 
+/* Estado vacío formal (sin partidos, sin pagos, sin quinielas). */
+.empty-state { display: flex; align-items: center; gap: 0.6rem; }
+.empty-state svg { color: var(--muted); flex-shrink: 0; }
+
 @media (max-width: 480px) {
   .hide-mobile { display: none; }
   .pick-btn { font-size: 0.95rem; }
+  .appbar-title { font-size: 1.05rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

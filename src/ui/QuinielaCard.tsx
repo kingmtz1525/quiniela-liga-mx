@@ -1,8 +1,9 @@
 // Tarjeta de la quiniela de un participante, lista para descargarse como
 // imagen (PNG) con html-to-image. Usa SOLO estilos en línea con colores
-// literales del tema oscuro (#0A0E17, neón #00E676, cian #22D3EE): al
-// convertir a imagen se clona el nodo y las variables CSS del tema no
-// siempre se resuelven igual, así que aquí no se depende de ellas.
+// literales de la paleta formal (#080d16, esmeralda #10b981, dorado
+// #d4af37): al convertir a imagen se clona el nodo y las variables CSS
+// del tema no siempre se resuelven igual, así que aquí no se depende de
+// ellas.
 //
 // Nitidez (Cesar, 2026-12-06 ~17:16 CST): la tarjeta se puede renderizar a
 // un ancho fijo grande (1080 px, instancia oculta para la captura) y todas
@@ -35,13 +36,16 @@ import {
 } from '../lib/quiniela'
 import { teamFullName } from '../lib/teamTheme'
 import { LIGA_MX_LOGO_URL } from './LigaMxMark'
+import { CheckIcon, LockIcon, XIcon } from './icons'
 
 const INK = '#f2f6fa'
 const MUTED = '#93a1b5'
-const ACCENT = '#00e676'
-const CYAN = '#22d3ee'
-const CARD_BG = '#121a2b'
-const LINE = 'rgba(255,255,255,0.12)'
+const ACCENT = '#10b981'
+const GOLD = '#d4af37'
+const CARD_BG = '#101826'
+const CARD_BG_2 = '#162133'
+const BG = '#080d16'
+const LINE = '#1e2d44'
 const WATERMARK_OPACITY = 0.07
 
 /** Escudo con fallback: si el logo de ESPN no carga, círculo con iniciales. */
@@ -128,8 +132,8 @@ function MatchTeamLine({
         gap: px(10),
         padding: `${px(6)}px ${px(10)}px`,
         borderRadius: px(10),
-        background: picked ? 'rgba(0,230,118,0.12)' : 'transparent',
-        border: picked ? '1px solid rgba(0,230,118,0.55)' : '1px solid transparent',
+        background: picked ? 'rgba(16,185,129,0.12)' : 'transparent',
+        border: picked ? '1px solid rgba(16,185,129,0.55)' : '1px solid transparent',
       }}
     >
       <CardLogo name={name} short={short} logoUrl={logoUrl} size={px(40)} />
@@ -168,14 +172,15 @@ function MatchTeamLine({
             gap: px(4),
             padding: `${px(3)}px ${px(8)}px`,
             borderRadius: 999,
-            background: 'rgba(0,230,118,0.18)',
+            background: 'rgba(16,185,129,0.18)',
             color: ACCENT,
             fontSize: px(12),
             fontWeight: 800,
             whiteSpace: 'nowrap',
           }}
         >
-          ✓ Pronóstico
+          <CheckIcon size={px(13)} />
+          Pronóstico
         </span>
       )}
     </div>
@@ -265,9 +270,9 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
           width: w,
           maxWidth: '100%',
           margin: '0 auto',
-          background: `linear-gradient(160deg, #0e1524 0%, ${CARD_BG} 55%, #0a0e17 100%)`,
+          background: `linear-gradient(160deg, ${CARD_BG_2} 0%, ${CARD_BG} 55%, ${BG} 100%)`,
           border: `1px solid ${LINE}`,
-          borderRadius: px(18),
+          borderRadius: px(14),
           padding: px(20),
           color: INK,
           fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
@@ -294,7 +299,7 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
             style={{
               display: 'block',
               transform: 'rotate(-18deg)',
-              fontFamily: "'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif",
+              fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
               fontWeight: 800,
               fontSize: px(120),
               letterSpacing: '0.05em',
@@ -323,7 +328,7 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
             <div>
               <div
                 style={{
-                  fontFamily: "'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif",
+                  fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
                   fontWeight: 800,
                   fontSize: px(26),
                   letterSpacing: '0.04em',
@@ -344,8 +349,8 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
                   marginTop: px(8),
                   padding: `${px(2)}px ${px(10)}px`,
                   borderRadius: 999,
-                  border: '1px solid rgba(0,230,118,0.45)',
-                  background: 'rgba(0,230,118,0.14)',
+                  border: '1px solid rgba(16,185,129,0.45)',
+                  background: 'rgba(16,185,129,0.14)',
                   color: ACCENT,
                   fontSize: px(13),
                   fontWeight: 800,
@@ -362,7 +367,7 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
             style={{
               height: px(3),
               borderRadius: 999,
-              background: `linear-gradient(90deg, ${ACCENT}, ${CYAN})`,
+              background: `linear-gradient(90deg, ${ACCENT}, ${GOLD})`,
               margin: `${px(10)}px 0 ${px(14)}px`,
             }}
           />
@@ -378,8 +383,19 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
             </div>
           </div>
           {locked && (
-            <div style={{ color: ACCENT, fontSize: px(13), fontWeight: 700, marginTop: px(4) }}>
-              🔒 Quiniela enviada — ya no se puede modificar
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: px(6),
+                color: ACCENT,
+                fontSize: px(13),
+                fontWeight: 700,
+                marginTop: px(4),
+              }}
+            >
+              <LockIcon size={px(14)} />
+              Quiniela enviada — ya no se puede modificar
             </div>
           )}
           {/* Filas de partidos rediseñadas (Cesar, 2026-12-06 ~22:12 CST):
@@ -435,15 +451,16 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
                           gap: px(5),
                           padding: `${px(4)}px ${px(12)}px`,
                           borderRadius: 999,
-                          background: 'rgba(0,230,118,0.18)',
-                          border: '1px solid rgba(0,230,118,0.55)',
+                          background: 'rgba(16,185,129,0.18)',
+                          border: '1px solid rgba(16,185,129,0.55)',
                           color: ACCENT,
                           fontSize: px(13),
                           fontWeight: 800,
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        ✓ Empate · Pronóstico
+                        <CheckIcon size={px(14)} />
+                        Empate · Pronóstico
                       </span>
                     </div>
                   )}
@@ -468,13 +485,19 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
                     >
                       {league !== 'Liga MX' ? <span>{league}</span> : <span />}
                       {done && (
-                        <span style={{ whiteSpace: 'nowrap' }}>
+                        <span style={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: px(4) }}>
                           {matchFinalText(m)}{' '}
                           {pick ? (
                             hit ? (
-                              <span style={{ color: ACCENT, fontWeight: 800 }}>✓ Acertaste</span>
+                              <span style={{ color: ACCENT, fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: px(3) }}>
+                                <CheckIcon size={px(13)} />
+                                Acertaste
+                              </span>
                             ) : (
-                              <span style={{ color: '#ff5470', fontWeight: 800 }}>✗ No acertaste</span>
+                              <span style={{ color: '#ef4444', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: px(3) }}>
+                                <XIcon size={px(13)} />
+                                No acertaste
+                              </span>
                             )
                           ) : (
                             'Sin pronóstico'

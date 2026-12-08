@@ -9,6 +9,16 @@ import { Link } from 'react-router-dom'
 import { createRound, deleteRound, listRounds, setRoundStatus } from '../lib/data'
 import type { Round } from '../lib/quiniela'
 import { Button, Field } from '../ui/ui'
+import {
+  ChevronRightIcon,
+  EyeIcon,
+  LinkIcon,
+  LockIcon,
+  SlidersIcon,
+  TrashIcon,
+  UnlockIcon,
+  XIcon,
+} from '../ui/icons'
 
 export default function Home() {
   const [rounds, setRounds] = useState<Round[]>([])
@@ -133,7 +143,7 @@ export default function Home() {
               </span>
             </span>
             <span className="quiniela-row-chevron" aria-hidden="true">
-              ›
+              <ChevronRightIcon size={24} />
             </span>
           </button>
         ))}
@@ -162,11 +172,12 @@ export default function Home() {
                 onClick={() => setMenuRound(null)}
                 aria-label="Cerrar"
               >
-                ✕
+                <XIcon size={18} />
               </button>
             </div>
             <div className="sheet-actions">
               <Link className="btn btn-primary" to={`/admin/${menuRound.id}`}>
+                <SlidersIcon size={18} />
                 Administrar
               </Link>
               {/* Enlace normal (no Link del router): /q/ es la rama pública
@@ -176,15 +187,32 @@ export default function Home() {
                   Con <a> el navegador recarga y App monta la vista de
                   participante tal como la ve el grupo. */}
               <a className="btn btn-ghost" href={`/q/${menuRound.code}`}>
+                <EyeIcon size={18} />
                 Ver como participante
               </a>
               <button type="button" className="btn btn-ghost" onClick={() => copyLink(menuRound)}>
+                <LinkIcon size={18} />
                 Copiar link
               </button>
               <button type="button" className="btn btn-ghost" onClick={() => void toggleStatus(menuRound)}>
-                {menuRound.status === 'open' ? 'Cerrar quiniela' : 'Reabrir quiniela'}
+                {menuRound.status === 'open' ? (
+                  <>
+                    <LockIcon size={18} />
+                    Cerrar quiniela
+                  </>
+                ) : (
+                  <>
+                    <UnlockIcon size={18} />
+                    Reabrir quiniela
+                  </>
+                )}
               </button>
-              <button type="button" className="btn btn-danger" onClick={() => void remove(menuRound)}>
+            </div>
+            {/* Zona peligrosa: la acción destructiva va separada de las
+                normales, con su propio bloque y en rojo. */}
+            <div className="danger-zone">
+              <button type="button" className="btn btn-danger" style={{ width: '100%' }} onClick={() => void remove(menuRound)}>
+                <TrashIcon size={18} />
                 Borrar quiniela
               </button>
             </div>

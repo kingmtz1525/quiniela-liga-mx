@@ -117,5 +117,5 @@ export function teamColors(name: string, short?: string | null, alpha = 0.45): T
 export function versusGradient(homeName: string, awayName: string, homeShort?: string | null, awayShort?: string | null): string {
   const home = teamColors(homeName, homeShort)
   const away = teamColors(awayName, awayShort)
-  return `linear-gradient(90deg, ${home.primary} 0%, ${home.secondary} 25%, #0A0E17 50%, ${away.secondary} 75%, ${away.primary} 100%)`
+  return `linear-gradient(90deg, ${home.primary} 0%, ${home.secondary} 25%, #080d16 50%, ${away.secondary} 75%, ${away.primary} 100%)`
 }

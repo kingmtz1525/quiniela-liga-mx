@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import {
   findOrCreateParticipant,
@@ -34,13 +34,29 @@ import {
   type PickRow,
   type Round,
 } from '../lib/quiniela'
-import { teamColors, versusGradient } from '../lib/teamTheme'
+import { versusGradient } from '../lib/teamTheme'
 import { Button, Field } from '../ui/ui'
 import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
 import { LigaMxMark } from '../ui/LigaMxMark'
 import { PaymentCard } from '../ui/PaymentCard'
 import { QuinielaCard, FitQuinielaCard } from '../ui/QuinielaCard'
 import { WinnerBanner } from '../ui/WinnerBanner'
+import {
+  BallIcon,
+  BanknoteIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  ClockIcon,
+  DollarIcon,
+  DownloadIcon,
+  FlameIcon,
+  LockIcon,
+  MessageCircleIcon,
+  TrophyIcon,
+  TvIcon,
+  UsersIcon,
+  XIcon,
+} from '../ui/icons'
 
 function formatKickoff(iso: string): string {
   return new Intl.DateTimeFormat('es-MX', {
@@ -197,7 +213,7 @@ export default function QuinielaPage() {
   function choose(match: Match, pick: Pick) {
     if (!round || !me) return
     if (locked) {
-      setNotice('Tu quiniela ya fue enviada 🔒 Ya no se puede modificar.')
+      setNotice('Tu quiniela ya fue enviada. Ya no se puede modificar.')
       return
     }
     if (!canPick(match)) {
@@ -339,7 +355,10 @@ export default function QuinielaPage() {
             <strong>Hola, {me.name}</strong>
             <p className="muted small">
               {locked ? (
-                '🔒 Quiniela enviada: ya no se puede modificar ni tu nombre ni tus pronósticos.'
+                <>
+                  <LockIcon size={14} className="inline-icon" /> Quiniela enviada: ya no se puede
+                  modificar ni tu nombre ni tus pronósticos.
+                </>
               ) : (
                 <>
                   {myRow
@@ -370,22 +389,26 @@ export default function QuinielaPage() {
 
       {me && locked && (
         <div className="card">
-          <h2>🔒 Quiniela enviada</h2>
+          <h2 className="confirm-title">
+            <LockIcon size={20} />
+            Quiniela enviada
+          </h2>
           <p className="muted">
             Tu quiniela ya fue enviada y ya no se puede modificar: ni tus pronósticos ni tu
             nombre. Así quedó registrada.
           </p>
           {isPaid(me) ? (
             <p className="good" style={{ marginBottom: 0 }}>
-              ✅ Pago confirmado — tu quiniela participa por el premio.
+              <CheckCircleIcon size={16} className="inline-icon" /> Pago confirmado — tu quiniela
+              participa por el premio.
             </p>
           ) : (
             <>
               <p className="muted" style={{ marginBottom: '0.5rem' }}>
-                💰 Pago pendiente: para que tu quiniela cuente por el premio, paga $
-                {ENTRY_FEE_MXN} en efectivo a Cesar. Si no has pagado en efectivo,
-                transfiere a esta tarjeta y avísale por WhatsApp: ese mensaje es el
-                aviso que le llega a él para confirmar tu pago.
+                <BanknoteIcon size={16} className="inline-icon" /> Pago pendiente: para que tu
+                quiniela cuente por el premio, paga ${ENTRY_FEE_MXN} en efectivo a Cesar. Si no
+                has pagado en efectivo, transfiere a esta tarjeta y avísale por WhatsApp: ese
+                mensaje es el aviso que le llega a él para confirmar tu pago.
               </p>
               <PaymentCard />
               <a
@@ -395,6 +418,7 @@ export default function QuinielaPage() {
                 target="_blank"
                 rel="noreferrer"
               >
+                <MessageCircleIcon size={18} />
                 Confirmar mi pago por WhatsApp
               </a>
             </>
@@ -427,7 +451,10 @@ export default function QuinielaPage() {
 
           {submitted && me && (
             <div className="card confirm-card" ref={confirmRef}>
-              <h2>✅ ¡Quiniela enviada, {me.name}!</h2>
+              <h2 className="confirm-title">
+                <CheckCircleIcon size={20} />
+                ¡Quiniela enviada, {me.name}!
+              </h2>
               <p className="muted">
                 Así quedó tu quiniela. Quedó bloqueada: ya no se puede modificar ni tu nombre
                 ni tus pronósticos.
@@ -460,27 +487,6 @@ export default function QuinielaPage() {
               const myPick = draft.get(m.id)
               const result = m.status === 'finished' ? m.result : null
               const mine = myPick ? pointsForPick(myPick, result) : null
-              const homeColors = teamColors(m.home_team, m.home_short)
-              const awayColors = teamColors(m.away_team, m.away_short)
-              const pickGlow = (pick: Pick): CSSProperties | undefined => {
-                if (myPick !== pick) return undefined
-                if (pick === 'home') {
-                  return {
-                    borderColor: homeColors.primary,
-                    boxShadow: `0 0 0 1px ${homeColors.primary} inset, 0 0 22px ${homeColors.glow}`,
-                  }
-                }
-                if (pick === 'away') {
-                  return {
-                    borderColor: awayColors.primary,
-                    boxShadow: `0 0 0 1px ${awayColors.primary} inset, 0 0 22px ${awayColors.glow}`,
-                  }
-                }
-                return {
-                  borderColor: 'var(--cyan)',
-                  boxShadow: '0 0 0 1px var(--cyan) inset, 0 0 22px rgba(34, 211, 238, 0.35)',
-                }
-              }
               return (
                 <div key={m.id} className="card match-card-visual">
                   <div
@@ -520,35 +526,44 @@ export default function QuinielaPage() {
                     <button
                       type="button"
                       className={`pick-btn ${myPick === 'home' ? 'pick-on' : ''}`}
-                      style={pickGlow('home')}
                       disabled={!me || locked || matchLocked || saving}
                       onClick={() => choose(m, 'home')}
                     >
                       <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={34} />
                       <span>Local</span>
-                      {myPick === 'home' && <span className="pick-check">✓</span>}
+                      {myPick === 'home' && (
+                        <span className="pick-check">
+                          <CheckIcon size={14} />
+                        </span>
+                      )}
                     </button>
                     <button
                       type="button"
                       className={`pick-btn ${myPick === 'draw' ? 'pick-on' : ''}`}
-                      style={pickGlow('draw')}
                       disabled={!me || locked || matchLocked || saving}
                       onClick={() => choose(m, 'draw')}
                     >
                       <span className="pick-draw-mark">=</span>
                       <span>Empate</span>
-                      {myPick === 'draw' && <span className="pick-check">✓</span>}
+                      {myPick === 'draw' && (
+                        <span className="pick-check">
+                          <CheckIcon size={14} />
+                        </span>
+                      )}
                     </button>
                     <button
                       type="button"
                       className={`pick-btn ${myPick === 'away' ? 'pick-on' : ''}`}
-                      style={pickGlow('away')}
                       disabled={!me || locked || matchLocked || saving}
                       onClick={() => choose(m, 'away')}
                     >
                       <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={34} />
                       <span>Visita</span>
-                      {myPick === 'away' && <span className="pick-check">✓</span>}
+                      {myPick === 'away' && (
+                        <span className="pick-check">
+                          <CheckIcon size={14} />
+                        </span>
+                      )}
                     </button>
                   </div>
                   <p className="muted small match-note">
@@ -558,16 +573,36 @@ export default function QuinielaPage() {
                         ? m.status === 'finished'
                           ? myPick
                             ? mine === 1
-                              ? '✓ Acertaste: +1 punto'
-                              : '✗ No acertaste'
+                              ? (
+                                <>
+                                  <CheckIcon size={14} className="inline-icon" /> Acertaste: +1 punto
+                                </>
+                              )
+                              : (
+                                <>
+                                  <XIcon size={14} className="inline-icon" /> No acertaste
+                                </>
+                              )
                             : 'No pronosticaste este partido.'
-                          : 'Quiniela enviada 🔒 Ya no se puede modificar.'
+                          : (
+                            <>
+                              <LockIcon size={14} className="inline-icon" /> Quiniela enviada: ya no se puede modificar.
+                            </>
+                          )
                         : matchLocked
                           ? m.status === 'finished'
                             ? myPick
                               ? mine === 1
-                                ? '✓ Acertaste: +1 punto'
-                                : '✗ No acertaste'
+                                ? (
+                                  <>
+                                    <CheckIcon size={14} className="inline-icon" /> Acertaste: +1 punto
+                                  </>
+                                )
+                                : (
+                                  <>
+                                    <XIcon size={14} className="inline-icon" /> No acertaste
+                                  </>
+                                )
                               : 'No pronosticaste este partido.'
                             : 'Este partido ya empezó: ya no se puede cambiar.'
                           : myPick
@@ -585,6 +620,21 @@ export default function QuinielaPage() {
         <>
           <h2>Tabla general</h2>
           <WinnerBanner winner={winner} />
+          {/* Premio acumulado: la Tabla se enfoca en el premio y la tabla
+              general (la tarjeta grande de pago BBVA no va aquí: está en
+              Mi Quiniela y en la confirmación de envío). */}
+          <div className="card pot-card">
+            <div className="pot-head">
+              <TrophyIcon size={18} />
+              <span>Premio acumulado</span>
+            </div>
+            <div className="pot-amount">${pot.premio}</div>
+            <p className="muted small" style={{ margin: 0 }}>
+              {pot.participantes} pagado{pot.participantes === 1 ? '' : 's'} × ${ENTRY_FEE_MXN} − $
+              {ADMIN_FEE_MXN} por costo administrativo
+              {pot.pendientes > 0 && ` · ${pot.pendientes} pendiente${pot.pendientes === 1 ? '' : 's'} (aún no cuentan)`}
+            </p>
+          </div>
           {standings.length === 0 ? (
             <p className="muted">Aún no hay participantes.</p>
           ) : (
@@ -603,29 +653,41 @@ export default function QuinielaPage() {
                       size={38}
                       ring={`hsl(${avatarHue(row.participant.name)} 85% 60%)`}
                     />
-                    <span>
-                      <span className="leader-name">
-                        {row.participant.name}
-                        {row.participant.id === me?.id ? ' (tú)' : ''}
+                    <span className="leader-main">
+                      <span className="leader-name-row">
+                        <span className="leader-name">
+                          {row.participant.name}
+                          {row.participant.id === me?.id ? ' (tú)' : ''}
+                        </span>
+                        <span className="leader-badges">
+                          {winner.winners.some((w) => w.participant.id === row.participant.id) && (
+                            <span className="badge badge-final">
+                              <TrophyIcon size={13} />
+                              Ganador
+                            </span>
+                          )}
+                          {!isPaid(row.participant) && (
+                            <span className="badge badge-pending">
+                              <BanknoteIcon size={13} />
+                              Pago pendiente
+                            </span>
+                          )}
+                        </span>
                       </span>
-                      {winner.winners.some((w) => w.participant.id === row.participant.id) && (
-                        <span className="badge badge-final" style={{ marginLeft: '0.4rem' }}>
-                          🏆 Ganador
-                        </span>
-                      )}
-                      {!isPaid(row.participant) && (
-                        <span className="badge badge-pending" style={{ marginLeft: '0.4rem' }}>
-                          Pago pendiente
-                        </span>
-                      )}
-                      <br />
                       <span className="leader-meta">
                         {row.played} terminados · {row.hits} acierto{row.hits === 1 ? '' : 's'}
                       </span>
                     </span>
                   </span>
                   <span className={`streak ${row.streak >= 2 ? 'streak-hot' : ''}`}>
-                    {row.streak >= 2 ? `🔥 ${row.streak}` : row.streak === 1 ? '🔥 1' : '—'}
+                    {row.streak >= 1 ? (
+                      <>
+                        <FlameIcon size={15} />
+                        {row.streak}
+                      </>
+                    ) : (
+                      '—'
+                    )}
                   </span>
                   <span className="leader-points">
                     {row.points}
@@ -635,7 +697,8 @@ export default function QuinielaPage() {
               ))}
               <p className="muted small">
                 {finishedCount}/{matches.length} partidos terminados · 1 punto por acertar quién gana.
-                La racha 🔥 es de aciertos seguidos. Solo los pagos confirmados participan por el premio.
+                La racha <FlameIcon size={14} className="inline-icon" /> es de aciertos seguidos.
+                Solo los pagos confirmados participan por el premio.
               </p>
             </div>
           )}
@@ -716,19 +779,27 @@ export default function QuinielaPage() {
                 <span><strong>0 puntos</strong> si fallas o si no pronosticaste ese partido.</span>
               </li>
               <li>
-                <span className="rules-num">⏱</span>
+                <span className="rules-num">
+                  <ClockIcon size={15} />
+                </span>
                 <span>El pronóstico <strong>se cierra cuando empieza el partido</strong>; hasta antes puedes cambiarlo, siempre que aún no hayas enviado tu quiniela.</span>
               </li>
               <li>
-                <span className="rules-num">🔒</span>
+                <span className="rules-num">
+                  <LockIcon size={15} />
+                </span>
                 <span>Una vez <strong>enviada</strong>, tu quiniela queda <strong>bloqueada</strong>: ya no se puede modificar ni tu nombre ni tus pronósticos.</span>
               </li>
               <li>
-                <span className="rules-num">📺</span>
+                <span className="rules-num">
+                  <TvIcon size={15} />
+                </span>
                 <span>Los resultados se actualizan <strong>solos con ESPN</strong> al terminar cada partido.</span>
               </li>
               <li>
-                <span className="rules-num">$</span>
+                <span className="rules-num">
+                  <DollarIcon size={15} />
+                </span>
                 <span>Costo por participación: <strong>${ENTRY_FEE_MXN}</strong>. Del total recaudado se descuentan <strong>${ADMIN_FEE_MXN} por costo administrativo</strong>; el resto es el premio.</span>
               </li>
             </ul>
@@ -755,7 +826,8 @@ export default function QuinielaPage() {
               {draftCount > 0 && (
                 <div style={{ marginTop: '0.75rem' }}>
                   <Button busy={downloading} disabled={downloading} onClick={() => void downloadCard()}>
-                    ⬇ Descargar mi quiniela (imagen)
+                    <DownloadIcon size={18} />
+                    Descargar mi quiniela (imagen)
                   </Button>
                   <p className="muted small" style={{ marginTop: '0.4rem' }}>
                     {locked
@@ -803,7 +875,9 @@ export default function QuinielaPage() {
           className={`bottom-nav-btn ${tab === 'jornada' ? 'bottom-nav-on' : ''}`}
           onClick={() => setTab('jornada')}
         >
-          <span className="bottom-nav-icon">⚽</span>
+          <span className="bottom-nav-icon">
+            <BallIcon size={22} />
+          </span>
           Jornada
         </button>
         <button
@@ -811,7 +885,9 @@ export default function QuinielaPage() {
           className={`bottom-nav-btn ${tab === 'tabla' ? 'bottom-nav-on' : ''}`}
           onClick={() => setTab('tabla')}
         >
-          <span className="bottom-nav-icon">🏆</span>
+          <span className="bottom-nav-icon">
+            <TrophyIcon size={22} />
+          </span>
           Tabla
         </button>
         <button
@@ -819,7 +895,9 @@ export default function QuinielaPage() {
           className={`bottom-nav-btn ${tab === 'grupo' ? 'bottom-nav-on' : ''}`}
           onClick={() => setTab('grupo')}
         >
-          <span className="bottom-nav-icon">👥</span>
+          <span className="bottom-nav-icon">
+            <UsersIcon size={22} />
+          </span>
           Mi Quiniela
         </button>
       </nav>

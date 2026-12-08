@@ -69,7 +69,7 @@ export function Avatar({
         height: size,
         fontSize: Math.max(12, size * 0.36),
         background: `hsl(${hue} 55% 38%)`,
-        boxShadow: ring ? `0 0 0 2px #0A0E17, 0 0 0 4px ${ring}` : undefined,
+        boxShadow: ring ? `0 0 0 2px #080d16, 0 0 0 4px ${ring}` : undefined,
       }}
       aria-label={name}
     >
@@ -78,10 +78,26 @@ export function Avatar({
   )
 }
 
-/** Medalla para los 3 primeros lugares de la tabla. */
+/** Posición en la tabla: círculo dorado/plata/bronce para los 3 primeros
+    lugares (sin emojis de medalla); del 4.º en adelante, número simple. */
 export function Medal({ place }: { place: number }) {
-  if (place === 0) return <span className="medal" aria-label="Primer lugar">🥇</span>
-  if (place === 1) return <span className="medal" aria-label="Segundo lugar">🥈</span>
-  if (place === 2) return <span className="medal" aria-label="Tercer lugar">🥉</span>
+  if (place === 0)
+    return (
+      <span className="rank-badge rank-1" aria-label="Primer lugar">
+        1
+      </span>
+    )
+  if (place === 1)
+    return (
+      <span className="rank-badge rank-2" aria-label="Segundo lugar">
+        2
+      </span>
+    )
+  if (place === 2)
+    return (
+      <span className="rank-badge rank-3" aria-label="Tercer lugar">
+        3
+      </span>
+    )
   return <span className="medal-place">{place + 1}</span>
 }

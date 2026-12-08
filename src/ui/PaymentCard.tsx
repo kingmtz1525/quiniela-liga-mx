@@ -5,6 +5,7 @@ import {
   PAYMENT_CARD_BANK,
   PAYMENT_CARD_NUMBER,
 } from '../lib/quiniela'
+import { CheckIcon, CopyIcon } from './icons'
 
 /**
  * Tarjeta digital de pago por transferencia (Cesar, 2026-12-06): diseño
@@ -57,7 +58,17 @@ export function PaymentCard() {
         <p className="payment-card-foot">Transferencia · Monto: ${ENTRY_FEE_MXN}</p>
       </div>
       <button type="button" className="btn btn-ghost payment-copy-btn" onClick={() => void copyNumber()}>
-        {copied ? '✓ Número copiado' : '📋 Copiar número de tarjeta'}
+        {copied ? (
+          <>
+            <CheckIcon size={18} />
+            Número copiado
+          </>
+        ) : (
+          <>
+            <CopyIcon size={18} />
+            Copiar número de tarjeta
+          </>
+        )}
       </button>
     </div>
   )

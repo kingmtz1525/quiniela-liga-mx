@@ -10,6 +10,14 @@ import PendingPayments from './pages/PendingPayments'
 import RegisteredQuinielas from './pages/RegisteredQuinielas'
 import QuinielaPage from './pages/QuinielaPage'
 import { LigaMxMark } from './ui/LigaMxMark'
+import {
+  BanknoteIcon,
+  ClipboardListIcon,
+  FileTextIcon,
+  LogOutIcon,
+  MenuIcon,
+  XIcon,
+} from './ui/icons'
 
 // Menú lateral del admin (Cesar, 2026-12-06): el área de admin tiene tres
 // apartados, "Quinielas" (la lista actual), "Pagos por confirmar" (solo
@@ -56,7 +64,7 @@ function AdminShell({ session }: { session: Session }) {
           onClick={() => setDrawerOpen(true)}
           aria-label="Abrir menú"
         >
-          ☰
+          <MenuIcon size={24} />
         </button>
         <span className="appbar-logo">
           <LigaMxMark size={34} />
@@ -66,7 +74,12 @@ function AdminShell({ session }: { session: Session }) {
         </Link>
         <span className="appbar-spacer" />
         <span className="muted small hide-mobile">{session.user.email}</span>
-        <button type="button" className="link" onClick={() => void supabase.auth.signOut()}>
+        <button
+          type="button"
+          className="btn btn-ghost appbar-exit"
+          onClick={() => void supabase.auth.signOut()}
+        >
+          <LogOutIcon size={18} />
           Salir
         </button>
       </header>
@@ -86,18 +99,27 @@ function AdminShell({ session }: { session: Session }) {
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Cerrar menú"
               >
-                ✕
+                <XIcon size={18} />
               </button>
             </div>
             <NavLink to="/" end className={({ isActive }) => `drawer-link${isActive ? ' drawer-link-on' : ''}`}>
-              <span>📋 Quinielas</span>
+              <span className="drawer-item">
+                <ClipboardListIcon size={20} />
+                <span>Quinielas</span>
+              </span>
             </NavLink>
             <NavLink to="/admin/pagos" className={({ isActive }) => `drawer-link${isActive ? ' drawer-link-on' : ''}`}>
-              <span>💰 Pagos por confirmar</span>
+              <span className="drawer-item">
+                <BanknoteIcon size={20} />
+                <span>Pagos por confirmar</span>
+              </span>
               {pendingCount > 0 && <span className="drawer-badge">{pendingCount}</span>}
             </NavLink>
             <NavLink to="/admin/registradas" className={({ isActive }) => `drawer-link${isActive ? ' drawer-link-on' : ''}`}>
-              <span>📝 Quinielas registradas</span>
+              <span className="drawer-item">
+                <FileTextIcon size={20} />
+                <span>Quinielas registradas</span>
+              </span>
               {submittedCount > 0 && <span className="drawer-badge">{submittedCount}</span>}
             </NavLink>
           </nav>

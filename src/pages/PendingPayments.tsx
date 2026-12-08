@@ -17,6 +17,12 @@ import {
 } from '../lib/data'
 import { avatarHue, buildQuinielaRows, isLocked, PICK_LABEL } from '../lib/quiniela'
 import { Avatar } from '../ui/TeamLogo'
+import {
+  ArrowLeftIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  LockIcon,
+} from '../ui/icons'
 
 export default function PendingPayments() {
   const [pending, setPending] = useState<PendingPayment[]>([])
@@ -70,8 +76,9 @@ export default function PendingPayments() {
 
   return (
     <div className="page">
-      <Link className="link" to="/">
-        ← Quinielas
+      <Link className="link back-link" to="/">
+        <ArrowLeftIcon size={16} />
+        Quinielas
       </Link>
       <h1>Pagos por confirmar</h1>
       <p className="muted">
@@ -84,7 +91,10 @@ export default function PendingPayments() {
 
       {pendingCount === 0 ? (
         <div className="card">
-          <p style={{ margin: 0 }}>✅ No hay pagos por confirmar.</p>
+          <p className="empty-state" style={{ margin: 0 }}>
+            <CheckCircleIcon size={20} />
+            <span>No hay pagos por confirmar.</span>
+          </p>
         </div>
       ) : (
         <div className="stack">
@@ -100,7 +110,14 @@ export default function PendingPayments() {
                     <strong>{p.name}</strong>
                   </span>
                   <span className={`org-badge ${isLocked(p) ? 'org-badge-sent' : 'org-badge-pending'}`}>
-                    {isLocked(p) ? '🔒 Enviada' : 'Sin enviar'}
+                    {isLocked(p) ? (
+                      <>
+                        <LockIcon size={14} />
+                        Enviada
+                      </>
+                    ) : (
+                      'Sin enviar'
+                    )}
                   </span>
                 </div>
                 <p className="muted small" style={{ margin: '0.4rem 0' }}>
@@ -126,6 +143,7 @@ export default function PendingPayments() {
                     disabled={confirmingId === p.id}
                     onClick={() => void confirmPay(item)}
                   >
+                    <CheckIcon size={18} />
                     {confirmingId === p.id ? 'Confirmando…' : 'Confirmar pago'}
                   </button>
                 </div>
@@ -149,7 +167,9 @@ export default function PendingPayments() {
                   · {c.round.title} (<code>{c.round.code}</code>)
                 </span>
               </span>
-              <span className="good">✅ Confirmado</span>
+              <span className="good">
+                <CheckCircleIcon size={15} className="inline-icon" /> Confirmado
+              </span>
             </p>
           ))}
         </div>

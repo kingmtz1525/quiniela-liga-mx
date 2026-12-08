@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { Button, Field } from '../ui/ui'
 import { LigaMxMark } from '../ui/LigaMxMark'
+import { LogInIcon } from '../ui/icons'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -54,6 +55,7 @@ export default function Login() {
           </Field>
           {error && <p className="bad">{error}</p>}
           <Button type="submit" busy={busy}>
+            <LogInIcon size={18} />
             Entrar
           </Button>
         </form>

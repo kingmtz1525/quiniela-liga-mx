@@ -3,6 +3,7 @@
 // solo la marca visual de la competencia que juega la quiniela. Si la
 // imagen no carga, se muestra el balón de siempre.
 import { useState } from 'react'
+import { BallIcon } from './icons'
 
 export const LIGA_MX_LOGO_URL = 'https://a.espncdn.com/i/leaguelogos/soccer/500/22.png'
 
@@ -12,10 +13,10 @@ export function LigaMxMark({ size = 40 }: { size?: number }) {
     return (
       <span
         className="ligamx-mark-fallback"
-        style={{ width: size, height: size, fontSize: Math.max(16, size * 0.5) }}
+        style={{ width: size, height: size }}
         aria-label="Liga MX"
       >
-        ⚽
+        <BallIcon size={Math.max(20, size * 0.7)} />
       </span>
     )
   }

@@ -12,8 +12,8 @@
 import { toPng } from 'html-to-image'
 
 export async function downloadQuinielaImage(node: HTMLElement, fileName: string): Promise<void> {
-  // Las fuentes (Barlow Condensed / Inter) deben estar cargadas, si no la
-  // imagen sale con otra tipografía y se ve borrosa o descuadrada.
+  // La fuente (Inter) debe estar cargada, si no la imagen sale con otra
+  // tipografía y se ve borrosa o descuadrada.
   try {
     await document.fonts.ready
   } catch {

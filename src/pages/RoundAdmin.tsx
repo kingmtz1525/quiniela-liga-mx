@@ -45,6 +45,23 @@ import { Button, Field } from '../ui/ui'
 import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
 import { WinnerBanner } from '../ui/WinnerBanner'
 import { versusGradient } from '../lib/teamTheme'
+import {
+  ArrowLeftIcon,
+  BanknoteIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  CopyIcon,
+  EyeIcon,
+  LockIcon,
+  MessageCircleIcon,
+  PlusIcon,
+  RefreshIcon,
+  SearchIcon,
+  SendIcon,
+  TrashIcon,
+  TrophyIcon,
+  XIcon,
+} from '../ui/icons'
 
 function formatKickoff(iso: string): string {
   return new Intl.DateTimeFormat('es-MX', {
@@ -445,8 +462,9 @@ export default function RoundAdmin() {
 
   return (
     <div className="page">
-      <Link className="link" to="/">
-        ← Quinielas
+      <Link className="link back-link" to="/">
+        <ArrowLeftIcon size={16} />
+        Quinielas
       </Link>
       <h1>{round.title}</h1>
       <p className="muted">
@@ -460,6 +478,7 @@ export default function RoundAdmin() {
 
       <div className="card">
         <Button busy={syncBusy} onClick={() => void syncNow()}>
+          <RefreshIcon size={18} />
           Sincronizar resultados ahora
         </Button>
         <p className="muted small" style={{ marginBottom: 0 }}>
@@ -471,6 +490,7 @@ export default function RoundAdmin() {
         <div className="org-head">
           <h2 style={{ margin: 0, flex: 1 }}>Agregar partidos</h2>
           <button type="button" className="btn btn-ghost" onClick={() => setImportOpen((v) => !v)}>
+            <PlusIcon size={18} />
             {importOpen ? 'Cerrar' : 'Agregar partidos'}
           </button>
         </div>
@@ -501,6 +521,7 @@ export default function RoundAdmin() {
                     <input type="date" className="input" value={importDate} onChange={(e) => setImportDate(e.target.value)} />
                   </Field>
                   <Button busy={importBusy} onClick={() => void searchEspn()}>
+                    <SearchIcon size={18} />
                     Buscar partidos
                   </Button>
                 </div>
@@ -536,6 +557,7 @@ export default function RoundAdmin() {
                       )
                     })}
                     <Button busy={importBusy} onClick={() => void importSelected()}>
+                      <PlusIcon size={18} />
                       Agregar seleccionados
                     </Button>
                   </div>
@@ -552,7 +574,8 @@ export default function RoundAdmin() {
               partido de {importLeague}. Solo se pueden agregar partidos que empiecen al
               menos 24 horas después de ahora.
             </p>
-            <div className="row-form">
+            {/* Local y Visita lado a lado (dos columnas): ahorra espacio vertical. */}
+            <div className="manual-grid">
               <Field label="Local">
                 <input
                   type="text"
@@ -573,6 +596,8 @@ export default function RoundAdmin() {
                   maxLength={80}
                 />
               </Field>
+            </div>
+            <div className="row-form" style={{ marginTop: '0.75rem' }}>
               <Field label="Fecha y hora">
                 <input
                   type="datetime-local"
@@ -583,6 +608,7 @@ export default function RoundAdmin() {
                 />
               </Field>
               <Button busy={manualBusy} onClick={() => void addManual()}>
+                <PlusIcon size={18} />
                 Agregar partido
               </Button>
             </div>
@@ -641,7 +667,8 @@ export default function RoundAdmin() {
                 >
                   {manualIsOpen ? 'Ocultar resultado a mano' : 'Poner resultado a mano'}
                 </button>
-                <button type="button" className="link" style={{ color: 'var(--err)' }} onClick={() => void removeMatch(m.id)}>
+                <button type="button" className="btn btn-danger" onClick={() => void removeMatch(m.id)}>
+                  <TrashIcon size={18} />
                   Borrar partido
                 </button>
               </div>
@@ -668,7 +695,11 @@ export default function RoundAdmin() {
                             />
                           )}
                           <span>{PICK_LABEL[p]}</span>
-                          {selected && <span className="pick-check">✓</span>}
+                          {selected && (
+                            <span className="pick-check">
+                              <CheckIcon size={14} />
+                            </span>
+                          )}
                         </button>
                       )
                     })}
@@ -684,7 +715,10 @@ export default function RoundAdmin() {
                     <span>Partido terminado</span>
                   </label>
                   <div style={{ marginTop: '0.75rem' }}>
-                    <Button onClick={() => void saveManualResult(m.id)}>Guardar resultado</Button>
+                    <Button onClick={() => void saveManualResult(m.id)}>
+                      <CheckIcon size={18} />
+                      Guardar resultado
+                    </Button>
                   </div>
                 </div>
               )}
@@ -725,11 +759,21 @@ export default function RoundAdmin() {
                     <Avatar name={p.name} size={36} ring={`hsl(${avatarHue(p.name)} 85% 60%)`} />
                     <strong>{p.name}</strong>
                     {winner.winners.some((w) => w.participant.id === p.id) && (
-                      <span className="org-badge org-badge-sent">🏆 Ganador</span>
+                      <span className="org-badge org-badge-winner">
+                        <TrophyIcon size={14} />
+                        Ganador
+                      </span>
                     )}
                   </span>
                   <span className={`org-badge ${sent ? 'org-badge-sent' : 'org-badge-pending'}`}>
-                    {sent ? '🔒 Enviada' : 'Sin enviar'}
+                    {sent ? (
+                      <>
+                        <LockIcon size={14} />
+                        Enviada
+                      </>
+                    ) : (
+                      'Sin enviar'
+                    )}
                   </span>
                   <span className="standings-points">
                     {row.points}
@@ -740,7 +784,17 @@ export default function RoundAdmin() {
                     (RPC de la 0005). Sin confirmación no participa por el premio. */}
                 <div className="org-head">
                   <span className={`org-badge ${isPaid(p) ? 'org-badge-sent' : 'org-badge-pending'}`}>
-                    {isPaid(p) ? '✅ Pago confirmado' : '💰 Pago pendiente'}
+                    {isPaid(p) ? (
+                      <>
+                        <CheckCircleIcon size={14} />
+                        Pago confirmado
+                      </>
+                    ) : (
+                      <>
+                        <BanknoteIcon size={14} />
+                        Pago pendiente
+                      </>
+                    )}
                   </span>
                   {!isPaid(p) && (
                     <button
@@ -749,6 +803,7 @@ export default function RoundAdmin() {
                       disabled={confirmingId === p.id}
                       onClick={() => void confirmPay(p)}
                     >
+                      <CheckIcon size={18} />
                       {confirmingId === p.id ? 'Confirmando…' : 'Confirmar pago'}
                     </button>
                   )}
@@ -768,7 +823,17 @@ export default function RoundAdmin() {
                       </span>
                       <span>
                         {r.pick ? PICK_LABEL[r.pick] : '—'}{' '}
-                        {done ? (r.hit === true ? '✓' : r.pick ? '✗' : '· sin pronóstico') : ''}
+                        {done ? (
+                          r.hit === true ? (
+                            <CheckIcon size={14} className="inline-icon" />
+                          ) : r.pick ? (
+                            <XIcon size={14} className="inline-icon" />
+                          ) : (
+                            '· sin pronóstico'
+                          )
+                        ) : (
+                          ''
+                        )}
                       </span>
                     </p>
                   )
@@ -783,15 +848,19 @@ export default function RoundAdmin() {
         <h2>Publicar tabla</h2>
         <div className="btn-row">
           <Button busy={publishBusy} onClick={() => void publish()}>
+            <SendIcon size={18} />
             Publicar tabla
           </Button>
           <button type="button" className="btn btn-primary" onClick={shareWhatsApp}>
+            <MessageCircleIcon size={18} />
             Compartir por WhatsApp
           </button>
           <button type="button" className="btn btn-ghost" onClick={copyText}>
+            <CopyIcon size={18} />
             Copiar texto
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => setShowShareText((v) => !v)}>
+            <EyeIcon size={18} />
             {showShareText ? 'Ocultar texto' : 'Ver texto'}
           </button>
         </div>

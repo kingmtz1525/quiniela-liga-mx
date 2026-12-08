@@ -17,6 +17,14 @@ import {
 } from '../lib/quiniela'
 import { Avatar } from '../ui/TeamLogo'
 import { FitQuinielaCard } from '../ui/QuinielaCard'
+import {
+  ArrowLeftIcon,
+  BanknoteIcon,
+  CheckCircleIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  FileTextIcon,
+} from '../ui/icons'
 
 function formatSent(iso: string): string {
   return new Intl.DateTimeFormat('es-MX', {
@@ -53,8 +61,9 @@ export default function RegisteredQuinielas() {
 
   return (
     <div className="page">
-      <Link className="link" to="/">
-        ← Quinielas
+      <Link className="link back-link" to="/">
+        <ArrowLeftIcon size={16} />
+        Quinielas
       </Link>
       <h1>Quinielas registradas</h1>
       <p className="muted">
@@ -66,7 +75,10 @@ export default function RegisteredQuinielas() {
 
       {items.length === 0 ? (
         <div className="card">
-          <p style={{ margin: 0 }}>📝 No hay quinielas registradas todavía.</p>
+          <p className="empty-state" style={{ margin: 0 }}>
+            <FileTextIcon size={20} />
+            <span>No hay quinielas registradas todavía.</span>
+          </p>
         </div>
       ) : (
         <div className="stack">
@@ -101,13 +113,25 @@ export default function RegisteredQuinielas() {
                     <strong>{p.name}</strong>
                   </span>
                   <span className={`org-badge ${isPaid(p) ? 'org-badge-sent' : 'org-badge-pending'}`}>
-                    {isPaid(p) ? '✅ Pago confirmado' : '💰 Pago pendiente'}
+                    {isPaid(p) ? (
+                      <>
+                        <CheckCircleIcon size={14} />
+                        Pago confirmado
+                      </>
+                    ) : (
+                      <>
+                        <BanknoteIcon size={14} />
+                        Pago pendiente
+                      </>
+                    )}
                   </span>
                   <span className="standings-points">
                     {points}
                     <small style={{ fontSize: '0.7rem' }}> pts</small>
                   </span>
-                  <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+                  <span aria-hidden="true" style={{ display: 'inline-flex', color: 'var(--muted)' }}>
+                    {open ? <ChevronUpIcon size={20} /> : <ChevronDownIcon size={20} />}
+                  </span>
                 </button>
                 <p className="muted small" style={{ margin: '0.4rem 0 0' }}>
                   Quiniela: {item.round.title} · Código <code>{item.round.code}</code>
