@@ -22,7 +22,6 @@ import {
   isPaid,
   leagueOf,
   matchFinalText,
-  ORGANIZER_WHATSAPP_DISPLAY,
   paymentWhatsAppUrl,
   PICK_LABEL,
   pointsForPick,
@@ -320,93 +319,91 @@ export default function QuinielaPage() {
       {error && <p className="bad">{error}</p>}
       {notice && <p className="good">{notice}</p>}
 
-      {!me && (
-        <div className="card">
-          <h2>¿Cómo te llamas?</h2>
-          <p className="muted">
-            Pon tu nombre para guardar tus pronósticos. Si ya participaste antes, pon el mismo
-            nombre y recuperas tu quiniela.
-          </p>
-          <div className="row-form">
-            <Field label="Tu nombre">
-              <input
-                type="text"
-                className="input"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ej. Cesar"
-                maxLength={40}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') void enter()
-                }}
-              />
-            </Field>
-            <Button busy={saving} disabled={!name.trim()} onClick={() => void enter()}>
-              Entrar a la quiniela
-            </Button>
-          </div>
-        </div>
-      )}
+      {tab === 'jornada' && (
+        <>
+          {/* Registro del nombre: vive solo en Jornada (es la entrada para
+              pronosticar); en Tabla y Mi Quiniela no se repite. */}
+          {!me && (
+            <div className="card">
+              <h2>¿Cómo te llamas?</h2>
+              <p className="muted">
+                Pon tu nombre para guardar tus pronósticos. Si ya participaste antes, pon el mismo
+                nombre y recuperas tu quiniela.
+              </p>
+              <div className="row-form">
+                <Field label="Tu nombre">
+                  <input
+                    type="text"
+                    className="input"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Ej. Cesar"
+                    maxLength={40}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void enter()
+                    }}
+                  />
+                </Field>
+                <Button busy={saving} disabled={!name.trim()} onClick={() => void enter()}>
+                  Entrar a la quiniela
+                </Button>
+              </div>
+            </div>
+          )}
 
-      {me && (
-        <div className="card me-card">
-          <Avatar name={me.name} size={44} ring={`hsl(${avatarHue(me.name)} 85% 60%)`} />
-          <div>
-            <strong>Hola, {me.name}</strong>
-            <p className="muted small">
-              {locked ? (
-                <>
-                  <LockIcon size={14} className="inline-icon" /> Quiniela enviada: ya no se puede
-                  modificar ni tu nombre ni tus pronósticos.
-                </>
-              ) : (
-                <>
+          {/* Barra del participante: compacta cuando la quiniela está
+              bloqueada (nombre + insignia Bloqueada); con saludo y puntos
+              mientras aún se puede pronosticar. */}
+          {me && !locked && (
+            <div className="card me-card">
+              <Avatar name={me.name} size={44} ring={`hsl(${avatarHue(me.name)} 85% 60%)`} />
+              <div>
+                <strong>Hola, {me.name}</strong>
+                <p className="muted small">
                   {myRow
                     ? `Llevas ${myRow.points} punto${myRow.points === 1 ? '' : 's'} (${myRow.played} partidos terminados).`
                     : 'Aún no tienes puntos.'}{' '}
                   Toca Local, Empate o Visita en cada partido. Puedes cambiarlo hasta que empiece o hasta que envíes.
-                </>
-              )}
-            </p>
-          </div>
-          {!locked && (
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => {
-                setMe(null)
-                setName('')
-                setDraft(new Map())
-                setSubmitted(false)
-                window.localStorage.removeItem(storageKey)
-              }}
-            >
-              Cambiar de nombre
-            </button>
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  setMe(null)
+                  setName('')
+                  setDraft(new Map())
+                  setSubmitted(false)
+                  window.localStorage.removeItem(storageKey)
+                }}
+              >
+                Cambiar de nombre
+              </button>
+            </div>
           )}
-        </div>
-      )}
+          {me && locked && (
+            <div className="card participant-bar">
+              <Avatar name={me.name} size={40} ring={`hsl(${avatarHue(me.name)} 85% 60%)`} />
+              <span className="participant-bar-name">{me.name}</span>
+              <span className="badge badge-locked">
+                <LockIcon size={13} />
+                Bloqueada
+              </span>
+            </div>
+          )}
 
-      {me && locked && (
-        <div className="card">
-          <h2 className="confirm-title">
-            <LockIcon size={20} />
-            Quiniela enviada
-          </h2>
-          <p className="muted">
-            Tu quiniela ya fue enviada y ya no se puede modificar: ni tus pronósticos ni tu
-            nombre. Así quedó registrada.
-          </p>
-          {isPaid(me) ? (
-            <p className="good" style={{ marginBottom: 0 }}>
-              <CheckCircleIcon size={16} className="inline-icon" /> Pago confirmado — tu quiniela
-              participa por el premio.
-            </p>
-          ) : (
-            <>
-              <p className="muted" style={{ marginBottom: '0.5rem' }}>
-                <BanknoteIcon size={16} className="inline-icon" /> Pago pendiente: para que tu
-                quiniela cuente por el premio, paga ${ENTRY_FEE_MXN} en efectivo a Cesar. Si no
+          {/* Pago de participación: vive SOLO aquí, en Jornada, cuando el
+              participante aún no pagó (bloqueado o no). En Tabla solo hay
+              un aviso compacto con acción rápida que lleva aquí; en Mi
+              Quiniela ya no se repite la tarjeta de pago. */}
+          {me && !isPaid(me) && (
+            <div className="card">
+              <h2 className="confirm-title">
+                <BanknoteIcon size={20} />
+                Pago de participación
+              </h2>
+              <p className="muted">
+                Pago pendiente: para que tu quiniela cuente por el premio, paga ${ENTRY_FEE_MXN} en efectivo a Cesar. Si no
                 has pagado en efectivo, transfiere a esta tarjeta y avísale por WhatsApp: ese
                 mensaje es el aviso que le llega a él para confirmar tu pago.
               </p>
@@ -421,13 +418,15 @@ export default function QuinielaPage() {
                 <MessageCircleIcon size={18} />
                 Confirmar mi pago por WhatsApp
               </a>
-            </>
+            </div>
           )}
-        </div>
-      )}
+          {me && locked && isPaid(me) && (
+            <p className="good" style={{ margin: '0.75rem 0' }}>
+              <CheckCircleIcon size={16} className="inline-icon" /> Pago confirmado — tu quiniela
+              participa por el premio.
+            </p>
+          )}
 
-      {tab === 'jornada' && (
-        <>
           {me && matches.length > 0 && (
             <div className="progress-card">
               <div className="progress-text">
@@ -619,6 +618,21 @@ export default function QuinielaPage() {
       {tab === 'tabla' && (
         <>
           <h2>Tabla general</h2>
+          {/* Aviso compacto de pago: la tarjeta grande de BBVA NO se repite
+              aquí; si el pago está pendiente, solo este aviso con acción
+              rápida que lleva a Jornada, donde vive el bloque de pago. */}
+          {me && !isPaid(me) && (
+            <div className="card payment-notice">
+              <BanknoteIcon size={18} />
+              <div className="payment-notice-text">
+                <strong>Pago pendiente</strong>
+                <p className="muted small">Solo los pagos confirmados participan por el premio.</p>
+              </div>
+              <button type="button" className="btn btn-ghost" onClick={() => setTab('jornada')}>
+                Ver pago
+              </button>
+            </div>
+          )}
           <WinnerBanner winner={winner} />
           {/* Premio acumulado: la Tabla se enfoca en el premio y la tabla
               general (la tarjeta grande de pago BBVA no va aquí: está en
@@ -709,12 +723,40 @@ export default function QuinielaPage() {
         <>
           <h2>Mi quiniela</h2>
           <WinnerBanner winner={winner} />
+          {/* Resumen del grupo: compacto y en un solo lugar. El desglose
+              detallado del bote vive SOLO en Tabla; aquí solo el monto del
+              premio como dato del grupo. */}
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>El grupo</h3>
-            <p className="muted">
-              {activeParticipants.length} de {participants.length} participantes ya enviaron al menos
-              un pronóstico en esta quiniela.
-            </p>
+            <h3 style={{ marginTop: 0 }}>Resumen del grupo</h3>
+            <div className="group-stats">
+              <div className="group-stat">
+                <span className="group-stat-label">Participantes</span>
+                <span className="group-stat-value">
+                  {activeParticipants.length} de {participants.length}
+                </span>
+                <span className="group-stat-sub">enviaron pronóstico</span>
+              </div>
+              <div className="group-stat">
+                <span className="group-stat-label">Jornada</span>
+                <span className="group-stat-value">{round.title}</span>
+              </div>
+              <div className="group-stat">
+                <span className="group-stat-label">Código</span>
+                <span className="group-stat-value">
+                  <code>{round.code}</code>
+                </span>
+              </div>
+              <div className="group-stat">
+                <span className="group-stat-label">Partidos</span>
+                <span className="group-stat-value">{matches.length}</span>
+                <span className="group-stat-sub">{finishedCount} terminados</span>
+              </div>
+              <div className="group-stat group-stat-wide">
+                <span className="group-stat-label">Premio</span>
+                <span className="group-stat-value group-stat-gold">${pot.premio}</span>
+                <span className="group-stat-sub">premio acumulado</span>
+              </div>
+            </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               {participants.length === 0 && <span className="muted">Aún no hay participantes.</span>}
               {participants.map((p) => (
@@ -725,50 +767,10 @@ export default function QuinielaPage() {
                 </span>
               ))}
             </div>
-            <p className="muted small" style={{ marginTop: '0.75rem' }}>
-              Quiniela: {round.title} · Código <code>{round.code}</code> · {matches.length} partidos ·{' '}
-              {finishedCount} terminados
-            </p>
           </div>
 
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>Bote</h3>
-            <p className="muted" style={{ marginBottom: '0.25rem' }}>
-              {pot.participantes} pagado{pot.participantes === 1 ? '' : 's'} × ${ENTRY_FEE_MXN} ={' '}
-              <strong>${pot.recaudado}</strong>
-              {pot.pendientes > 0 && (
-                <>
-                  {' '}
-                  · {pot.pendientes} pendiente{pot.pendientes === 1 ? '' : 's'} (aún no cuentan)
-                </>
-              )}
-            </p>
-            <p className="muted" style={{ marginBottom: '0.25rem' }}>
-              Menos ${ADMIN_FEE_MXN} por costo administrativo
-            </p>
-            <p style={{ fontSize: '1.25rem', margin: 0 }}>
-              Premio: <strong>${pot.premio}</strong>
-            </p>
-            <p className="muted small" style={{ marginTop: '0.5rem' }}>
-              Solo los pagos confirmados participan por el premio. El cobro se hace fuera de la app.
-            </p>
-          </div>
-
-          <div className="card">
-            <h3 style={{ marginTop: 0 }}>Cómo pagar</h3>
-            <p className="muted">
-              Paga <strong>${ENTRY_FEE_MXN} en efectivo</strong> a Cesar. Si no has pagado
-              en efectivo, transfiere a esta tarjeta:
-            </p>
-            <PaymentCard />
-            <p className="muted small" style={{ marginTop: '0.5rem' }}>
-              Después de enviar tu quiniela, avísale por WhatsApp al{' '}
-              <strong>{ORGANIZER_WHATSAPP_DISPLAY}</strong> para que confirme tu pago.
-            </p>
-          </div>
-
-          <div className="card">
-            <h3 style={{ marginTop: 0 }}>Reglas</h3>
+            <h3 style={{ marginTop: 0 }}>Reglas del torneo</h3>
             <ul className="rules-list">
               <li>
                 <span className="rules-num">1</span>
@@ -806,7 +808,7 @@ export default function QuinielaPage() {
           </div>
 
           {me && (
-            <div className="card">
+            <div className="card ticket-card">
               <h3 style={{ marginTop: 0 }}>Tu quiniela</h3>
               {/* Tarjeta visible responsiva: se ajusta al ancho real de la
                   pantalla (mismo arreglo que en "Quinielas registradas":

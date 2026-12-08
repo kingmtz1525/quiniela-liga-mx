@@ -658,7 +658,7 @@ code {
 }
 .avatar { letter-spacing: 0.02em; }
 
-.match-when { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin: 0 0 0.6rem; }
+.match-when { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; row-gap: 0.15rem; gap: 0.5rem; margin: 0 0 0.6rem; }
 .match-when-text { color: var(--muted); font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .badge {
   display: inline-flex;
@@ -696,7 +696,7 @@ code {
 .team-name {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.1rem;
+  font-size: clamp(0.8rem, 4.2vw, 1.1rem);
   line-height: 1.15;
   text-transform: uppercase;
   letter-spacing: 0.02em;
@@ -767,8 +767,19 @@ code {
 .confirm-line:last-child { border-bottom: 0; }
 .confirm-teams { display: flex; align-items: center; gap: 0.4rem; min-width: 0; flex-wrap: wrap; }
 
-/* Tarjeta del premio acumulado (pestaña Tabla): dorado, jerarquía de premio. */
-.pot-card { border-color: rgb(226 185 59 / 0.45); }
+/* Tarjeta del premio acumulado (pestaña Tabla): dorado, jerarquía de premio.
+   Borde cian/dorado: línea fina con gradiente cian → dorado en la parte
+   superior, como el hero. */
+.pot-card { border-color: rgb(226 185 59 / 0.45); position: relative; overflow: hidden; }
+.pot-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--cyan), var(--gold));
+}
 .pot-head { display: flex; align-items: center; gap: 0.5rem; color: var(--gold-text); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85rem; }
 .pot-amount { font-size: 2rem; font-weight: 800; color: var(--gold); line-height: 1.1; font-variant-numeric: tabular-nums; margin: 0.25rem 0; }
 
@@ -833,9 +844,9 @@ code {
 .leader-place { min-width: 2rem; text-align: center; display: inline-flex; justify-content: center; }
 .leader-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.6rem; }
 .leader-main { display: grid; gap: 0.1rem; min-width: 0; flex: 1; }
-.leader-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem 0.5rem; }
-.leader-badges { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
-.leader-name { font-weight: 700; overflow-wrap: anywhere; }
+.leader-name-row { display: flex; align-items: center; flex-wrap: nowrap; gap: 0.5rem; min-width: 0; }
+.leader-badges { display: inline-flex; flex-wrap: nowrap; gap: 0.35rem; flex-shrink: 0; }
+.leader-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .leader-meta { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .leader-points {
   text-align: right;
@@ -895,6 +906,80 @@ code {
   font-size: 0.9rem;
 }
 
+/* ---- Reorganización de las 3 pestañas (sin duplicidades) ---- */
+/* Barra compacta del participante (Jornada bloqueada): avatar + nombre con
+   truncado elegante + insignia Bloqueada. */
+.participant-bar { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; }
+.participant-bar-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge-locked { background: var(--cyan-soft); color: var(--cyan-text); }
+
+/* Aviso compacto de pago (Tabla): solo texto + acción rápida a Jornada. */
+.payment-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border-color: rgb(226 185 59 / 0.45);
+}
+.payment-notice > svg { color: var(--gold); flex-shrink: 0; }
+.payment-notice-text { flex: 1; min-width: 0; }
+.payment-notice-text p { margin: 0.1rem 0 0; }
+.payment-notice .btn { flex-shrink: 0; }
+
+/* Resumen del grupo (Mi Quiniela): rejilla compacta de datos. */
+.group-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; margin: 0.75rem 0; }
+.group-stat {
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.6rem 0.75rem;
+  min-width: 0;
+}
+.group-stat-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.group-stat-value {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.group-stat-sub { display: block; font-size: 0.8rem; color: var(--muted); }
+.group-stat-wide { grid-column: span 2; }
+.group-stat-gold { color: var(--gold); }
+
+/* Boleto TU QUINIELA (Mi Quiniela): acento deportivo cian → dorado. */
+.ticket-card { position: relative; overflow: hidden; }
+.ticket-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--cyan), var(--accent) 55%, var(--gold));
+}
+
 /* Estado vacío formal (sin partidos, sin pagos, sin quinielas). */
 .empty-state { display: flex; align-items: center; gap: 0.6rem; }
 .empty-state svg { color: var(--muted); flex-shrink: 0; }
@@ -902,12 +987,22 @@ code {
 @media (max-width: 480px) {
   .hide-mobile { display: none; }
   .pick-btn { font-size: 0.95rem; }
+  /* Botones de pronóstico: escudos más chicos para que Local/Empate/Visita
+     quepan simétricos sin cortarse en pantallas angostas. */
+  .pick-btn .team-logo-img,
+  .pick-btn .logo-fallback { width: 26px !important; height: 26px !important; }
   /* Header compacto para que el título QUINIELA LIGA MX quepa completo. */
   .appbar { gap: 0.45rem; padding-left: 0.7rem; padding-right: 0.7rem; }
   .appbar-menu { width: 38px; height: 38px; }
   .appbar-logo { width: 36px; height: 36px; }
   .appbar-exit { padding: 0.4rem 0.6rem; min-height: 38px; }
   .appbar-title { font-size: clamp(0.85rem, 4vw, 1.05rem); letter-spacing: 0.02em; }
+}
+@media (max-width: 380px) {
+  .pick-btn { font-size: 0.9rem; }
+  .pick-btn .team-logo-img,
+  .pick-btn .logo-fallback { width: 24px !important; height: 24px !important; }
+  .leader-row { gap: 0.5rem; }
 }
 /* En pantallas muy angostas el botón Salir queda solo con el icono. */
 @media (max-width: 360px) {
