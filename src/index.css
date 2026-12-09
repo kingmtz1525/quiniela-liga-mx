@@ -26,6 +26,9 @@
   --gold: #E2B93B;
   --gold-text: #EBCB63;
   --gold-soft: rgb(226 185 59 / 0.12);
+  --amber: #F5B544;
+  --amber-text: #F6C453;
+  --amber-soft: rgb(245 181 68 / 0.10);
   --err: #ef4444;
   --err-text: #f87171;
   --err-soft: rgb(239 68 68 / 0.08);
@@ -534,6 +537,13 @@ code {
 .row-form .field { flex: 1 1 180px; }
 /* Local y Visita lado a lado en la captura manual (ahorra espacio vertical). */
 .manual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+/* Formulario a mano colapsable (Cesar, 2026-12-08): solo se ve el botón
+   hasta que se despliega; en flujo normal dentro de la tarjeta, sin tapar
+   otros campos ni salirse del contenedor en celular. */
+.manual-toggle { width: 100%; justify-content: space-between; margin-top: 1rem; }
+.manual-toggle-label { display: inline-flex; align-items: center; gap: 0.45rem; min-width: 0; }
+.manual-toggle-chevron { transition: transform 0.15s ease; color: var(--cyan-text); flex-shrink: 0; }
+.manual-toggle[aria-expanded="true"] .manual-toggle-chevron { transform: rotate(180deg); }
 
 .field { display: grid; gap: 0.3rem; }
 .field-label { font-weight: 600; font-size: 0.9rem; }
@@ -806,6 +816,7 @@ code {
   max-width: 760px;
   background: var(--card);
   border: 1px solid var(--line);
+  border-top: 2px solid var(--cyan);
   border-bottom: 0;
   border-radius: 20px 20px 0 0;
   box-shadow: 0 -8px 32px rgb(0 0 0 / 0.5);
@@ -816,10 +827,57 @@ code {
   from { transform: translateY(24px); opacity: 0.6; }
   to { transform: translateY(0); opacity: 1; }
 }
-.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
-.sheet-close { min-height: 40px; padding: 0.4rem 0.85rem; flex-shrink: 0; }
+/* Barra superior sutil (grabber) de la hoja inferior. */
+.sheet-grabber { width: 48px; height: 5px; border-radius: 999px; background: rgb(139 155 180 / 0.45); margin: 0 auto 0.85rem; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+/* Trofeo dorado junto al nombre de la quiniela en la hoja. */
+.sheet-title-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--gold-soft);
+  border: 1px solid rgb(226 185 59 / 0.35);
+  color: var(--gold-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.sheet-title { flex: 1; min-width: 0; }
+.sheet-title > strong { display: block; overflow-wrap: anywhere; }
+.sheet-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; }
+.sheet-code {
+  color: var(--gold-text);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+.sheet-status { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; }
+.sheet-status.is-open { color: var(--accent-text); }
+.sheet-status.is-closed { color: var(--muted); }
+/* Cierre ✕ con buen contraste: marco cuadrado con borde sutil. */
+.sheet-close { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 10px; flex-shrink: 0; }
+.sheet-close:hover { border-color: var(--cyan); color: var(--cyan-text); }
 .sheet-actions { display: grid; gap: 0.5rem; }
 .sheet-actions .btn { width: 100%; }
+/* Administrar es el botón principal: esmeralda con iluminación sutil. */
+.sheet-admin {
+  background: linear-gradient(135deg, #00E676, #00C853);
+  box-shadow: 0 6px 20px rgb(0 230 118 / 0.35);
+}
+.sheet-admin:hover { background: linear-gradient(135deg, #1CEA82, #00D45C); }
+/* Ver como participante (cian) y Copiar link (dorado): ícono con acento
+   y hover limpio. */
+.sheet-action-cyan svg { color: var(--cyan-text); }
+.sheet-action-cyan:hover { border-color: rgb(0 229 255 / 0.55); background: var(--cyan-soft); }
+.sheet-action-gold svg { color: var(--gold-text); }
+.sheet-action-gold:hover { border-color: rgb(226 185 59 / 0.55); background: var(--gold-soft); }
+/* Cerrar quiniela en ámbar suave (también Reabrir, que es el mismo botón). */
+.sheet-action-amber { background: var(--amber-soft); border-color: rgb(245 181 68 / 0.45); color: var(--amber-text); }
+.sheet-action-amber svg { color: var(--amber-text); }
+.sheet-action-amber:hover { background: rgb(245 181 68 / 0.16); border-color: rgb(245 181 68 / 0.65); }
+/* Borrar quiniela al final: borde rojizo discreto, a lo ancho. */
+.sheet-delete { width: 100%; }
 /* Separación clara entre las acciones normales y la destructiva (Borrar). */
 .danger-zone { border-top: 1px solid var(--line); margin-top: 0.5rem; padding-top: 0.75rem; }
 

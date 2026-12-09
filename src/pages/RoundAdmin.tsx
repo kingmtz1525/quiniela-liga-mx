@@ -50,6 +50,7 @@ import {
   BanknoteIcon,
   CheckCircleIcon,
   CheckIcon,
+  ChevronDownIcon,
   CopyIcon,
   EyeIcon,
   LockIcon,
@@ -141,6 +142,9 @@ export default function RoundAdmin() {
   // tiene partidos; el marcador manual y el texto para publicar, cerrados.
   const [importOpen, setImportOpen] = useState(false)
   const importAutoSet = useRef(false)
+  // Formulario a mano colapsable (Cesar, 2026-12-08): nace cerrado; solo se
+  // ve el botón hasta que se despliega. Es solo estado de la vista.
+  const [manualFormOpen, setManualFormOpen] = useState(false)
   const [manualOpen, setManualOpen] = useState<Record<string, boolean>>({})
   const [showShareText, setShowShareText] = useState(false)
   // Confirmación de pago: solo un participante a la vez.
@@ -575,12 +579,28 @@ export default function RoundAdmin() {
                 La liga “Otra” no está en ESPN: agrega el partido a mano abajo.
               </p>
             )}
-            <h3 style={{ marginTop: '1rem', marginBottom: 0 }}>Agregar partido a mano</h3>
-            <p className="muted small" style={{ marginTop: '0.25rem' }}>
-              Para partidos que no están en ESPN (sobre todo de “Otra” liga). Se agrega como
-              partido de {importLeague}. Solo se pueden agregar partidos que empiecen al
-              menos 24 horas después de ahora.
-            </p>
+            {/* Formulario a mano colapsable (Cesar, 2026-12-08): solo se ve el
+                botón hasta que se despliega, para no ocupar espacio si no se
+                usa. Desplegado funciona exactamente igual que antes. */}
+            <button
+              type="button"
+              className="btn btn-ghost manual-toggle"
+              onClick={() => setManualFormOpen((v) => !v)}
+              aria-expanded={manualFormOpen}
+            >
+              <span className="manual-toggle-label">
+                <PlusIcon size={18} />
+                Agregar partido a mano
+              </span>
+              <ChevronDownIcon size={18} className="manual-toggle-chevron" aria-hidden="true" />
+            </button>
+            {manualFormOpen && (
+              <>
+                <p className="muted small" style={{ marginTop: '0.5rem' }}>
+                  Para partidos que no están en ESPN (sobre todo de “Otra” liga). Se agrega como
+                  partido de {importLeague}. Solo se pueden agregar partidos que empiecen al
+                  menos 24 horas después de ahora.
+                </p>
             {/* Local y Visita lado a lado (dos columnas): ahorra espacio vertical. */}
             <div className="manual-grid">
               <Field label="Local">
@@ -619,6 +639,8 @@ export default function RoundAdmin() {
                 Agregar partido
               </Button>
             </div>
+              </>
+            )}
           </>
         )}
       </div>

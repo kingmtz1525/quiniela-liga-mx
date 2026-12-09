@@ -179,12 +179,19 @@ export default function Home() {
             aria-label={`Opciones de ${menuRound.title}`}
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="sheet-grabber" aria-hidden="true" />
             <div className="sheet-head">
-              <div>
+              <span className="sheet-title-icon" aria-hidden="true">
+                <TrophyIcon size={22} />
+              </span>
+              <div className="sheet-title">
                 <strong>{menuRound.title}</strong>
-                <p className="muted small" style={{ margin: 0 }}>
-                  Código <code>{menuRound.code}</code> ·{' '}
-                  {menuRound.status === 'open' ? 'Abierta' : 'Cerrada'}
+                <p className="muted small sheet-meta" style={{ margin: 0 }}>
+                  Código <code className="sheet-code">{menuRound.code}</code> ·{' '}
+                  <span className={`sheet-status ${menuRound.status === 'open' ? 'is-open' : 'is-closed'}`}>
+                    <span className="status-dot" aria-hidden="true" />
+                    {menuRound.status === 'open' ? 'Abierta' : 'Cerrada'}
+                  </span>
                 </p>
               </div>
               <button
@@ -197,7 +204,7 @@ export default function Home() {
               </button>
             </div>
             <div className="sheet-actions">
-              <Link className="btn btn-primary" to={`/admin/${menuRound.id}`}>
+              <Link className="btn btn-primary sheet-admin" to={`/admin/${menuRound.id}`}>
                 <SlidersIcon size={18} />
                 Administrar
               </Link>
@@ -210,15 +217,15 @@ export default function Home() {
                   marca que se viene del admin para mostrar arriba la
                   franja "Volver a administrar" (el link público normal,
                   sin ese parámetro, no la muestra). */}
-              <a className="btn btn-ghost" href={`/q/${menuRound.code}?vista=admin`}>
+              <a className="btn btn-ghost sheet-action-cyan" href={`/q/${menuRound.code}?vista=admin`}>
                 <EyeIcon size={18} />
                 Ver como participante
               </a>
-              <button type="button" className="btn btn-ghost" onClick={() => copyLink(menuRound)}>
+              <button type="button" className="btn btn-ghost sheet-action-gold" onClick={() => copyLink(menuRound)}>
                 <LinkIcon size={18} />
                 Copiar link
               </button>
-              <button type="button" className="btn btn-ghost" onClick={() => void toggleStatus(menuRound)}>
+              <button type="button" className="btn btn-ghost sheet-action-amber" onClick={() => void toggleStatus(menuRound)}>
                 {menuRound.status === 'open' ? (
                   <>
                     <LockIcon size={18} />
@@ -235,7 +242,7 @@ export default function Home() {
             {/* Zona peligrosa: la acción destructiva va separada de las
                 normales, con su propio bloque y en rojo. */}
             <div className="danger-zone">
-              <button type="button" className="btn btn-danger" style={{ width: '100%' }} onClick={() => void remove(menuRound)}>
+              <button type="button" className="btn btn-danger sheet-delete" onClick={() => void remove(menuRound)}>
                 <TrashIcon size={18} />
                 Borrar quiniela
               </button>
