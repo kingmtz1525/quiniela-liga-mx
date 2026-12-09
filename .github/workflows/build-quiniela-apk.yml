@@ -1,4 +1,4 @@
-name: Build Quiniela Liga MX APK
+name: Build Quinielas MX APK
 
 on:
   push:
@@ -36,7 +36,7 @@ jobs:
       - name: Download app icon
         run: |
           mkdir -p resources
-          curl -fsSL https://quiniela-liga-mx-2xg.pages.dev/pwa-512.png -o resources/icon.png
+          curl -fsSL https://quinielas-mx.pages.dev/pwa-512.png -o resources/icon.png
           file resources/icon.png
       - name: Add Android platform
         run: npx cap add android
@@ -76,11 +76,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="quiniela-apk-v1.0.0"
+          TAG="quiniela-apk-v1.1.0"
           APK=$(ls android/app/build/outputs/apk/*/app-*.apk | head -1)
-          cp "$APK" Quiniela-Liga-MX.apk
+          cp "$APK" Quinielas-MX.apk
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" Quiniela-Liga-MX.apk --clobber
           else
-            gh release create "$TAG" --title "Quiniela Liga MX v1.0.0" --notes "APK instalable (WebView del sistema, no necesita abrir Chrome) de Quiniela Liga MX. Carga el sitio en vivo https://quiniela-liga-mx-2xg.pages.dev" Quiniela-Liga-MX.apk
+            gh release create "$TAG" --title "Quinielas MX v1.1.0" --notes "APK instalable (WebView del sistema, no necesita abrir Chrome) de Quinielas MX. Carga el sitio en vivo https://quinielas-mx.pages.dev" Quinielas-MX.apk
           fi
