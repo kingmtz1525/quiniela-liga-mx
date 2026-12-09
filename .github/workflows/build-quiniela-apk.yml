@@ -80,7 +80,7 @@ jobs:
           APK=$(ls android/app/build/outputs/apk/*/app-*.apk | head -1)
           cp "$APK" Quinielas-MX.apk
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" Quiniela-Liga-MX.apk --clobber
+            gh release upload "$TAG" Quinielas-MX.apk --clobber
           else
             gh release create "$TAG" --title "Quinielas MX v1.1.0" --notes "APK instalable (WebView del sistema, no necesita abrir Chrome) de Quinielas MX. Carga el sitio en vivo https://quinielas-mx.pages.dev" Quinielas-MX.apk
           fi
