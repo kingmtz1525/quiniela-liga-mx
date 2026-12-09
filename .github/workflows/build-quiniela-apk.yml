@@ -19,31 +19,46 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
+
       - name: Install dependencies
         run: npm ci
+
       - name: Build web app
         run: npm run build
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
+
       - name: Download app icon
         run: |
           mkdir -p resources
           curl -fsSL https://quinielas-mx.pages.dev/pwa-512.png -o resources/icon.png
           file resources/icon.png
+
       - name: Add Android platform
         run: npx cap add android
+
+      - name: Set version code and name
+        run: |
+          sed -i 's/versionCode [0-9]*/versionCode 10200/' android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "1.2.0"/' android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+
       - name: Sync web assets
         run: npx cap sync android
+
       - name: Generate launcher icons and splash
         run: npm run android-icons
+
       - name: Check signing secrets
         id: signing
         run: |
@@ -52,35 +67,39 @@ jobs:
           else
             echo "has_secrets=false" >> "$GITHUB_OUTPUT"
           fi
+
       - name: Restore signing keystore
         if: steps.signing.outputs.has_secrets == 'true'
         run: echo "${{ secrets.Q_KEYSTORE_B64 }}" | base64 -d > android/app/quiniela.keystore
+
       - name: Build release APK (signed)
         if: steps.signing.outputs.has_secrets == 'true'
         run: |
           cd android
-          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=${{ github.workspace }}/android/app/quiniela.keystore -Pandroid.injected.signing.store.password="${{ secrets.Q_STORE_PASS }}" -Pandroid.injected.signing.key.alias=quiniela -Pandroid.injected.signing.key.password="${{ secrets.Q_KEY_PASS }}"
+          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=${{ github.workspace }}/android/app/quiniela.keystore -Pandroid.injected.signing.store.password=${{ secrets.Q_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.Q_KEY_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.Q_KEY_PASSWORD }}
+
       - name: Build debug APK (no signing secrets yet)
         if: steps.signing.outputs.has_secrets != 'true'
         run: |
           cd android
           ./gradlew assembleDebug
+
+      - name: Locate APK
+        run: |
+          APK=$(find android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          echo "APK=$APK" >> "$GITHUB_ENV"
+          ls -lh "$APK"
+
       - name: Verify APK
         run: |
-          APK=$(ls android/app/build/outputs/apk/*/app-*.apk | head -1)
-          echo "APK: $APK"
-          ls -lh "$APK"
-          AAPT=$(ls -d $ANDROID_HOME/build-tools/*/aapt | sort -V | tail -1)
+          AAPT=$(ls -d $ANDROID_HOME/build-tools/*/aapt | sort -V | tail -n 1)
+          APK="$APK"
           "$AAPT" dump badging "$APK" | grep -E "^(package|application-label|launchable-activity)"
+          "$AAPT" dump badging "$APK" | grep -q "versionCode='10200'"
+
       - name: Publish APK as release
+        run: |
+          TAG="quiniela-apk-v1.2.0"
+          gh release create "$TAG" --title "Quinielas MX v1.2.0" --notes "APK instalable (WebView del sistema, no necesita abrir Chrome) de Quinielas MX. Carga el sitio en vivo https://quinielas-mx.pages.dev. Novedades v1.2.0: boton atras para regresar entre pantallas y doble pulsacion para salir; contenido a altura coherente bajo el divisor." Quinielas-MX.apk
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="quiniela-apk-v1.1.0"
-          APK=$(ls android/app/build/outputs/apk/*/app-*.apk | head -1)
-          cp "$APK" Quinielas-MX.apk
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" Quinielas-MX.apk --clobber
-          else
-            gh release create "$TAG" --title "Quinielas MX v1.1.0" --notes "APK instalable (WebView del sistema, no necesita abrir Chrome) de Quinielas MX. Carga el sitio en vivo https://quinielas-mx.pages.dev" Quinielas-MX.apk
-          fi
