@@ -460,6 +460,34 @@ export default function QuinielaPage() {
             </div>
           )}
 
+          {/* CTA formal de confirmar pago por WhatsApp tras enviar (Cesar,
+              2026-12-08): paso inmediato después de la quiniela bloqueada,
+              antes del bloque de pago. Solo cuando el pago está pendiente;
+              con el pago confirmado se muestra la línea "Pago confirmado".
+              Reutiliza el mismo enlace wa.me del botón del bloque de pago. */}
+          {me && locked && !isPaid(me) && (
+            <div className="card pay-cta">
+              <h2 className="confirm-title">
+                <MessageCircleIcon size={20} />
+                Confirma tu pago por WhatsApp
+              </h2>
+              <p className="muted">
+                Tu quiniela fue enviada correctamente. Confirma tu pago por WhatsApp para que tu
+                quiniela participe por el premio. Sin el pago confirmado, tu quiniela no entra
+                en la disputa del premio.
+              </p>
+              <a
+                className="btn btn-primary btn-block"
+                href={paymentWhatsAppUrl(me.name, round.title, round.code)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircleIcon size={18} />
+                Confirmar mi pago por WhatsApp
+              </a>
+            </div>
+          )}
+
           {/* Pago de participación: vive SOLO aquí, en Jornada, cuando el
               participante aún no pagó (bloqueado o no). En Tabla solo hay
               un aviso compacto con acción rápida que lleva aquí; en Mi
