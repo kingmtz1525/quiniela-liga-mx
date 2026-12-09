@@ -53,6 +53,7 @@ import {
   ChevronDownIcon,
   CopyIcon,
   EyeIcon,
+  LinkIcon,
   LockIcon,
   MessageCircleIcon,
   MinusIcon,
@@ -487,31 +488,25 @@ export default function RoundAdmin() {
         <h1>{round.title}</h1>
         <span className="round-code">{round.code}</span>
       </div>
-      <p className="muted">
-        Enlace listo para grupo ·{' '}
-        <button type="button" className="link-gold" onClick={copyLink}>
+      {/* Acciones rápidas de la cabecera: copiar link, sincronizar ESPN
+          y ver como participante (con ?vista=admin la vista muestra la
+          franja "Volver a administrar"). */}
+      <div className="round-actions">
+        <button type="button" className="btn btn-ghost" onClick={copyLink}>
+          <LinkIcon size={18} />
           Copiar link
         </button>
-      </p>
-      {/* Ver como participante: enlace normal con ?vista=admin para que la
-          vista del participante muestre arriba la franja "Volver a
-          administrar" y se pueda regresar sin cerrar ni recargar. */}
-      <a className="btn btn-ghost" href={`/q/${round.code}?vista=admin`}>
-        <EyeIcon size={18} />
-        Ver como participante
-      </a>
+        <Button busy={syncBusy} onClick={() => void syncNow()}>
+          <RefreshIcon size={18} />
+          Sincronizar ESPN
+        </Button>
+        <a className="btn btn-ghost" href={`/q/${round.code}?vista=admin`}>
+          <EyeIcon size={18} />
+          Ver como participante
+        </a>
+      </div>
       {error && <p className="bad">{error}</p>}
       {notice && <p className="good">{notice}</p>}
-
-      <div className="card">
-        <Button busy={syncBusy} className="btn-block" onClick={() => void syncNow()}>
-          <RefreshIcon size={18} />
-          Sincronizar resultados ahora
-        </Button>
-        <p className="muted small" style={{ marginBottom: 0 }}>
-          Resultados automáticos con ESPN.
-        </p>
-      </div>
 
       <div className="card">
         <div className="org-head">
@@ -523,13 +518,9 @@ export default function RoundAdmin() {
         </div>
         {importOpen && (
           <>
-            {/* Selector de liga personalizado (LeagueSelect): el <select>
-                nativo no se puede estilizar ni mostrar logos. Va en un
-                div.field (no en <Field>, que es un <label> y no puede
-                contener un botón) con el mismo aspecto visual. Guarda
-                exactamente el mismo valor: el nombre de la liga. */}
-            {/* Liga y Fecha lado a lado (dos columnas), como el diseño de
-                referencia del panel de jornada. */}
+            {/* Selector de liga propio (no <select> nativo): mismo valor,
+                con logo de cada liga. */}
+            {/* Liga y Fecha lado a lado (dos columnas). */}
             <div className="import-grid" style={{ marginTop: '0.75rem' }}>
               <div className="field">
                 <span className="field-label">Liga</span>
@@ -598,9 +589,8 @@ export default function RoundAdmin() {
                 La liga “Otra” no está en ESPN: agrega el partido a mano abajo.
               </p>
             )}
-            {/* Formulario a mano colapsable (Cesar, 2026-12-08): solo se ve el
-                botón hasta que se despliega, para no ocupar espacio si no se
-                usa. Desplegado funciona exactamente igual que antes. */}
+            {/* Formulario a mano colapsable: solo se ve el botón hasta que
+                se despliega. */}
             <button
               type="button"
               className="btn btn-ghost manual-toggle"
@@ -615,63 +605,84 @@ export default function RoundAdmin() {
             </button>
             {manualFormOpen && (
               <>
-                <h3 className="h-gold" style={{ marginTop: '1rem' }}>Manual</h3>
-                <p className="muted small" style={{ marginTop: '0.5rem' }}>
-                  Para partidos que no están en ESPN (sobre todo de “Otra” liga). Se agrega como
-                  partido de {importLeague}. Solo se pueden agregar partidos que empiecen al
-                  menos 24 horas después de ahora.
-                </p>
-            {/* Local y Visita lado a lado (dos columnas): ahorra espacio vertical. */}
-            <div className="manual-grid">
-              <Field label="Local">
-                <input
-                  type="text"
-                  className="input"
-                  value={manualHome}
-                  onChange={(e) => setManualHome(e.target.value)}
-                  placeholder="Ej. Real Madrid"
-                  maxLength={80}
-                />
-              </Field>
-              <Field label="Visita">
-                <input
-                  type="text"
-                  className="input"
-                  value={manualAway}
-                  onChange={(e) => setManualAway(e.target.value)}
-                  placeholder="Ej. Barcelona"
-                  maxLength={80}
-                />
-              </Field>
-            </div>
-            <div style={{ marginTop: '0.75rem' }}>
-              <Field label="Fecha y hora">
-                <input
-                  type="datetime-local"
-                  className="input input--date"
-                  value={manualKickoff}
-                  min={manualMinKickoff}
-                  onChange={(e) => setManualKickoff(e.target.value)}
-                />
-              </Field>
-            </div>
-            <div style={{ marginTop: '0.75rem' }}>
-              <Button busy={manualBusy} className="btn-block" onClick={() => void addManual()}>
-                <PlusIcon size={18} />
-                Agregar partido
-              </Button>
-            </div>
+                {/* Local y Visita lado a lado (dos columnas). */}
+                <div className="manual-grid">
+                  <Field label="Local">
+                    <input
+                      type="text"
+                      className="input"
+                      value={manualHome}
+                      onChange={(e) => setManualHome(e.target.value)}
+                      placeholder="Ej. Real Madrid"
+                      maxLength={80}
+                    />
+                  </Field>
+                  <Field label="Visita">
+                    <input
+                      type="text"
+                      className="input"
+                      value={manualAway}
+                      onChange={(e) => setManualAway(e.target.value)}
+                      placeholder="Ej. Barcelona"
+                      maxLength={80}
+                    />
+                  </Field>
+                </div>
+                <div style={{ marginTop: '0.75rem' }}>
+                  <Field label="Fecha y hora">
+                    <input
+                      type="datetime-local"
+                      className="input input--date"
+                      value={manualKickoff}
+                      min={manualMinKickoff}
+                      onChange={(e) => setManualKickoff(e.target.value)}
+                    />
+                  </Field>
+                </div>
+                <div style={{ marginTop: '0.75rem' }}>
+                  <Button busy={manualBusy} className="btn-block" onClick={() => void addManual()}>
+                    <PlusIcon size={18} />
+                    Agregar partido
+                  </Button>
+                </div>
               </>
             )}
           </>
         )}
       </div>
 
-      <div className="card">
-        <h2>Partidos ({matches.length})</h2>
+      {/* Resumen de la jornada en una línea: partidos, participantes,
+          terminados y bote (pagados × $30 − $70 admin, en dorado). */}
+      <div className="card round-summary">
+        <WinnerBanner winner={winner} />
+        <p className="round-summary-line">
+          <span>
+            Partidos <strong>{matches.length}</strong>
+          </span>
+          <span>
+            Participantes <strong>{participants.length}</strong>
+          </span>
+          <span>
+            {finishedCount}/{matches.length} terminados
+          </span>
+          <span className="round-pot">
+            Bote: {pot.participantes} × ${ENTRY_FEE_MXN} − ${ADMIN_FEE_MXN} = $
+            {pot.premio}
+          </span>
+          {pot.pendientes > 0 && (
+            <span className="muted small">
+              ({pot.pendientes} pendiente{pot.pendientes === 1 ? '' : 's'})
+            </span>
+          )}
+        </p>
         {matches.length === 0 && (
           <p className="muted" style={{ marginBottom: 0 }}>
-            Aún no hay partidos. Búscalos arriba en ESPN o agrégalos a mano.
+            Aún no hay partidos. Búscalos en ESPN o agrégalos a mano.
+          </p>
+        )}
+        {participants.length === 0 && (
+          <p className="muted" style={{ marginBottom: 0 }}>
+            Aún no ha entrado nadie a la quiniela.
           </p>
         )}
       </div>
@@ -784,26 +795,6 @@ export default function RoundAdmin() {
         })}
       </div>
 
-      {/* Tabla y participantes fusionados en una sola lista: posición, nombre,
-          puntos, estado y pronósticos en línea. Solo lectura: no hay botones
-          de edición, borrado ni cambio de pronósticos en esta vista. */}
-      <div className="card">
-        <h2 className="h-gold">Participantes ({participants.length})</h2>
-        <WinnerBanner winner={winner} />
-        <p className="muted small">
-          Solo lectura · {finishedCount}/{matches.length} partidos terminados · 1 punto por acertar quién gana.
-        </p>
-        <p className="muted">
-          Bote: {pot.participantes} pagados × ${ENTRY_FEE_MXN} − ${ADMIN_FEE_MXN} admin ={' '}
-          <strong>${pot.premio} de premio</strong>
-          {pot.pendientes > 0 && ` (${pot.pendientes} pendiente${pot.pendientes === 1 ? '' : 's'})`}
-        </p>
-        {participants.length === 0 && (
-          <p className="muted" style={{ marginBottom: 0 }}>
-            Aún no ha entrado nadie a la quiniela.
-          </p>
-        )}
-      </div>
       {participants.length > 0 && (
         <div className="stack">
           {standings.map((row, i) => {
@@ -917,6 +908,8 @@ export default function RoundAdmin() {
             <MessageCircleIcon size={18} />
             Compartir por WhatsApp
           </button>
+        </div>
+        <div className="publish-grid">
           <button type="button" className="btn btn-ghost" onClick={copyText}>
             <CopyIcon size={18} />
             Copiar texto

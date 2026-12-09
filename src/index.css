@@ -531,11 +531,6 @@ code {
 /* Encabezado de sección pegado arriba de su tarjeta (Partidos,
    Participantes, Publicar tabla): el h2 global trae 1.4rem arriba. */
 .card > h2:first-child { margin-top: 0; }
-/* Encabezado de sección dorado (Participantes, Manual): texto y tick
-   en dorado, como el diseño de referencia del panel de jornada. */
-.h-gold { color: var(--gold-text); }
-.h-gold::before { background: var(--gold); }
-
 /* ---- Botones ---- */
 .btn {
   display: inline-flex;
@@ -561,7 +556,7 @@ code {
 .btn-danger { background: var(--err-soft); color: var(--err-text); border-color: rgb(239 68 68 / 0.4); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
-/* Botón a lo ancho (Sincronizar, Buscar partidos, Agregar partido):
+/* Botón a lo ancho (Buscar partidos, Agregar partido):
    en el diseño de referencia del panel de jornada son de ancho completo. */
 .btn-block { width: 100%; }
 /* Encabezado de la quiniela en el panel de jornada: título + insignia
@@ -580,17 +575,15 @@ code {
   padding: 0.2rem 0.6rem;
   white-space: nowrap;
 }
-/* "Copiar link" dorado y subrayado, como el diseño de referencia. */
-.link-gold {
-  color: var(--gold-text);
-  font-weight: 700;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  text-decoration: underline;
-  font-size: inherit;
-}
+/* Acciones rápidas de la cabecera de jornada: copiar link, sincronizar
+   ESPN y ver como participante, en una fila compacta que envuelve. */
+.round-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+/* Resumen de jornada en una línea: partidos, participantes, terminados
+   y bote (pagados × $30 − $70 admin, en dorado). */
+.round-summary-line { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; align-items: baseline; margin: 0; }
+.round-summary-line .round-pot { color: var(--gold-text); font-weight: 700; }
+/* Publicar tabla: Copiar texto y Ver texto lado a lado en dos columnas. */
+.publish-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem; }
 
 /* ---- Tarjeta digital de pago por transferencia (BBVA Débito) ---- */
 /* Se conserva el diseño azul de la tarjeta BBVA: es la identidad del
