@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom'
 import {
   addManualMatch,
   addMatches,
-  confirmPayment,
   deleteMatch,
   loadMatches,
   loadParticipants,
@@ -17,16 +16,13 @@ import { syncRound, fetchScoreboard } from '../lib/espn'
 import {
   ADMIN_FEE_MXN,
   addMatchRejectionReason,
-  avatarHue,
   buildMatchFinishedText,
-  buildQuinielaRows,
   buildStandingsText,
   canAddMatch,
   computeStandings,
   computeWinner,
   ENTRY_FEE_MXN,
   espnSlugForLeague,
-  isLocked,
   isPaid,
   leagueOf,
   matchFinalText,
@@ -42,19 +38,16 @@ import {
 } from '../lib/quiniela'
 import { Button, Field } from '../ui/ui'
 import { LeagueSelect } from '../ui/LeagueSelect'
-import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
+import { TeamLogo } from '../ui/TeamLogo'
 import { WinnerBanner } from '../ui/WinnerBanner'
 import { versusGradient } from '../lib/teamTheme'
 import {
   ArrowLeftIcon,
-  BanknoteIcon,
-  CheckCircleIcon,
   CheckIcon,
   ChevronDownIcon,
   CopyIcon,
   EyeIcon,
   LinkIcon,
-  LockIcon,
   MessageCircleIcon,
   MinusIcon,
   PlusIcon,
@@ -62,8 +55,6 @@ import {
   SearchIcon,
   SendIcon,
   TrashIcon,
-  TrophyIcon,
-  XIcon,
 } from '../ui/icons'
 
 function formatKickoff(iso: string): string {
@@ -149,8 +140,6 @@ export default function RoundAdmin() {
   const [manualFormOpen, setManualFormOpen] = useState(false)
   const [manualOpen, setManualOpen] = useState<Record<string, boolean>>({})
   const [showShareText, setShowShareText] = useState(false)
-  // Confirmación de pago: solo un participante a la vez.
-  const [confirmingId, setConfirmingId] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
     if (!roundId) return
@@ -213,20 +202,6 @@ export default function RoundAdmin() {
     () => computeWinner(participants, matches, picks, paidCount, participants.length - paidCount),
     [participants, matches, picks, paidCount],
   )
-  // Pronóstico por partido de cada participante (solo lectura, para el
-  // apartado del organizador).
-  const picksByParticipant = useMemo(() => {
-    const map = new Map<string, Map<string, Pick>>()
-    for (const k of picks) {
-      let byMatch = map.get(k.participant_id)
-      if (!byMatch) {
-        byMatch = new Map()
-        map.set(k.participant_id, byMatch)
-      }
-      byMatch.set(k.match_id, k.pick)
-    }
-    return map
-  }, [picks])
   // Conteo de pronósticos por partido, para la línea compacta de cada tarjeta.
   const pickCounts = useMemo(() => {
     const map = new Map<string, Record<Pick, number>>()
@@ -408,24 +383,6 @@ export default function RoundAdmin() {
       await refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo borrar el partido.')
-    }
-  }
-
-  // Confirma el pago de un participante (RPC de la migración 0005, solo
-  // pone payment_status='confirmado'). El aviso llega por WhatsApp: el
-  // participante avisa con el mensaje prellenado (en efectivo no hay
-  // comprobante, solo confirma el pago).
-  async function confirmPay(p: Participant) {
-    setConfirmingId(p.id)
-    setError(null)
-    try {
-      const updated = await confirmPayment(p.id)
-      setParticipants((prev) => prev.map((x) => (x.id === updated.id ? updated : x)))
-      setNotice(`Pago de ${updated.name} confirmado.`)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo confirmar el pago.')
-    } finally {
-      setConfirmingId(null)
     }
   }
 
@@ -795,107 +752,6 @@ export default function RoundAdmin() {
         })}
       </div>
 
-      {participants.length > 0 && (
-        <div className="stack">
-          {standings.map((row, i) => {
-            const p = row.participant
-            const sent = isLocked(p)
-            const rows = buildQuinielaRows(
-              matches,
-              picksByParticipant.get(p.id) ?? new Map(),
-            )
-            return (
-              <div key={p.id} className="card">
-                <div className="org-head">
-                  <span className="standings-name">
-                    <Medal place={i} />
-                    <Avatar name={p.name} size={36} ring={`hsl(${avatarHue(p.name)} 85% 60%)`} />
-                    <strong>{p.name}</strong>
-                    {winner.winners.some((w) => w.participant.id === p.id) && (
-                      <span className="org-badge org-badge-winner">
-                        <TrophyIcon size={14} />
-                        Ganador
-                      </span>
-                    )}
-                  </span>
-                  <span className={`org-badge ${sent ? 'org-badge-sent' : 'org-badge-pending'}`}>
-                    {sent ? (
-                      <>
-                        <LockIcon size={14} />
-                        Enviada
-                      </>
-                    ) : (
-                      'Sin enviar'
-                    )}
-                  </span>
-                  <span className="standings-points">
-                    {row.points}
-                    <small style={{ fontSize: '0.7rem' }}> pts</small>
-                  </span>
-                </div>
-                {/* Estado del pago: solo el organizador puede confirmarlo
-                    (RPC de la 0005). Sin confirmación no participa por el premio. */}
-                <div className="org-head">
-                  <span className={`org-badge ${isPaid(p) ? 'org-badge-sent' : 'org-badge-pending'}`}>
-                    {isPaid(p) ? (
-                      <>
-                        <CheckCircleIcon size={14} />
-                        Pago confirmado
-                      </>
-                    ) : (
-                      <>
-                        <BanknoteIcon size={14} />
-                        Pago pendiente
-                      </>
-                    )}
-                  </span>
-                  {!isPaid(p) && (
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      disabled={confirmingId === p.id}
-                      onClick={() => void confirmPay(p)}
-                    >
-                      <CheckIcon size={18} />
-                      {confirmingId === p.id ? 'Confirmando…' : 'Confirmar pago'}
-                    </button>
-                  )}
-                </div>
-                {rows.map((r) => {
-                  const done = r.match.status === 'finished'
-                  return (
-                    <p key={r.match.id} className="my-line small">
-                      <span>
-                        {r.match.home_short ?? r.match.home_team} vs {r.match.away_short ?? r.match.away_team}
-                        {done && (
-                          <span className="muted">
-                            {' '}
-                            · {r.match.home_score}-{r.match.away_score}
-                          </span>
-                        )}
-                      </span>
-                      <span>
-                        {r.pick ? PICK_LABEL[r.pick] : '—'}{' '}
-                        {done ? (
-                          r.hit === true ? (
-                            <CheckIcon size={14} className="inline-icon" />
-                          ) : r.pick ? (
-                            <XIcon size={14} className="inline-icon" />
-                          ) : (
-                            '· sin pronóstico'
-                          )
-                        ) : (
-                          ''
-                        )}
-                      </span>
-                    </p>
-                  )
-                })}
-              </div>
-            )
-          })}
-        </div>
-      )}
 
       <div className="card">
         <h2>Publicar tabla</h2>
