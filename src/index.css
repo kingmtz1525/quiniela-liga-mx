@@ -1559,9 +1559,33 @@ code {
   padding: 0.8rem 0.95rem;
   border: 1px solid rgb(226 185 59 / 0.55);
   background: var(--gold-soft);
+  animation: pay-reminder-pulse 1.8s ease-in-out infinite;
 }
-.pay-reminder > svg { color: var(--gold); flex-shrink: 0; margin-top: 0.1rem; }
+.pay-reminder > svg {
+  color: var(--gold);
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+  animation: pay-reminder-icon 1.8s ease-in-out infinite;
+}
 .pay-reminder p { margin: 0; }
+/* Parpadeo suave en colores del recordatorio de pago (Cesar, 2026-12-08):
+   el borde y el brillo pulsan entre dorado/ámbar y esmeralda, y el ícono
+   entre dorado y esmeralda; ciclo lento de 1.8 s. Solo cambia color y
+   brillo, nunca tamaño ni posición, para no mover nada. */
+@keyframes pay-reminder-pulse {
+  0%, 100% {
+    border-color: rgb(226 185 59 / 0.55);
+    box-shadow: 0 0 0 rgb(0 0 0 / 0);
+  }
+  50% {
+    border-color: rgb(0 230 118 / 0.75);
+    box-shadow: 0 0 20px rgb(0 230 118 / 0.28);
+  }
+}
+@keyframes pay-reminder-icon {
+  0%, 100% { color: var(--gold); }
+  50% { color: var(--accent); }
+}
 
 /* Aviso compacto de pago (Tabla): solo texto + acción rápida a Jornada. */
 .payment-notice {
@@ -1741,5 +1765,7 @@ code {
 @media (prefers-reduced-motion: reduce) {
   .badge-live::before { animation: none; }
   .sheet { animation: none; }
+  .pay-reminder { animation: none; }
+  .pay-reminder > svg { animation: none; }
   * { transition-duration: 0.01ms !important; }
 }

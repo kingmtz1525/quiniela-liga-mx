@@ -91,6 +91,7 @@ export default function QuinielaPage() {
   const [submitted, setSubmitted] = useState(false)
   const [tab, setTab] = useState<Tab>('jornada')
   const confirmRef = useRef<HTMLDivElement | null>(null)
+  const reminderRef = useRef<HTMLDivElement | null>(null)
   // Tarjeta descargable de Mi Quiniela.
   const cardRef = useRef<HTMLDivElement | null>(null)
   // Instancia oculta de la tarjeta a 1080 px para la captura: es la que se
@@ -284,7 +285,17 @@ export default function QuinielaPage() {
       setParticipants((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
       setSubmitted(true)
       setNotice(null)
-      window.setTimeout(() => confirmRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+      // Tras enviar, llevar la pantalla justo al recordatorio de pago
+      // (Cesar, 2026-12-08); si el pago ya está confirmado no hay
+      // recordatorio y se vuelve a la tarjeta de confirmación.
+      window.setTimeout(
+        () =>
+          (reminderRef.current ?? confirmRef.current)?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          }),
+        50,
+      )
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo enviar tu quiniela.')
     } finally {
@@ -468,7 +479,7 @@ export default function QuinielaPage() {
               (BBVA + copiar + WhatsApp) vive ahora debajo de la lista de
               partidos, en un solo lugar. */}
           {me && locked && !isPaid(me) && (
-            <div className="card pay-reminder">
+            <div className="card pay-reminder" ref={reminderRef}>
               <TrophyIcon size={20} />
               <p>Quiniela enviada. No olvides registrar tu pago de $30 para participar por el premio.</p>
             </div>
