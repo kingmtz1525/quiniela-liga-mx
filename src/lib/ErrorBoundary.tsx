@@ -13,7 +13,7 @@ export class ErrorBoundary extends Component<
   render() {
     if (this.state.error) {
       return (
-        <div className="page">
+        <div className="page page--safe">
           <div className="card">
             <h1>Algo falló</h1>
             <p className="muted">Cierra y vuelve a abrir la app. Si sigue, avísale a Cesar.</p>

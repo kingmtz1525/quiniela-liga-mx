@@ -4,6 +4,7 @@ import App from './App'
 import './index.css'
 import { registerSW } from 'virtual:pwa-register'
 import { ErrorBoundary } from './lib/ErrorBoundary'
+import { BackButtonHandler } from './ui/BackButtonHandler'
 
 document.addEventListener('contextmenu', (e) => {
   const t = e.target as HTMLElement | null
@@ -17,5 +18,6 @@ createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
       <App />
     </ErrorBoundary>
+    <BackButtonHandler />
   </StrictMode>,
 )

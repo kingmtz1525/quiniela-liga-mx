@@ -6,6 +6,7 @@
 // cinco botones en línea dentro de cada tarjeta.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { registerOverlayCloser } from '../lib/backButton'
 import { createRound, deleteRound, listRounds, setRoundStatus } from '../lib/data'
 import type { Round } from '../lib/quiniela'
 import { Button, Field } from '../ui/ui'
@@ -54,6 +55,11 @@ export default function Home() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+  }, [menuRound])
+  // Botón atrás de Android (APK): cierra la hoja de opciones antes de volver atrás.
+  useEffect(() => {
+    if (!menuRound) return
+    return registerOverlayCloser(() => setMenuRound(null))
   }, [menuRound])
 
   async function submit(e: FormEvent) {

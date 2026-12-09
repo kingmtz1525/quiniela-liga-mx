@@ -319,10 +319,10 @@ export default function QuinielaPage() {
     }
   }
 
-  if (loading) return <div className="page muted">Cargando la quiniela…</div>
+  if (loading) return <div className="page page--safe muted">Cargando la quiniela…</div>
   if (!round) {
     return (
-      <div className="page">
+      <div className="page page--safe">
         <div className="card">
           <h1>Quiniela no encontrada</h1>
           <p className="muted">Revisa que el link esté completo o pídele a Cesar que te lo vuelva a mandar.</p>
@@ -339,7 +339,7 @@ export default function QuinielaPage() {
   const adminPreview = isAdminPreview(window.location.search)
 
   return (
-    <div className="page quiniela-page">
+    <div className="page quiniela-page page--safe">
       {adminPreview && (
         <div className="admin-preview-bar">
           <span className="admin-preview-label">

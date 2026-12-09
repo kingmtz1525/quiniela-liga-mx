@@ -118,12 +118,16 @@ code {
 .content { max-width: 760px; margin: 0 auto; padding: 0 0.9rem 3rem; }
 /* .page es la raíz de TODAS las pantallas (admin: Quinielas, Pagos,
    Registradas, panel de jornada; participante: las 3 pestañas; más los
-   estados de carga y el ErrorBoundary). Su relleno superior usa --safe-top
-   (inset real + mínimo de 24px en táctil) más una base de 0.9rem: antes
-   era solo 1rem fijo, así que en el teléfono el primer contenido (hero,
-   franja "Volver a administrar", primera tarjeta) empezaba bajo la barra
-   de notificaciones. En escritorio queda prácticamente igual que antes. */
-.page { max-width: 760px; margin: 0 auto; padding: calc(var(--safe-top) + 0.9rem) 0.9rem 3rem; }
+   estados de carga y el ErrorBoundary). Su relleno superior es solo la
+   base de 0.9rem: el --safe-top NO va aquí, porque bajo el appbar (que
+   ya trae su propio safe-top y es sticky) se contaba dos veces y el
+   contenido quedaba ~38px bajo el divisor cian→esmeralda→dorado. Las
+   pantallas SIN appbar usan .page--safe, que sí suma el safe-top. */
+.page { max-width: 760px; margin: 0 auto; padding: 0.9rem 0.9rem 3rem; }
+/* Pantallas sin appbar (carga inicial, ErrorBoundary y la vista pública
+   del participante /q/<código>): sin el appbar no hay nada que libre la
+   barra de notificaciones, así que .page sí necesita el safe-top. */
+.page--safe { padding-top: calc(var(--safe-top) + 0.9rem); }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
 .good { color: var(--accent-text); }
@@ -1765,6 +1769,26 @@ code {
 @media (max-width: 360px) {
   .appbar-exit-text { display: none; }
   .appbar-exit { padding: 0.4rem 0.55rem; }
+}
+
+/* Aviso "Pulsa de nuevo para salir" del botón atrás en la APK (Capacitor):
+   píldora fija abajo, por encima de todo, sin interceptar toques. */
+.back-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 100;
+  background: var(--card-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.55rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

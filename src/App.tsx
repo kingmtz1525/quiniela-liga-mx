@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
+import { registerOverlayCloser } from './lib/backButton'
 import { countPendingPayments, countSubmittedQuinielas } from './lib/data'
 import Login from './pages/Login'
 import Home from './pages/Home'
@@ -55,6 +56,11 @@ function AdminShell({ session }: { session: Session }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+  }, [drawerOpen])
+  // Botón atrás de Android (APK): cierra el menú antes de volver atrás.
+  useEffect(() => {
+    if (!drawerOpen) return
+    return registerOverlayCloser(() => setDrawerOpen(false))
   }, [drawerOpen])
 
   return (
@@ -199,7 +205,7 @@ export default function App() {
     )
   }
 
-  if (!ready) return <div className="page muted">Cargando…</div>
+  if (!ready) return <div className="page page--safe muted">Cargando…</div>
   if (!session) return <Login />
   return (
     <BrowserRouter>
