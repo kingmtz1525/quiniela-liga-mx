@@ -1469,6 +1469,13 @@ code {
 .org-badge-sent { background: var(--accent-soft); color: var(--accent-text); }
 .org-badge-pending { background: var(--gold-soft); color: var(--gold-text); }
 .org-badge-winner { background: var(--gold-soft); color: var(--gold-text); }
+/* Nombre largo: se recorta con ellipsis y nunca se encima de la insignia.
+   La insignia, los puntos y el chevron no se aplastan. */
+.standings-name strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.standings-name .medal-place { flex-shrink: 0; }
+.org-head .org-badge { flex-shrink: 0; }
+.org-head .standings-points { flex-shrink: 0; }
+.org-head > span[aria-hidden="true"] { flex-shrink: 0; }
 
 /* ---- Mi Quiniela (grupo y reglas) ---- */
 .rules-list { display: grid; gap: 0.6rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
@@ -1749,6 +1756,11 @@ code {
   .appbar-logo { width: 36px; height: 36px; }
   .appbar-exit { padding: 0.4rem 0.6rem; min-height: 38px; }
   .appbar-title { font-size: clamp(0.85rem, 4vw, 1.05rem); letter-spacing: 0.02em; }
+  /* Nombre largo en filas del organizador: el nombre ocupa toda la primera
+     línea y la insignia, los puntos y el chevron bajan a la segunda línea,
+     en vez de que el nombre se corte a 2 letras con ellipsis. Solo afecta
+     a las filas con .standings-name. */
+  .org-head .standings-name { flex-basis: 100%; }
 }
 @media (max-width: 380px) {
   .pick-btn { font-size: 0.9rem; }
