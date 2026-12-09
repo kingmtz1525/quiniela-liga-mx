@@ -276,13 +276,15 @@ code {
   text-transform: uppercase;
   color: var(--cyan-text);
 }
-.drawer-micro svg { flex-shrink: 0; }
+.drawer-micro svg { flex-shrink: 0; color: var(--gold-text); }
 .drawer-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   margin-bottom: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
   font-family: var(--font-display);
   font-size: 1.15rem;
   font-weight: 800;
@@ -309,26 +311,66 @@ code {
   box-shadow: 0 0 12px rgb(0 229 255 / 0.2);
   outline: none;
 }
+/* Tarjetas de apartado con baldosa de ícono y subtítulo (diseño de
+   referencia de Cesar, 2026-12-08): cada opción es una tarjeta con su
+   ícono en recuadro oscuro, título y descripción. */
 .drawer-link {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  padding: 0.8rem 0.9rem;
-  border-radius: 12px;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 14px;
   border: 1px solid transparent;
   color: var(--ink);
   text-decoration: none;
-  font-weight: 600;
 }
-.drawer-link svg { color: var(--muted); flex-shrink: 0; }
+.drawer-icon-tile {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 12px;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.drawer-icon-tile--gold svg { color: var(--gold-text); }
+.drawer-icon-tile--ball svg { color: var(--ink); }
+.drawer-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex: 1;
+  min-width: 0;
+}
+.drawer-item-title {
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.drawer-item-sub {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Apartado activo: degradado esmeralda sutil con borde dorado a la
+   izquierda, como en el diseño de referencia. */
 .drawer-link-on {
-  background: rgb(0 230 118 / 0.07);
-  border-color: rgb(0 230 118 / 0.22);
-  box-shadow: inset 3px 0 0 var(--gold);
-  color: var(--accent-text);
+  background: linear-gradient(135deg, rgb(0 230 118 / 0.16), rgb(0 229 255 / 0.05));
+  border-color: rgb(0 230 118 / 0.28);
+  box-shadow: inset 4px 0 0 var(--gold);
 }
-.drawer-link-on svg { color: var(--accent-text); }
-.drawer-item { display: flex; align-items: center; gap: 0.7rem; flex: 1; min-width: 0; }
+.drawer-link-on .drawer-icon-tile {
+  background: rgb(0 230 118 / 0.12);
+  border-color: rgb(0 230 118 / 0.30);
+}
 .drawer-badge {
   min-width: 26px;
   height: 26px;
@@ -346,33 +388,42 @@ code {
   flex-shrink: 0;
   box-shadow: 0 0 12px rgb(226 185 59 / 0.35);
 }
-/* Tarjeta compacta de estado al pie del menú (Cesar, 2026-12-08): el
-   espacio inferior del menú ahora muestra el modo en vivo. Absorbe el
-   espacio libre (margin-top: auto) para que tarjeta y pie queden juntos
-   abajo; el pie ya no lleva el auto. */
+/* Tarjeta de estado del menú (Cesar, 2026-12-08): va en flujo normal justo
+   debajo de los tres ítems, como en el diseño de referencia; el hueco vacío
+   queda entre la tarjeta y el pie. El pie sí lleva margin-top: auto para
+   quedar al fondo. Diseño de referencia: encabezado "MODO QUINIELAS MX"
+   con antena parabólica y párrafo descriptivo. */
 .drawer-status {
-  margin-top: auto;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.6rem;
-  padding: 0.7rem 0.8rem;
+  padding: 0.8rem 0.9rem;
   border-radius: 12px;
   background: var(--card-2);
-  border: 1px solid var(--line);
+  border: 1px solid rgb(0 229 255 / 0.25);
   border-left: 3px solid var(--cyan);
-  font-size: 0.85rem;
-  line-height: 1.35;
-  color: var(--ink);
 }
-.drawer-status svg { color: var(--cyan-text); flex-shrink: 0; }
-.drawer-status strong { color: var(--gold-text); }
+.drawer-status svg { color: var(--cyan-text); flex-shrink: 0; margin-top: 0.1rem; }
+.drawer-status-text { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.drawer-status-text > strong {
+  color: var(--cyan-text);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.drawer-status-text > span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
 .drawer-foot {
-  margin-top: 0;
+  margin-top: auto;
   padding-top: 1rem;
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.6rem;
   color: var(--ink);
 }
@@ -401,6 +452,14 @@ code {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+/* Etiqueta PRO al extremo derecho del pie (diseño de referencia). */
+.drawer-foot .drawer-pro {
+  margin-left: auto;
+  color: var(--cyan-text);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
 }
 
 .ligamx-mark { object-fit: contain; display: block; }

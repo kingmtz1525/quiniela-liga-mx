@@ -12,12 +12,12 @@ import QuinielaPage from './pages/QuinielaPage'
 import { QuinielasMxMark } from './ui/QuinielasMxMark'
 import {
   BallIcon,
-  BanknoteIcon,
   BoltIcon,
-  FileTextIcon,
+  CardIcon,
+  DishIcon,
   LogOutIcon,
   MenuIcon,
-  SignalIcon,
+  TrophyIcon,
   XIcon,
 } from './ui/icons'
 
@@ -109,34 +109,47 @@ function AdminShell({ session }: { session: Session }) {
               </button>
             </div>
             <NavLink to="/" end className={({ isActive }) => `drawer-link${isActive ? ' drawer-link-on' : ''}`}>
-              <span className="drawer-item">
-                <BallIcon size={20} />
-                <span>Quinielas</span>
+              <span className="drawer-icon-tile drawer-icon-tile--ball">
+                <BallIcon size={22} />
+              </span>
+              <span className="drawer-item-text">
+                <span className="drawer-item-title">Quinielas</span>
+                <span className="drawer-item-sub">Jornadas y enlaces activos</span>
               </span>
             </NavLink>
             <NavLink to="/admin/pagos" className={({ isActive }) => `drawer-link${isActive ? ' drawer-link-on' : ''}`}>
-              <span className="drawer-item">
-                <BanknoteIcon size={20} />
-                <span>Pagos por confirmar</span>
+              <span className="drawer-icon-tile drawer-icon-tile--gold">
+                <CardIcon size={22} />
+              </span>
+              <span className="drawer-item-text">
+                <span className="drawer-item-title">Pagos por confirmar</span>
+                <span className="drawer-item-sub">Validación de participantes</span>
               </span>
               {pendingCount > 0 && <span className="drawer-badge">{pendingCount}</span>}
             </NavLink>
             <NavLink to="/admin/registradas" className={({ isActive }) => `drawer-link${isActive ? ' drawer-link-on' : ''}`}>
-              <span className="drawer-item">
-                <FileTextIcon size={20} />
-                <span>Quinielas registradas</span>
+              <span className="drawer-icon-tile drawer-icon-tile--gold">
+                <TrophyIcon size={22} />
+              </span>
+              <span className="drawer-item-text">
+                <span className="drawer-item-title">Quinielas registradas</span>
+                <span className="drawer-item-sub">Historial de participaciones</span>
               </span>
               {submittedCount > 0 && <span className="drawer-badge">{submittedCount}</span>}
             </NavLink>
             <div className="drawer-status">
-              <SignalIcon size={18} />
-              <span><strong>Modo Quinielas MX</strong> · ESPN y pagos en tiempo real</span>
+              <DishIcon size={20} />
+              <span className="drawer-status-text">
+                <strong>Modo Quinielas MX</strong>
+                <span>Marcadores sincronizados con ESPN y control de pagos en tiempo real para tu grupo.</span>
+              </span>
             </div>
             <footer className="drawer-foot">
               <span className="drawer-foot-mark">
                 <QuinielasMxMark size={30} />
               </span>
               <span>Quinielas MX</span>
+              <span className="drawer-pro">PRO</span>
             </footer>
           </nav>
         </div>

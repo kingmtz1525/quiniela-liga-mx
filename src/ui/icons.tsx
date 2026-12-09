@@ -91,6 +91,16 @@ export function BanknoteIcon(props: IconProps) {
   )
 }
 
+/** Tarjeta de crédito/pago: rectángulo con banda. */
+export function CardIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect width="20" height="14" x="2" y="5" rx="2" ry="2" />
+      <line x1="2" x2="22" y1="10" y2="10" />
+    </Svg>
+  )
+}
+
 export function FileTextIcon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -359,6 +369,19 @@ export function SignalIcon(props: IconProps) {
       <path d="M15.4 8.6a4.8 4.8 0 0 1 0 6.8" />
       <path d="M5.8 18.2a8.8 8.8 0 0 1 0-12.4" />
       <path d="M18.2 5.8a8.8 8.8 0 0 1 0 12.4" />
+    </Svg>
+  )
+}
+
+/** Antena parabólica (plato + alimentador + base): señal en vivo/ESPN. */
+export function DishIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M5 11a7 7 0 0 0 14 0Z" />
+      <circle cx="12" cy="6.5" r="1.3" fill="currentColor" stroke="none" />
+      <line x1="12" y1="7.8" x2="12" y2="11" />
+      <line x1="12" y1="18" x2="12" y2="20.5" />
+      <line x1="8.5" y1="20.5" x2="15.5" y2="20.5" />
     </Svg>
   )
 }
