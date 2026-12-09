@@ -55,6 +55,7 @@ import {
   FlameIcon,
   LockIcon,
   MessageCircleIcon,
+  PlusIcon,
   TrophyIcon,
   UsersIcon,
   XIcon,
@@ -210,6 +211,20 @@ export default function QuinielaPage() {
     } finally {
       setSaving(false)
     }
+  }
+
+  // Olvidar la identidad local (mismo reseteo que "Cambiar de nombre"):
+  // la quiniela ya enviada sigue en la BD y en la Tabla; solo se borra el
+  // nombre guardado en este teléfono para poder registrar otra quiniela
+  // con otro nombre. Si luego se escribe el mismo nombre, enter() la
+  // recupera con findOrCreateParticipant.
+  function resetIdentity() {
+    setMe(null)
+    setName('')
+    setDraft(new Map())
+    setSubmitted(false)
+    window.localStorage.removeItem(storageKey)
+    window.scrollTo({ top: 0 })
   }
 
   function choose(match: Match, pick: Pick) {
@@ -412,13 +427,7 @@ export default function QuinielaPage() {
               <button
                 type="button"
                 className="btn btn-ghost"
-                onClick={() => {
-                  setMe(null)
-                  setName('')
-                  setDraft(new Map())
-                  setSubmitted(false)
-                  window.localStorage.removeItem(storageKey)
-                }}
+                onClick={resetIdentity}
               >
                 Cambiar de nombre
               </button>
@@ -432,6 +441,22 @@ export default function QuinielaPage() {
                 <LockIcon size={13} />
                 Bloqueada
               </span>
+            </div>
+          )}
+          {/* Registrar otra quiniela: solo con la quiniela bloqueada y la
+              jornada abierta (una entrada nueva solo se puede completar si
+              aún se puede enviar). Limpia la identidad local y vuelve al
+              pase de registro; la quiniela anterior queda guardada en la
+              BD y en la Tabla. No se duplica en las otras pestañas. */}
+          {me && locked && round.status === 'open' && (
+            <div className="another-entry">
+              <button type="button" className="btn btn-ghost" onClick={resetIdentity}>
+                <PlusIcon size={16} />
+                Registrar otra quiniela
+              </button>
+              <p className="muted small">
+                Tu quiniela anterior queda guardada y aparece en la Tabla.
+              </p>
             </div>
           )}
 

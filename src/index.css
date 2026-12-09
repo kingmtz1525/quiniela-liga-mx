@@ -1483,6 +1483,12 @@ code {
 }
 .badge-locked { background: var(--cyan-soft); color: var(--cyan-text); }
 
+/* Registrar otra quiniela: botón secundario discreto bajo la barra del
+   participante bloqueado, con la aclaración de que la quiniela anterior
+   queda guardada. Solo aparece en Jornada, nunca en las otras pestañas. */
+.another-entry { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; text-align: center; margin: 0.25rem 0 0.5rem; }
+.another-entry p { margin: 0; }
+
 /* Aviso compacto de pago (Tabla): solo texto + acción rápida a Jornada. */
 .payment-notice {
   display: flex;
