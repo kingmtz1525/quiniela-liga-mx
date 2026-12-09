@@ -1549,10 +1549,19 @@ code {
 /* CTA formal de confirmar pago por WhatsApp tras enviar (Cesar, 2026-12-08):
    tarjeta destacada con borde esmeralda y botón principal a lo ancho con
    brillo sutil; solo con la quiniela bloqueada y el pago pendiente. */
-.pay-cta { border: 2px solid var(--accent); background: var(--accent-soft); }
-.pay-cta h2 { color: var(--accent-text); }
-.pay-cta p { margin: 0.35rem 0 0.75rem; }
-.pay-cta .btn-primary { box-shadow: 0 0 20px rgb(0 230 118 / 0.25); }
+/* Recordatorio compacto de pago tras enviar (Cesar, 2026-12-08): una sola
+   tarjeta sin botones en la zona superior; el bloque de pago completo vive
+   debajo de la lista de partidos. Borde sutil dorado/ámbar. */
+.pay-reminder {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid rgb(226 185 59 / 0.55);
+  background: var(--gold-soft);
+}
+.pay-reminder > svg { color: var(--gold); flex-shrink: 0; margin-top: 0.1rem; }
+.pay-reminder p { margin: 0; }
 
 /* Aviso compacto de pago (Tabla): solo texto + acción rápida a Jornada. */
 .payment-notice {

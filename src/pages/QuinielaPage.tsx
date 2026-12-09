@@ -460,62 +460,20 @@ export default function QuinielaPage() {
             </div>
           )}
 
-          {/* CTA formal de confirmar pago por WhatsApp tras enviar (Cesar,
-              2026-12-08): paso inmediato después de la quiniela bloqueada,
-              antes del bloque de pago. Solo cuando el pago está pendiente;
-              con el pago confirmado se muestra la línea "Pago confirmado".
-              Reutiliza el mismo enlace wa.me del botón del bloque de pago. */}
+          {/* Recordatorio compacto de pago tras enviar (Cesar, 2026-12-08):
+              UNA sola tarjeta en la zona superior, sin botones: la .pay-cta
+              con su botón de WhatsApp duplicaba el botón del bloque de pago.
+              Solo con pago pendiente; con el pago confirmado se muestra la
+              línea "Pago confirmado" de abajo. El bloque de pago completo
+              (BBVA + copiar + WhatsApp) vive ahora debajo de la lista de
+              partidos, en un solo lugar. */}
           {me && locked && !isPaid(me) && (
-            <div className="card pay-cta">
-              <h2 className="confirm-title">
-                <MessageCircleIcon size={20} />
-                Confirma tu pago por WhatsApp
-              </h2>
-              <p className="muted">
-                Tu quiniela fue enviada correctamente. Confirma tu pago por WhatsApp para que tu
-                quiniela participe por el premio. Sin el pago confirmado, tu quiniela no entra
-                en la disputa del premio.
-              </p>
-              <a
-                className="btn btn-primary btn-block"
-                href={paymentWhatsAppUrl(me.name, round.title, round.code)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <MessageCircleIcon size={18} />
-                Confirmar mi pago por WhatsApp
-              </a>
+            <div className="card pay-reminder">
+              <TrophyIcon size={20} />
+              <p>Quiniela enviada. No olvides registrar tu pago de $30 para participar por el premio.</p>
             </div>
           )}
 
-          {/* Pago de participación: vive SOLO aquí, en Jornada, cuando el
-              participante aún no pagó (bloqueado o no). En Tabla solo hay
-              un aviso compacto con acción rápida que lleva aquí; en Mi
-              Quiniela ya no se repite la tarjeta de pago. */}
-          {me && !isPaid(me) && (
-            <div className="card">
-              <h2 className="confirm-title">
-                <BanknoteIcon size={20} />
-                Pago de participación
-              </h2>
-              <p className="muted">
-                Pago pendiente: para que tu quiniela cuente por el premio, paga ${ENTRY_FEE_MXN} en efectivo a Cesar. Si no
-                has pagado en efectivo, transfiere a esta tarjeta y avísale por WhatsApp: ese
-                mensaje es el aviso que le llega a él para confirmar tu pago.
-              </p>
-              <PaymentCard />
-              <a
-                className="btn btn-primary"
-                style={{ marginTop: '0.75rem' }}
-                href={paymentWhatsAppUrl(me.name, round.title, round.code)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <MessageCircleIcon size={18} />
-                Confirmar mi pago por WhatsApp
-              </a>
-            </div>
-          )}
           {me && locked && isPaid(me) && (
             <p className="good" style={{ margin: '0.75rem 0' }}>
               <CheckCircleIcon size={16} className="inline-icon" /> Pago confirmado — tu quiniela
@@ -738,6 +696,39 @@ export default function QuinielaPage() {
               )
             })}
           </div>
+
+          {/* Pago de participación: vive SOLO aquí, en Jornada, cuando el
+              participante aún no pagó (bloqueado o no), pero DEBAJO de la
+              lista de partidos (Cesar, 2026-12-08): antes estaba en la zona
+              superior junto a la .pay-cta y los botones de pago se repetían.
+              En Tabla solo hay un aviso compacto con acción rápida que lleva
+              aquí; en Mi Quiniela no se repite la tarjeta de pago. Es el
+              único lugar de la pantalla con la tarjeta BBVA, Copiar número
+              y el botón de WhatsApp. */}
+          {me && !isPaid(me) && (
+            <div className="card">
+              <h2 className="confirm-title">
+                <BanknoteIcon size={20} />
+                Pago de participación
+              </h2>
+              <p className="muted">
+                Pago pendiente: para que tu quiniela cuente por el premio, paga ${ENTRY_FEE_MXN} en efectivo a Cesar. Si no
+                has pagado en efectivo, transfiere a esta tarjeta y avísale por WhatsApp: ese
+                mensaje es el aviso que le llega a él para confirmar tu pago.
+              </p>
+              <PaymentCard />
+              <a
+                className="btn btn-primary"
+                style={{ marginTop: '0.75rem' }}
+                href={paymentWhatsAppUrl(me.name, round.title, round.code)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircleIcon size={18} />
+                Confirmar mi pago por WhatsApp
+              </a>
+            </div>
+          )}
         </>
       )}
 
@@ -762,7 +753,7 @@ export default function QuinielaPage() {
           <WinnerBanner winner={winner} />
           {/* Premio acumulado: la Tabla se enfoca en el premio y la tabla
               general (la tarjeta grande de pago BBVA no va aquí: está en
-              Mi Quiniela y en la confirmación de envío). */}
+              Jornada, debajo de la lista de partidos). */}
           <div className="card pot-card">
             <div className="pot-head">
               <TrophyIcon size={18} />
