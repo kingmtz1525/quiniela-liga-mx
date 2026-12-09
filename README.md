@@ -1,4 +1,4 @@
-# Quiniela Liga MX
+# Quinielas MX
 
 Quiniela de la Liga MX para un grupo de amigos: cada participante llena su
 quiniela desde un link compartido por WhatsApp, todo se registra en un solo

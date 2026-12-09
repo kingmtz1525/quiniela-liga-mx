@@ -35,7 +35,7 @@ import {
   type Round,
 } from '../lib/quiniela'
 import { teamFullName } from '../lib/teamTheme'
-import { LIGA_MX_LOGO_URL } from './LigaMxMark'
+import { QuinielasMxMark } from './QuinielasMxMark'
 import { CheckIcon, LockIcon, XIcon } from './icons'
 
 const INK = '#EDF2F8'
@@ -315,17 +315,7 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
 
         <div style={{ position: 'relative', zIndex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: px(10), marginBottom: px(4) }}>
-            <img
-              src={LIGA_MX_LOGO_URL}
-              alt="Liga MX"
-              width={px(40)}
-              height={px(40)}
-              crossOrigin="anonymous"
-              style={{ objectFit: 'contain', display: 'block' }}
-              onError={(e) => {
-                ;(e.target as HTMLImageElement).style.display = 'none'
-              }}
-            />
+            <QuinielasMxMark size={px(40)} />
             <div>
               <div
                 style={{
@@ -337,7 +327,7 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
                   lineHeight: 1.15,
                 }}
               >
-                Quiniela Liga MX
+                Quinielas MX
               </div>
               {/* Listón con SOLO el nombre de la quiniela: el código va
                   únicamente como marca de agua gigante detrás (ver arriba).

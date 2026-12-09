@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { Button, Field } from '../ui/ui'
-import { LigaMxMark } from '../ui/LigaMxMark'
+import { QuinielasMxMark } from '../ui/QuinielasMxMark'
 import { LogInIcon } from '../ui/icons'
 
 export default function Login() {
@@ -26,9 +26,9 @@ export default function Login() {
     <div className="login-wrap">
       <div className="card login-card">
         <div className="login-mark">
-          <LigaMxMark size={56} />
+          <QuinielasMxMark size={56} />
         </div>
-        <h1 className="login-title">QUINIELA LIGA MX</h1>
+        <h1 className="login-title">QUINIELAS MX</h1>
         <p className="muted login-sub">Solo el admin entra aquí. Los participantes usan el link de la quiniela.</p>
         <form className="stack" onSubmit={submit}>
           <Field label="Correo">

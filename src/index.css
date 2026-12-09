@@ -1,4 +1,4 @@
-/* QUINIELA LIGA MX — estética futurista, profesional y deportiva
+/* QUINIELAS MX — estética futurista, profesional y deportiva
    (Cesar, 2026-12-08). Fondo obsidiana / azul espacial #070B14, tarjetas
    #0E1626 y #142035 con bordes finos de 1px #1E2E4A. Cian tecnológico
    #00E5FF como acento fino, verde esmeralda #00E676 para acciones y
@@ -186,7 +186,8 @@ code {
   font-weight: 700;
   /* El título completo sin cortarse con puntos suspensivos (Cesar,
      2026-12-08): escala con el ancho de la pantalla y el header se
-     compacta en móvil (ver @media), sin quitar nada. */
+     compacta en móvil (ver @media), sin quitar nada. Sin overflow
+     oculto: nunca se recorta el texto, solo se achica la fuente. */
   font-size: clamp(0.92rem, 4vw, 1.2rem);
   letter-spacing: 0.04em;
   color: var(--ink);
@@ -195,7 +196,6 @@ code {
   white-space: nowrap;
   flex-shrink: 1;
   min-width: 0;
-  overflow: hidden;
 }
 .appbar-spacer { flex: 1; }
 .link {
@@ -401,6 +401,8 @@ code {
 }
 
 .ligamx-mark { object-fit: contain; display: block; }
+/* Marca QUINIELAS MX (SVG propio): nítida a cualquier tamaño. */
+.quinielas-mx-mark { display: block; flex-shrink: 0; }
 .ligamx-mark-fallback {
   display: inline-flex;
   align-items: center;
@@ -1478,7 +1480,7 @@ code {
      quepan simétricos sin cortarse en pantallas angostas. */
   .pick-btn .team-logo-img,
   .pick-btn .logo-fallback { width: 26px !important; height: 26px !important; }
-  /* Header compacto para que el título QUINIELA LIGA MX quepa completo. */
+  /* Header compacto para que el título QUINIELAS MX quepa completo. */
   .appbar { gap: 0.45rem; padding-left: 0.7rem; padding-right: 0.7rem; }
   .appbar-menu { width: 38px; height: 38px; }
   .appbar-logo { width: 36px; height: 36px; }

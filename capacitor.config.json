@@ -1,1 +1,9 @@
-{"appId":"com.quinielaligamx.app","appName":"Quiniela Liga MX","server":{"cleartext":false,"url":"https://quiniela-liga-mx-2xg.pages.dev/"},"webDir":"dist"}
+{
+  "appId": "com.quinielaligamx.app",
+  "appName": "Quinielas MX",
+  "server": {
+    "cleartext": false,
+    "url": "https://quiniela-liga-mx-2xg.pages.dev/"
+  },
+  "webDir": "dist"
+}

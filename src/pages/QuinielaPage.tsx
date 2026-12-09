@@ -37,7 +37,7 @@ import {
 import { versusGradient } from '../lib/teamTheme'
 import { Button, Field } from '../ui/ui'
 import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
-import { LigaMxMark } from '../ui/LigaMxMark'
+import { QuinielasMxMark } from '../ui/QuinielasMxMark'
 import { PaymentCard } from '../ui/PaymentCard'
 import { QuinielaCard, FitQuinielaCard } from '../ui/QuinielaCard'
 import { WinnerBanner } from '../ui/WinnerBanner'
@@ -329,11 +329,11 @@ export default function QuinielaPage() {
       <header className="quiniela-hero">
         <div className="quiniela-hero-top">
           <div className="quiniela-hero-mark">
-            <LigaMxMark size={48} />
+            <QuinielasMxMark size={48} />
           </div>
           <div className="quiniela-hero-text">
             <h1>{round.title}</h1>
-            <p>Quiniela Liga MX · 1 punto por acertar quién gana</p>
+            <p>Quinielas MX · 1 punto por acertar quién gana</p>
             <div className="hero-badges">
               <span className={`badge ${round.status === 'open' ? 'badge-open' : 'badge-closed'}`}>
                 {round.status === 'open' ? 'Abierta' : 'Cerrada'}

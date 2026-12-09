@@ -190,7 +190,7 @@ function standingsText(
       lines.push(`${medal}${row.name} — ${row.points} pt${row.points === 1 ? "" : "s"}`);
     });
   }
-  lines.push("", "⚽ Quiniela Liga MX");
+  lines.push("", "⚽ Quinielas MX");
   return lines.join("\n");
 }
 

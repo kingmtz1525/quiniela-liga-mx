@@ -1,1 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0b6e2f"/><circle cx="256" cy="256" r="150" fill="#ffffff"/><path d="M256 156l58 42-22 68h-72l-22-68z" fill="#0b6e2f"/><path d="M256 156v-58M314 198l62-20M292 266l40 52M220 266l-40 52M198 198l-62-20" stroke="#0b6e2f" stroke-width="22" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="qmx-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0E1626"/>
+      <stop offset="100%" stop-color="#070B14"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="107" fill="url(#qmx-bg)" stroke="#E2B93B" stroke-width="13"/>
+  <circle cx="256" cy="176" r="91" fill="#0E1626" stroke="#00E5FF" stroke-width="16"/>
+  <polygon points="256,133.3 296.6,162.8 281.1,210.5 230.9,210.5 215.4,162.8" fill="#00E676"/>
+  <g stroke="#00E5FF" stroke-width="11" stroke-linecap="round">
+    <line x1="256" y1="133.3" x2="256" y2="85.3"/>
+    <line x1="296.6" y1="162.8" x2="342.2" y2="148"/>
+    <line x1="281.1" y1="210.5" x2="309.3" y2="249.4"/>
+    <line x1="230.9" y1="210.5" x2="202.7" y2="249.4"/>
+    <line x1="215.4" y1="162.8" x2="169.8" y2="148"/>
+  </g>
+  <text x="256" y="432" text-anchor="middle" font-family="Arial, Helvetica, DejaVu Sans, sans-serif" font-size="139" font-weight="800" letter-spacing="11" fill="#FFFFFF">MX</text>
+</svg>

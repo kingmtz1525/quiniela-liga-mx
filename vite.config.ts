@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'Quiniela Liga MX',
-        short_name: 'Quiniela MX',
-        description: 'Quiniela de la Liga MX para el grupo de amigos: 1 punto por acertar quién gana',
+        name: 'Quinielas MX',
+        short_name: 'Quinielas MX',
+        description: 'Quinielas de fútbol para el grupo de amigos: 1 punto por acertar quién gana',
         lang: 'es',
         start_url: '/',
         scope: '/',

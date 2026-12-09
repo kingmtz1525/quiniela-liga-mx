@@ -9,7 +9,7 @@ import RoundAdmin from './pages/RoundAdmin'
 import PendingPayments from './pages/PendingPayments'
 import RegisteredQuinielas from './pages/RegisteredQuinielas'
 import QuinielaPage from './pages/QuinielaPage'
-import { LigaMxMark } from './ui/LigaMxMark'
+import { QuinielasMxMark } from './ui/QuinielasMxMark'
 import {
   BallIcon,
   BanknoteIcon,
@@ -69,10 +69,10 @@ function AdminShell({ session }: { session: Session }) {
           <MenuIcon size={24} />
         </button>
         <span className="appbar-logo">
-          <LigaMxMark size={34} />
+          <QuinielasMxMark size={34} />
         </span>
         <Link className="appbar-title" to="/">
-          QUINIELA LIGA MX
+          QUINIELAS MX
         </Link>
         <span className="appbar-spacer" />
         <span className="muted small hide-mobile">{session.user.email}</span>
@@ -130,13 +130,13 @@ function AdminShell({ session }: { session: Session }) {
             </NavLink>
             <div className="drawer-status">
               <SignalIcon size={18} />
-              <span><strong>Modo Liga MX</strong> · ESPN y pagos en tiempo real</span>
+              <span><strong>Modo Quinielas MX</strong> · ESPN y pagos en tiempo real</span>
             </div>
             <footer className="drawer-foot">
               <span className="drawer-foot-mark">
-                <LigaMxMark size={30} />
+                <QuinielasMxMark size={30} />
               </span>
-              <span>Quiniela Liga MX</span>
+              <span>Quinielas MX</span>
             </footer>
           </nav>
         </div>

@@ -1,4 +1,4 @@
-// Quiniela Liga MX — lógica pura (sin Supabase ni red): puntos, tabla,
+// Quinielas MX — lógica pura (sin Supabase ni red): puntos, tabla,
 // parseo de la API pública de ESPN y texto para compartir.
 // Regla de Cesar (2026-12-06): 1 punto SOLO por acertar quién gana
 // (Local / Empate / Visita). Sin puntos por marcador exacto; el
@@ -724,7 +724,7 @@ export function buildStandingsText(
   }
   const wLine = winner ? winnerLine(winner) : ''
   if (wLine) lines.push('', wLine)
-  lines.push('', '⚽ Quiniela Liga MX')
+  lines.push('', '⚽ Quinielas MX')
   return lines.join('\n')
 }
 
