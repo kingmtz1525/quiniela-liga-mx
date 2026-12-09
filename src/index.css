@@ -528,6 +528,13 @@ code {
   margin: 0.75rem 0;
 }
 .card-solid { background: var(--card-2); }
+/* Encabezado de sección pegado arriba de su tarjeta (Partidos,
+   Participantes, Publicar tabla): el h2 global trae 1.4rem arriba. */
+.card > h2:first-child { margin-top: 0; }
+/* Encabezado de sección dorado (Participantes, Manual): texto y tick
+   en dorado, como el diseño de referencia del panel de jornada. */
+.h-gold { color: var(--gold-text); }
+.h-gold::before { background: var(--gold); }
 
 /* ---- Botones ---- */
 .btn {
@@ -554,6 +561,36 @@ code {
 .btn-danger { background: var(--err-soft); color: var(--err-text); border-color: rgb(239 68 68 / 0.4); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+/* Botón a lo ancho (Sincronizar, Buscar partidos, Agregar partido):
+   en el diseño de referencia del panel de jornada son de ancho completo. */
+.btn-block { width: 100%; }
+/* Encabezado de la quiniela en el panel de jornada: título + insignia
+   del código a la derecha, como el diseño de referencia (en vez del
+   link en crudo que se partía en dos líneas). */
+.round-head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.round-head h1 { margin: 0; flex: 1; min-width: 0; }
+.round-code {
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--cyan-text);
+  border: 1px solid var(--cyan);
+  background: var(--cyan-soft);
+  border-radius: 8px;
+  padding: 0.2rem 0.6rem;
+  white-space: nowrap;
+}
+/* "Copiar link" dorado y subrayado, como el diseño de referencia. */
+.link-gold {
+  color: var(--gold-text);
+  font-weight: 700;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  font-size: inherit;
+}
 
 /* ---- Tarjeta digital de pago por transferencia (BBVA Débito) ---- */
 /* Se conserva el diseño azul de la tarjeta BBVA: es la identidad del
@@ -594,6 +631,11 @@ code {
 .payment-copy-btn { margin-top: 0.6rem; margin-bottom: 0.5rem; }
 .row-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
 .row-form .field { flex: 1 1 180px; }
+/* Liga y Fecha lado a lado en el panel de jornada (dos columnas),
+   como el diseño de referencia; el nombre de liga largo se trunca con
+   elegancia dentro de su mitad (LeagueSelect ya lo recorta). */
+.import-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.import-grid .field { min-width: 0; }
 /* Local y Visita lado a lado en la captura manual (ahorra espacio vertical). */
 .manual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 /* Formulario a mano colapsable (Cesar, 2026-12-08): solo se ve el botón

@@ -55,6 +55,7 @@ import {
   EyeIcon,
   LockIcon,
   MessageCircleIcon,
+  MinusIcon,
   PlusIcon,
   RefreshIcon,
   SearchIcon,
@@ -461,6 +462,18 @@ export default function RoundAdmin() {
     setNotice('Texto copiado. Pégalo en el grupo de WhatsApp.')
   }
 
+  // Copia el link del participante (el diseño de referencia muestra
+  // "Enlace listo para grupo · Copiar link" en vez de la URL en crudo,
+  // que se partía en dos líneas en el celular).
+  function copyLink() {
+    if (!round) return
+    void navigator.clipboard?.writeText(`${window.location.origin}/q/${round.code}`).catch(() => undefined)
+    setNotice('Link copiado. Pégalo en el grupo.')
+  }
+
+  // Slug de ESPN de la liga elegida (se usa varias veces abajo).
+  const importSlug = espnSlugForLeague(importLeague)
+
   if (loading) return <div className="page muted">Cargando…</div>
   if (!round) return <div className="page muted">No existe esta quiniela.</div>
 
@@ -470,13 +483,15 @@ export default function RoundAdmin() {
         <ArrowLeftIcon size={16} />
         Quinielas
       </Link>
-      <h1>{round.title}</h1>
+      <div className="round-head">
+        <h1>{round.title}</h1>
+        <span className="round-code">{round.code}</span>
+      </div>
       <p className="muted">
-        Código <code>{round.code}</code> · Link:{' '}
-        {/* Enlace normal (no Link del router): mismo bug que "Ver como
-            participante" en Home (el router del admin no tiene /q/). Este
-            link se muestra tal cual para compartirlo con el grupo. */}
-        <a href={`/q/${round.code}`}>{window.location.origin}/q/{round.code}</a>
+        Enlace listo para grupo ·{' '}
+        <button type="button" className="link-gold" onClick={copyLink}>
+          Copiar link
+        </button>
       </p>
       {/* Ver como participante: enlace normal con ?vista=admin para que la
           vista del participante muestre arriba la franja "Volver a
@@ -489,7 +504,7 @@ export default function RoundAdmin() {
       {notice && <p className="good">{notice}</p>}
 
       <div className="card">
-        <Button busy={syncBusy} onClick={() => void syncNow()}>
+        <Button busy={syncBusy} className="btn-block" onClick={() => void syncNow()}>
           <RefreshIcon size={18} />
           Sincronizar resultados ahora
         </Button>
@@ -502,8 +517,8 @@ export default function RoundAdmin() {
         <div className="org-head">
           <h2 style={{ margin: 0, flex: 1 }}>Agregar partidos</h2>
           <button type="button" className="btn btn-ghost" onClick={() => setImportOpen((v) => !v)}>
-            <PlusIcon size={18} />
-            {importOpen ? 'Cerrar' : 'Agregar partidos'}
+            {importOpen ? <MinusIcon size={18} /> : <PlusIcon size={18} />}
+            {importOpen ? 'Ocultar' : 'Agregar partidos'}
           </button>
         </div>
         {importOpen && (
@@ -513,7 +528,9 @@ export default function RoundAdmin() {
                 div.field (no en <Field>, que es un <label> y no puede
                 contener un botón) con el mismo aspecto visual. Guarda
                 exactamente el mismo valor: el nombre de la liga. */}
-            <div className="row-form" style={{ marginTop: '0.75rem' }}>
+            {/* Liga y Fecha lado a lado (dos columnas), como el diseño de
+                referencia del panel de jornada. */}
+            <div className="import-grid" style={{ marginTop: '0.75rem' }}>
               <div className="field">
                 <span className="field-label">Liga</span>
                 <LeagueSelect
@@ -524,14 +541,16 @@ export default function RoundAdmin() {
                   }}
                 />
               </div>
+              {importSlug ? (
+                <Field label={`Fecha (${importLeague})`}>
+                  <input type="date" className="input input--date" value={importDate} onChange={(e) => setImportDate(e.target.value)} />
+                </Field>
+              ) : null}
             </div>
-            {espnSlugForLeague(importLeague) ? (
+            {importSlug ? (
               <>
-                <div className="row-form">
-                  <Field label={`Fecha (${importLeague})`}>
-                    <input type="date" className="input input--date" value={importDate} onChange={(e) => setImportDate(e.target.value)} />
-                  </Field>
-                  <Button busy={importBusy} onClick={() => void searchEspn()}>
+                <div style={{ marginTop: '0.75rem' }}>
+                  <Button busy={importBusy} className="btn-block" onClick={() => void searchEspn()}>
                     <SearchIcon size={18} />
                     Buscar partidos
                   </Button>
@@ -596,6 +615,7 @@ export default function RoundAdmin() {
             </button>
             {manualFormOpen && (
               <>
+                <h3 className="h-gold" style={{ marginTop: '1rem' }}>Manual</h3>
                 <p className="muted small" style={{ marginTop: '0.5rem' }}>
                   Para partidos que no están en ESPN (sobre todo de “Otra” liga). Se agrega como
                   partido de {importLeague}. Solo se pueden agregar partidos que empiecen al
@@ -624,7 +644,7 @@ export default function RoundAdmin() {
                 />
               </Field>
             </div>
-            <div className="row-form" style={{ marginTop: '0.75rem' }}>
+            <div style={{ marginTop: '0.75rem' }}>
               <Field label="Fecha y hora">
                 <input
                   type="datetime-local"
@@ -634,7 +654,9 @@ export default function RoundAdmin() {
                   onChange={(e) => setManualKickoff(e.target.value)}
                 />
               </Field>
-              <Button busy={manualBusy} onClick={() => void addManual()}>
+            </div>
+            <div style={{ marginTop: '0.75rem' }}>
+              <Button busy={manualBusy} className="btn-block" onClick={() => void addManual()}>
                 <PlusIcon size={18} />
                 Agregar partido
               </Button>
@@ -645,8 +667,14 @@ export default function RoundAdmin() {
         )}
       </div>
 
-      <h2>Partidos ({matches.length})</h2>
-      {matches.length === 0 && <p className="muted">Aún no hay partidos. Búscalos arriba en ESPN o agrégalos a mano.</p>}
+      <div className="card">
+        <h2>Partidos ({matches.length})</h2>
+        {matches.length === 0 && (
+          <p className="muted" style={{ marginBottom: 0 }}>
+            Aún no hay partidos. Búscalos arriba en ESPN o agrégalos a mano.
+          </p>
+        )}
+      </div>
       <div className="stack">
         {matches.map((m) => {
           const counts = pickCounts.get(m.id) ?? { home: 0, draw: 0, away: 0 }
@@ -759,19 +787,24 @@ export default function RoundAdmin() {
       {/* Tabla y participantes fusionados en una sola lista: posición, nombre,
           puntos, estado y pronósticos en línea. Solo lectura: no hay botones
           de edición, borrado ni cambio de pronósticos en esta vista. */}
-      <h2>Participantes ({participants.length})</h2>
-      <WinnerBanner winner={winner} />
-      <p className="muted small">
-        Solo lectura · {finishedCount}/{matches.length} partidos terminados · 1 punto por acertar quién gana.
-      </p>
-      <p className="muted">
-        Bote: {pot.participantes} pagados × ${ENTRY_FEE_MXN} − ${ADMIN_FEE_MXN} admin ={' '}
-        <strong>${pot.premio} de premio</strong>
-        {pot.pendientes > 0 && ` (${pot.pendientes} pendiente${pot.pendientes === 1 ? '' : 's'})`}
-      </p>
-      {participants.length === 0 ? (
-        <p className="muted">Aún no ha entrado nadie a la quiniela.</p>
-      ) : (
+      <div className="card">
+        <h2 className="h-gold">Participantes ({participants.length})</h2>
+        <WinnerBanner winner={winner} />
+        <p className="muted small">
+          Solo lectura · {finishedCount}/{matches.length} partidos terminados · 1 punto por acertar quién gana.
+        </p>
+        <p className="muted">
+          Bote: {pot.participantes} pagados × ${ENTRY_FEE_MXN} − ${ADMIN_FEE_MXN} admin ={' '}
+          <strong>${pot.premio} de premio</strong>
+          {pot.pendientes > 0 && ` (${pot.pendientes} pendiente${pot.pendientes === 1 ? '' : 's'})`}
+        </p>
+        {participants.length === 0 && (
+          <p className="muted" style={{ marginBottom: 0 }}>
+            Aún no ha entrado nadie a la quiniela.
+          </p>
+        )}
+      </div>
+      {participants.length > 0 && (
         <div className="stack">
           {standings.map((row, i) => {
             const p = row.participant
