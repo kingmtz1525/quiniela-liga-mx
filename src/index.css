@@ -1488,6 +1488,18 @@ code {
    queda guardada. Solo aparece en Jornada, nunca en las otras pestañas. */
 .another-entry { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; text-align: center; margin: 0.25rem 0 0.5rem; }
 .another-entry p { margin: 0; }
+/* Botón "Registrar otra quiniela" resaltado (Cesar, 2026-12-08): el
+   fantasma discreto no se veía; ahora con borde esmeralda, fondo
+   esmeralda tenue, texto e ícono en esmeralda y brillo sutil. */
+.another-entry-btn {
+  border: 1.5px solid rgb(0 230 118 / 0.6);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: 0 0 18px rgb(0 230 118 / 0.18);
+  padding: 0.7rem 1.25rem;
+}
+.another-entry-btn svg { color: var(--accent); }
+.another-entry-btn:hover { background: rgb(0 230 118 / 0.2); border-color: rgb(0 230 118 / 0.85); }
 
 /* Aviso compacto de pago (Tabla): solo texto + acción rápida a Jornada. */
 .payment-notice {

@@ -450,7 +450,7 @@ export default function QuinielaPage() {
               BD y en la Tabla. No se duplica en las otras pestañas. */}
           {me && locked && round.status === 'open' && (
             <div className="another-entry">
-              <button type="button" className="btn btn-ghost" onClick={resetIdentity}>
+              <button type="button" className="btn another-entry-btn" onClick={resetIdentity}>
                 <PlusIcon size={16} />
                 Registrar otra quiniela
               </button>
