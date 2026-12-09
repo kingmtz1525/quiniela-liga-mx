@@ -3,7 +3,7 @@
   "appName": "Quinielas MX",
   "server": {
     "cleartext": false,
-    "url": "https://quiniela-liga-mx-2xg.pages.dev/"
+    "url": "https://quinielas-mx.pages.dev/"
   },
   "webDir": "dist"
 }
