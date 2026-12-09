@@ -22,6 +22,7 @@ import {
   isLocked,
   isPaid,
   leagueOf,
+  leagueLogoUrl,
   matchFinalText,
   paymentWhatsAppUrl,
   PICK_LABEL,
@@ -34,7 +35,6 @@ import {
   type PickRow,
   type Round,
 } from '../lib/quiniela'
-import { versusGradient } from '../lib/teamTheme'
 import { Button, Field } from '../ui/ui'
 import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
 import { QuinielasMxMark } from '../ui/QuinielasMxMark'
@@ -589,29 +589,86 @@ export default function QuinielaPage() {
               </div>
             </div>
           )}
+          {/* Franja única de quiniela bloqueada (Cesar, 2026-12-08): el aviso
+              "Quiniela enviada: ya no se puede modificar." ya no se repite
+              en cada tarjeta; se muestra una sola vez aquí, arriba de la
+              lista, con la insignia de Bloqueada. */}
+          {me && locked && matches.length > 0 && (
+            <div className="locked-strip">
+              <span className="badge badge-locked">
+                <LockIcon size={13} />
+                Bloqueada
+              </span>
+              <span>Quiniela enviada: ya no se puede modificar.</span>
+            </div>
+          )}
           <div className="stack">
             {matches.map((m) => {
               const matchLocked = !canPick(m) || round.status !== 'open'
               const myPick = draft.get(m.id)
               const result = m.status === 'finished' ? m.result : null
               const mine = myPick ? pointsForPick(myPick, result) : null
+              const league = leagueOf(m)
+              const leagueLogo = leagueLogoUrl(league)
+              // Nota al pie de la tarjeta: cuando la quiniela está bloqueada
+              // y el partido no terminó, no hay nota (el aviso "Quiniela
+              // enviada: ya no se puede modificar." se muestra una sola vez
+              // en la franja sobre la lista, no repetido en cada tarjeta).
+              const note = !me
+                ? 'Pon tu nombre arriba para pronosticar.'
+                : locked
+                  ? m.status === 'finished'
+                    ? myPick
+                      ? mine === 1
+                        ? (
+                          <>
+                            <CheckIcon size={14} className="inline-icon" /> Acertaste: +1 punto
+                          </>
+                        )
+                        : (
+                          <>
+                            <XIcon size={14} className="inline-icon" /> No acertaste
+                          </>
+                        )
+                      : 'No pronosticaste este partido.'
+                    : null
+                  : matchLocked
+                    ? m.status === 'finished'
+                      ? myPick
+                        ? mine === 1
+                          ? (
+                            <>
+                              <CheckIcon size={14} className="inline-icon" /> Acertaste: +1 punto
+                            </>
+                          )
+                          : (
+                            <>
+                              <XIcon size={14} className="inline-icon" /> No acertaste
+                            </>
+                          )
+                        : 'No pronosticaste este partido.'
+                      : 'Este partido ya empezó: ya no se puede cambiar.'
+                    : myPick
+                      ? `Tu pronóstico: ${PICK_LABEL[myPick]} (se guarda al darle Enviar)`
+                      : 'Elige tu pronóstico.'
               return (
                 <div key={m.id} className="card match-card-visual">
-                  <div
-                    className="match-edge"
-                    style={{ background: versusGradient(m.home_team, m.away_team, m.home_short, m.away_short) }}
-                    aria-hidden="true"
-                  />
+                  <div className="match-edge" aria-hidden="true" />
                   <p className="match-when">
                     <span className="match-when-text">{formatKickoff(m.kickoff)}</span>
-                    <span className="muted small"> · {leagueOf(m)}</span>
+                    <span className="match-league">
+                      {leagueLogo && (
+                        <img src={leagueLogo} alt="" className="match-league-logo" loading="lazy" />
+                      )}
+                      <span className="muted small">{league}</span>
+                    </span>
                     {m.status === 'finished' && <span className="badge badge-final">Final</span>}
                     {m.status === 'live' && <span className="badge badge-live">En vivo</span>}
                   </p>
                   <div className="versus">
                     <div className="team-col">
                       <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={84} />
-                      <span className="team-name">{m.home_team}</span>
+                      <span className={`team-name${m.home_team.length > 15 ? ' team-name--long' : ''}`}>{m.home_team}</span>
                       <span className="team-tag">Local</span>
                     </div>
                     <div className="versus-mid">
@@ -626,7 +683,7 @@ export default function QuinielaPage() {
                     </div>
                     <div className="team-col">
                       <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={84} />
-                      <span className="team-name">{m.away_team}</span>
+                      <span className={`team-name${m.away_team.length > 15 ? ' team-name--long' : ''}`}>{m.away_team}</span>
                       <span className="team-tag">Visita</span>
                     </div>
                   </div>
@@ -674,49 +731,9 @@ export default function QuinielaPage() {
                       )}
                     </button>
                   </div>
-                  <p className="muted small match-note">
-                    {!me
-                      ? 'Pon tu nombre arriba para pronosticar.'
-                      : locked
-                        ? m.status === 'finished'
-                          ? myPick
-                            ? mine === 1
-                              ? (
-                                <>
-                                  <CheckIcon size={14} className="inline-icon" /> Acertaste: +1 punto
-                                </>
-                              )
-                              : (
-                                <>
-                                  <XIcon size={14} className="inline-icon" /> No acertaste
-                                </>
-                              )
-                            : 'No pronosticaste este partido.'
-                          : (
-                            <>
-                              <LockIcon size={14} className="inline-icon" /> Quiniela enviada: ya no se puede modificar.
-                            </>
-                          )
-                        : matchLocked
-                          ? m.status === 'finished'
-                            ? myPick
-                              ? mine === 1
-                                ? (
-                                  <>
-                                    <CheckIcon size={14} className="inline-icon" /> Acertaste: +1 punto
-                                  </>
-                                )
-                                : (
-                                  <>
-                                    <XIcon size={14} className="inline-icon" /> No acertaste
-                                  </>
-                                )
-                              : 'No pronosticaste este partido.'
-                            : 'Este partido ya empezó: ya no se puede cambiar.'
-                          : myPick
-                            ? `Tu pronóstico: ${PICK_LABEL[myPick]} (se guarda al darle Enviar)`
-                            : 'Elige tu pronóstico.'}
-                  </p>
+                  {note !== null && (
+                    <p className="muted small match-note">{note}</p>
+                  )}
                 </div>
               )
             })}
