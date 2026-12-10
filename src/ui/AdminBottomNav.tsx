@@ -37,7 +37,7 @@ export default function AdminBottomNav() {
     <nav className="admin-bottom-nav" aria-label="Secciones del organizador">
       <Link to="/" className={`admin-nav-btn ${active === 'quinielas' ? 'admin-nav-on' : ''}`}>
         <span className="admin-nav-icon">
-          <BallIcon size={22} />
+          <BallIcon size={20} />
         </span>
         Quinielas
       </Link>
@@ -48,7 +48,7 @@ export default function AdminBottomNav() {
         disabled={loadingTabla}
       >
         <span className="admin-nav-icon">
-          <TrophyIcon size={22} />
+          <TrophyIcon size={20} />
         </span>
         {loadingTabla ? 'Cargando…' : 'Posiciones'}
       </button>
@@ -57,7 +57,7 @@ export default function AdminBottomNav() {
         className={`admin-nav-btn ${active === 'perfil' ? 'admin-nav-on' : ''}`}
       >
         <span className="admin-nav-icon">
-          <UserIcon size={22} />
+          <UserIcon size={20} />
         </span>
         Perfil
       </Link>

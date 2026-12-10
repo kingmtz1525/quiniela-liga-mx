@@ -8,7 +8,6 @@ import {
   loadParticipants,
   loadPicks,
   loadRound,
-  publishViaEdgeFunction,
   recordPublication,
   updateMatchResult,
 } from '../lib/data'
@@ -37,6 +36,8 @@ import {
   type Round,
 } from '../lib/quiniela'
 import { Button, Field } from '../ui/ui'
+import { DatePicker } from '../ui/DatePicker'
+import { EspnLogo, LeagueLogoMark } from '../ui/EspnLogo'
 import { LeagueSelect } from '../ui/LeagueSelect'
 import { TeamLogo } from '../ui/TeamLogo'
 import { WinnerBanner } from '../ui/WinnerBanner'
@@ -124,7 +125,6 @@ export default function RoundAdmin() {
   )
   const [manualBusy, setManualBusy] = useState(false)
   const [syncBusy, setSyncBusy] = useState(false)
-  const [publishBusy, setPublishBusy] = useState(false)
   const [shareText, setShareText] = useState('')
   // Resultado a mano: solo el ganador (Local/Empate/Visita) y la casilla
   // "Partido terminado". Sin marcador: los puntos solo dependen del ganador.
@@ -338,12 +338,6 @@ export default function RoundAdmin() {
         const text = currentShareText(last)
         setShareText(text)
         setNotice(`Se actualizó: ${res.newlyFinished.length} partido(s) terminaron. Revisa el texto para publicar abajo.`)
-        // Intento de publicación automática a Telegram (solo si la Edge Function está desplegada y configurada).
-        const published = await publishViaEdgeFunction(roundId, last.id)
-        if (published?.telegram) {
-          await recordPublication(roundId, last.id, 'telegram', text)
-          setNotice((n) => `${n ?? ''} Tabla enviada a Telegram.`)
-        }
       } else if (res.updated > 0) {
         setNotice(`Sincronizado: ${res.updated} partido(s) actualizados, ninguno terminó aún.`)
       } else {
@@ -386,24 +380,15 @@ export default function RoundAdmin() {
     }
   }
 
-  async function publish() {
+  // Prepara el texto para publicar (WhatsApp o copiar): la publicación
+  // automática quedó eliminada de esta pantalla (Cesar, 2026-12-09), así
+  // que "Publicar tabla" genera el texto y lo muestra listo para compartir.
+  function publish() {
     if (!roundId) return
     const text = currentShareText(null)
     setShareText(text)
-    setPublishBusy(true)
-    try {
-      const published = await publishViaEdgeFunction(roundId, null)
-      if (published?.telegram) {
-        await recordPublication(roundId, null, 'telegram', text)
-        setNotice('Tabla enviada a Telegram.')
-      } else {
-        setNotice(
-          'Telegram no está configurado o la función aún no está desplegada: usa el botón de WhatsApp o copia el texto.',
-        )
-      }
-    } finally {
-      setPublishBusy(false)
-    }
+    setShowShareText(true)
+    setNotice('Texto listo para publicar. Compártelo por WhatsApp o cópialo.')
   }
 
   function shareWhatsApp() {
@@ -445,22 +430,19 @@ export default function RoundAdmin() {
         <h1>{round.title}</h1>
         <span className="round-code">{round.code}</span>
       </div>
-      {/* Acciones rápidas de la cabecera: copiar link, sincronizar ESPN
-          y ver como participante (con ?vista=admin la vista muestra la
-          franja "Volver a administrar"). */}
+      {/* Acciones rápidas de la cabecera: copiar link y sincronizar ESPN.
+          "Ver como participante" no va aquí: sigue disponible desde la
+          hoja de opciones de la quiniela en Home (Cesar, 2026-12-09). */}
       <div className="round-actions">
         <button type="button" className="btn btn-ghost" onClick={copyLink}>
           <LinkIcon size={18} />
           Copiar link
         </button>
+        <EspnLogo />
         <Button busy={syncBusy} onClick={() => void syncNow()}>
           <RefreshIcon size={18} />
           Sincronizar ESPN
         </Button>
-        <a className="btn btn-ghost" href={`/q/${round.code}?vista=admin`}>
-          <EyeIcon size={18} />
-          Ver como participante
-        </a>
       </div>
       {error && <p className="bad">{error}</p>}
       {notice && <p className="good">{notice}</p>}
@@ -468,6 +450,7 @@ export default function RoundAdmin() {
       <div className="card import-card">
         <div className="org-head">
           <h2 style={{ margin: 0, flex: 1 }}>Agregar partidos</h2>
+          <EspnLogo height={20} />
           <button type="button" className="btn btn-ghost" onClick={() => setImportOpen((v) => !v)}>
             {importOpen ? <MinusIcon size={18} /> : <PlusIcon size={18} />}
             {importOpen ? 'Ocultar' : 'Agregar partidos'}
@@ -478,7 +461,7 @@ export default function RoundAdmin() {
             {/* Selector de liga propio (no <select> nativo): mismo valor,
                 con logo de cada liga. */}
             {/* Liga y Fecha lado a lado (dos columnas). */}
-            <div className="import-grid" style={{ marginTop: '0.75rem' }}>
+            <div className="import-grid" style={{ marginTop: '0.5rem' }}>
               <div className="field">
                 <span className="field-label">Liga</span>
                 <LeagueSelect
@@ -491,20 +474,20 @@ export default function RoundAdmin() {
               </div>
               {importSlug ? (
                 <Field label={`Fecha (${importLeague})`}>
-                  <input type="date" className="input input--date" value={importDate} onChange={(e) => setImportDate(e.target.value)} />
+                  <DatePicker value={importDate} onChange={setImportDate} label={`Fecha (${importLeague})`} />
                 </Field>
               ) : null}
             </div>
             {importSlug ? (
               <>
-                <div style={{ marginTop: '0.75rem' }}>
+                <div style={{ marginTop: '0.5rem' }}>
                   <Button busy={importBusy} className="btn-block" onClick={() => void searchEspn()}>
                     <SearchIcon size={18} />
                     Buscar partidos
                   </Button>
                 </div>
                 {espnEvents.length > 0 && (
-                  <div className="stack" style={{ marginTop: '0.75rem' }}>
+                  <div className="stack" style={{ marginTop: '0.5rem' }}>
                     {espnEvents.map((e) => {
                       const already = matches.some((m) => m.espn_event_id === e.espn_event_id)
                       // Regla de 24 horas: los partidos que ya terminaron,
@@ -554,10 +537,7 @@ export default function RoundAdmin() {
               onClick={() => setManualFormOpen((v) => !v)}
               aria-expanded={manualFormOpen}
             >
-              <span className="manual-toggle-label">
-                <PlusIcon size={18} />
-                Agregar partido a mano
-              </span>
+              <span className="manual-toggle-label">+ A mano</span>
               <ChevronDownIcon size={18} className="manual-toggle-chevron" aria-hidden="true" />
             </button>
             {manualFormOpen && (
@@ -585,7 +565,7 @@ export default function RoundAdmin() {
                     />
                   </Field>
                 </div>
-                <div style={{ marginTop: '0.75rem' }}>
+                <div style={{ marginTop: '0.5rem' }}>
                   <Field label="Fecha y hora">
                     <input
                       type="datetime-local"
@@ -596,7 +576,7 @@ export default function RoundAdmin() {
                     />
                   </Field>
                 </div>
-                <div style={{ marginTop: '0.75rem' }}>
+                <div style={{ marginTop: '0.5rem' }}>
                   <Button busy={manualBusy} className="btn-block" onClick={() => void addManual()}>
                     <PlusIcon size={18} />
                     Agregar partido
@@ -659,7 +639,7 @@ export default function RoundAdmin() {
               />
               <div className="versus versus-admin">
                 <div className="team-col">
-                  <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={64} />
+                  <TeamLogo name={m.home_team} short={m.home_short} logoUrl={m.home_logo_url} size={48} />
                   <span className="team-name">{m.home_team}</span>
                 </div>
                 <div className="versus-mid">
@@ -669,12 +649,12 @@ export default function RoundAdmin() {
                   )}
                 </div>
                 <div className="team-col">
-                  <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={64} />
+                  <TeamLogo name={m.away_team} short={m.away_short} logoUrl={m.away_logo_url} size={48} />
                   <span className="team-name">{m.away_team}</span>
                 </div>
               </div>
               <p className="muted small">
-                {formatKickoff(m.kickoff)} · {leagueOf(m)} ·{' '}
+                {formatKickoff(m.kickoff)} · <LeagueLogoMark league={leagueOf(m)} size={15} /> {leagueOf(m)} ·{' '}
                 {m.status === 'finished'
                   ? `Final: ${matchFinalText(m)}`
                   : m.status === 'live'
@@ -690,7 +670,7 @@ export default function RoundAdmin() {
                   className="btn btn-ghost"
                   onClick={() => setManualOpen((prev) => ({ ...prev, [m.id]: !manualIsOpen }))}
                 >
-                  {manualIsOpen ? 'Ocultar resultado a mano' : 'Poner resultado a mano'}
+                  {manualIsOpen ? 'Ocultar resultado' : 'Resultado manual'}
                 </button>
                 <button type="button" className="btn btn-danger" onClick={() => void removeMatch(m.id)}>
                   <TrashIcon size={18} />
@@ -698,7 +678,7 @@ export default function RoundAdmin() {
                 </button>
               </div>
               {manualIsOpen && (
-                <div style={{ marginTop: '0.75rem' }}>
+                <div style={{ marginTop: '0.5rem' }}>
                   <div className="pick-row">
                     {(['home', 'draw', 'away'] as const).map((p) => {
                       const selected = manualResult === p
@@ -739,7 +719,7 @@ export default function RoundAdmin() {
                     />
                     <span>Partido terminado</span>
                   </label>
-                  <div style={{ marginTop: '0.75rem' }}>
+                  <div style={{ marginTop: '0.5rem' }}>
                     <Button onClick={() => void saveManualResult(m.id)}>
                       <CheckIcon size={18} />
                       Guardar resultado
@@ -756,13 +736,13 @@ export default function RoundAdmin() {
       <div className="card publish-card">
         <h2>Publicar tabla</h2>
         <div className="btn-row">
-          <Button busy={publishBusy} onClick={() => void publish()}>
+          <Button onClick={publish}>
             <SendIcon size={18} />
             Publicar tabla
           </Button>
           <button type="button" className="btn btn-primary" onClick={shareWhatsApp}>
             <MessageCircleIcon size={18} />
-            Compartir por WhatsApp
+            WhatsApp
           </button>
         </div>
         <div className="publish-grid">

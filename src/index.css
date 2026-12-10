@@ -2420,12 +2420,132 @@ code {
   border-color: rgb(0 229 255 / 0.25);
 }
 
+/* ---- RoundAdmin compacto (Cesar, 2026-12-09): menos alargada — menos
+   relleno y separaciones en cabecera, tarjetas, botones y resumen, sin
+   recortar textos y sin bajar de ~44 px por botón. Los logos de ESPN y
+   de liga van con fallback (si no cargan se ocultan sin dejar huecos). */
+.round-hud { padding-top: 0.6rem; }
+.round-hud .card { padding: 0.75rem 0.85rem; margin: 0.5rem 0; }
+.round-hud .stack { gap: 0.5rem; }
+.round-hud .round-head { gap: 0.5rem; }
+.round-hud .round-head h1 { font-size: 1.25rem; }
+.round-hud .round-code { padding: 0.15rem 0.5rem; font-size: 0.8rem; }
+.round-hud .round-actions { gap: 0.4rem; margin-top: 0.5rem; }
+.round-hud .round-actions .btn { min-height: 44px; padding: 0.45rem 0.8rem; font-size: 0.85rem; }
+.round-hud .good, .round-hud .bad { margin: 0.5rem 0; }
+.round-hud .import-card .org-head { margin-bottom: 0.35rem; }
+.round-hud .import-card h2 { font-size: 1.05rem; }
+.round-hud .import-grid, .round-hud .manual-grid { gap: 0.5rem; }
+.round-hud .input { min-height: 44px; padding: 0.5rem 0.7rem; }
+.round-hud .league-select-btn { min-height: 44px; padding: 0.5rem 0.7rem; }
+.round-hud .manual-toggle { margin-top: 0.6rem; }
+.round-hud .round-summary-line { font-size: 0.9rem; gap: 0.15rem 0.7rem; }
+/* Nombres de equipo en UNA línea sin cortarse: fuente fluida más chica
+   (GUADALAJARA cabe) y puntos suspensivos solo como red de seguridad. */
+.round-hud .match-card .team-name {
+  display: block;
+  max-width: 100%;
+  font-size: clamp(0.65rem, 3.2vw, 0.95rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 0;
+  line-height: 1.15;
+}
+.round-hud .versus-admin { margin-bottom: 0.4rem; }
+.round-hud .versus-mid { padding-top: 0.85rem; }
+.round-hud .versus-vs { width: 40px; height: 40px; }
+.round-hud .match-card p.muted { margin: 0.2rem 0; }
+.round-hud .match-card .btn-row { margin-top: 0.5rem; }
+.round-hud .match-card .btn-row .btn { flex: 1; min-width: 0; min-height: 44px; padding: 0.45rem 0.6rem; font-size: 0.85rem; }
+.round-hud .publish-card h2 { font-size: 1.05rem; }
+.round-hud .publish-card .btn-row { margin-top: 0.5rem; }
+.round-hud .publish-card .btn-row .btn { flex: 1; min-width: 0; min-height: 44px; padding: 0.45rem 0.6rem; font-size: 0.85rem; }
+.round-hud .publish-card .publish-grid { margin-top: 0.4rem; gap: 0.4rem; }
+.round-hud .publish-card .publish-grid .btn { min-height: 44px; padding: 0.45rem 0.6rem; font-size: 0.85rem; }
+/* Logos ESPN y de liga dentro de RoundAdmin (el componente devuelve null
+   si la imagen no carga: no queda hueco). */
+.round-hud .espn-logo { align-self: center; border-radius: 4px; flex-shrink: 0; }
+.round-hud .league-logo-mark { vertical-align: -2px; border-radius: 2px; }
+
+/* ---- Selector de fecha tipo calendario (DatePicker, HUD) ---- */
+/* Misma paleta que el resto de la app: pizarra #162130, azul noche
+   #0D131C, día seleccionado en degradado neón #19D27B y acentos cian
+   #00E5FF. Días y título en Montserrat; etiquetas en Inter. */
+.date-picker { position: relative; }
+.date-picker-btn {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.7rem;
+  background: #0D131C;
+  border: 1px solid rgb(0 229 255 / 0.30);
+  border-radius: 10px;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.date-picker-btn:focus-visible, .date-picker-btn--open {
+  border-color: #19D27B;
+  box-shadow: 0 0 0 3px rgb(25 210 123 / 0.20), 0 0 14px rgb(25 210 123 / 0.15);
+  outline: none;
+}
+.date-picker-value { flex: 1; font-variant-numeric: tabular-nums; }
+.date-picker-chevron { color: var(--cyan-text); flex-shrink: 0; transition: transform 0.15s ease; }
+.date-picker-btn--open .date-picker-chevron { transform: rotate(180deg); }
+.date-picker-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 30;
+  background: #162130;
+  border: 1px solid rgb(0 229 255 / 0.35);
+  border-radius: 12px;
+  padding: 0.6rem;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.55), 0 0 18px rgb(0 229 255 / 0.10);
+}
+.date-picker-menu--up { top: auto; bottom: calc(100% + 0.4rem); }
+.date-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.4rem; }
+.date-picker-title { font-family: 'Montserrat', 'Inter', system-ui, sans-serif; font-weight: 700; text-transform: capitalize; }
+.date-picker-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid rgb(0 229 255 / 0.30);
+  border-radius: 10px;
+  background: #0D131C;
+  color: var(--cyan-text);
+  cursor: pointer;
+}
+.date-picker-weekdays, .date-picker-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.date-picker-weekday { font-size: 0.72rem; font-weight: 600; text-align: center; text-transform: uppercase; color: var(--muted); padding: 0.3rem 0; }
+.date-picker-day {
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+}
+.date-picker-day:hover { border-color: rgb(0 229 255 / 0.40); }
+.date-picker-day--today { border-color: rgb(0 229 255 / 0.65); }
+.date-picker-day--selected { background: linear-gradient(135deg, #19D27B, #00C853); color: #04140a; font-weight: 800; }
+.date-picker-day--other { opacity: 0.35; }
+
 /* ---- Barra inferior del admin + pestañas Activas/Historial (Cesar, 2026-12-09) ---- */
 /* La barra es fija: las pantallas del admin dejan hueco abajo para que no
    tape el contenido (botón Crear, lista, etc.). La vista del participante
    no se toca: su .quiniela-page ya tiene su propio hueco. */
 .admin-shell .page {
-  padding-bottom: calc(var(--bottom-nav-h) + 2.5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--bottom-nav-h) + 2rem + env(safe-area-inset-bottom));
 }
 .admin-bottom-nav {
   --hud-bg: #0D131C;
@@ -2440,7 +2560,7 @@ code {
   display: flex;
   max-width: 760px;
   margin: 0 auto;
-  padding: 0.35rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+  padding: 0.25rem 0.5rem calc(0.3rem + env(safe-area-inset-bottom));
   background: var(--hud-surface);
   border-top: 1px solid rgb(0 229 255 / 0.35);
   box-shadow: 0 -8px 24px rgb(0 0 0 / 0.45), 0 0 20px rgb(0 229 255 / 0.08);
@@ -2452,8 +2572,8 @@ code {
   flex-direction: column;
   align-items: center;
   gap: 0.15rem;
-  min-height: 52px;
-  padding: 0.4rem 0.2rem 0.2rem;
+  min-height: 46px;
+  padding: 0.3rem 0.2rem 0.15rem;
   border: 0;
   border-radius: 12px;
   background: none;

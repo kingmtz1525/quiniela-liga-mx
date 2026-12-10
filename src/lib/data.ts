@@ -435,26 +435,10 @@ export async function loadSubmittedQuinielas(): Promise<SubmittedQuiniela[]> {
     }))
 }
 
-/** Intenta publicar la tabla con la Edge Function (Telegram). Devuelve null si no está desplegada. */
-export async function publishViaEdgeFunction(
-  roundId: string,
-  matchId: string | null,
-): Promise<{ sent: boolean; text: string; telegram: boolean } | null> {
-  try {
-    const { data, error } = await supabase.functions.invoke('quiniela-sync', {
-      body: { action: 'publish', round_id: roundId, match_id: matchId },
-    })
-    if (error) return null
-    return data as { sent: boolean; text: string; telegram: boolean }
-  } catch {
-    return null
-  }
-}
-
 export async function recordPublication(
   roundId: string,
   matchId: string | null,
-  channel: 'telegram' | 'whatsapp',
+  channel: 'whatsapp',
   text: string,
 ): Promise<void> {
   await supabase

@@ -765,7 +765,7 @@ export function cardScale(width: number): number {
   return Math.max(width / QUINIELA_CARD_DESIGN_WIDTH, QUINIELA_CARD_MIN_SCALE)
 }
 
-// ---- Texto para compartir (WhatsApp / Telegram) ----
+// ---- Texto para compartir (WhatsApp) ----
 
 export function buildStandingsText(
   roundTitle: string,
