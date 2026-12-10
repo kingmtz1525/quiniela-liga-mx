@@ -102,6 +102,15 @@ function AdminShell({ session }: { session: Session }) {
             <div className="drawer-micro">
               <BoltIcon size={14} />
               <span>Panel de Control</span>
+              <button
+                type="button"
+                className="drawer-exit"
+                onClick={() => void supabase.auth.signOut()}
+                aria-label="Cerrar sesión"
+              >
+                <LogOutIcon size={14} />
+                <span>Salir</span>
+              </button>
             </div>
             <div className="drawer-head">
               <strong>Menú</strong>
@@ -114,14 +123,19 @@ function AdminShell({ session }: { session: Session }) {
                 <XIcon size={18} />
               </button>
             </div>
-            <NavLink to="/" end className={({ isActive }) => `drawer-link${isActive ? ' drawer-link-on' : ''}`}>
-              <span className="drawer-icon-tile drawer-icon-tile--ball">
-                <BallIcon size={22} />
-              </span>
-              <span className="drawer-item-text">
-                <span className="drawer-item-title">Quinielas</span>
-                <span className="drawer-item-sub">Jornadas y enlaces activos</span>
-              </span>
+            <NavLink to="/" end className={({ isActive }) => `drawer-link drawer-link--featured${isActive ? ' drawer-link-on' : ''}`}>
+              {({ isActive }) => (
+                <>
+                  <span className="drawer-icon-tile drawer-icon-tile--ball">
+                    <BallIcon size={22} />
+                  </span>
+                  <span className="drawer-item-text">
+                    <span className="drawer-item-title">Quinielas</span>
+                    <span className="drawer-item-sub">Jornadas y enlaces activos</span>
+                  </span>
+                  {isActive && <span className="drawer-active-badge">Activo</span>}
+                </>
+              )}
             </NavLink>
             <NavLink to="/admin/pagos" className={({ isActive }) => `drawer-link${isActive ? ' drawer-link-on' : ''}`}>
               <span className="drawer-icon-tile drawer-icon-tile--gold">
@@ -148,6 +162,14 @@ function AdminShell({ session }: { session: Session }) {
               <span className="drawer-status-text">
                 <strong>Modo Quinielas MX</strong>
                 <span>Marcadores sincronizados con ESPN y control de pagos en tiempo real para tu grupo.</span>
+                <span className="drawer-status-chips">
+                  <span className="drawer-chip drawer-chip--live">
+                    <span className="drawer-live-dot" aria-hidden="true" />
+                    Live
+                  </span>
+                  <span className="drawer-chip">ESPN</span>
+                  <span className="drawer-chip drawer-chip--on">Activado</span>
+                </span>
               </span>
             </div>
             <footer className="drawer-foot">

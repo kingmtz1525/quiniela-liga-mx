@@ -247,14 +247,29 @@ code {
   background: rgb(4 6 10 / 0.65);
 }
 .drawer {
+  /* HUD deportivo futurista (Cesar, 2026-12-09): solo el menú lateral.
+     Fondo azul noche #0D131C con patrón hexagonal sutil (SVG repetido en
+     dos capas desfasadas) y brillos cian/neón arriba y abajo. Las
+     variables --hud-* solo existen dentro del drawer: el resto de la app
+     conserva el tema #070B14. */
+  --hud-bg: #0D131C;
+  --hud-surface: #162130;
+  --hud-neon: #19D27B;
+  --hud-cyan: #00E5FF;
+  --font-hud: 'Montserrat', 'Inter', system-ui, sans-serif;
   position: fixed;
   left: 0;
   top: 0;
   bottom: 0;
   width: min(320px, 85vw);
-  background: var(--card);
-  border-right: 1px solid var(--line);
-  box-shadow: 8px 0 32px rgb(0 0 0 / 0.5);
+  background:
+    radial-gradient(120% 34% at 50% 0%, rgb(0 229 255 / 0.10), transparent 65%),
+    radial-gradient(90% 24% at 50% 100%, rgb(25 210 123 / 0.08), transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='56' viewBox='0 0 48 56'%3E%3Cpath d='M24 8L41 18V38L24 48L7 38V18Z' fill='none' stroke='rgba(0,229,255,0.05)'/%3E%3C/svg%3E") 0 0 / 48px 56px repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='56' viewBox='0 0 48 56'%3E%3Cpath d='M24 8L41 18V38L24 48L7 38V18Z' fill='none' stroke='rgba(0,229,255,0.05)'/%3E%3C/svg%3E") 24px 28px / 48px 56px repeat,
+    var(--hud-bg);
+  border-right: 1px solid rgb(0 229 255 / 0.35);
+  box-shadow: 8px 0 32px rgb(0 0 0 / 0.5), 0 0 24px rgb(0 229 255 / 0.10);
   /* El menú es fijo desde arriba: su encabezado también usa --safe-top
      para no quedar bajo la barra de notificaciones. */
   padding: calc(var(--safe-top) + 1rem) 1rem calc(1rem + env(safe-area-inset-bottom));
@@ -268,12 +283,15 @@ code {
   to { transform: translateX(0); opacity: 1; }
 }
 /* Micro-encabezado sobre MENÚ (Cesar, 2026-12-08): "Panel de Control"
-   con rayo cian, como ceja del menú del organizador. */
+   con rayo cian, como ceja del menú del organizador. Rediseño HUD
+   (2026-12-09): Montserrat 700 y botón "Salir" a la derecha, que cierra
+   sesión con el mismo handler del "Salir" del appbar. */
 .drawer-micro {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   margin-bottom: 0.1rem;
+  font-family: var(--font-hud);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -281,6 +299,33 @@ code {
   color: var(--cyan-text);
 }
 .drawer-micro svg { flex-shrink: 0; color: var(--gold-text); }
+/* Botón "Salir" del encabezado del menú: cierra sesión igual que el del
+   appbar; en HUD con borde cian tenue y brillo al pasar el dedo. */
+.drawer-exit {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 30px;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid rgb(0 229 255 / 0.30);
+  background: rgb(22 33 48 / 0.85);
+  color: var(--ink);
+  font-family: var(--font-hud);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.drawer-exit svg { color: var(--cyan-text); }
+.drawer-exit:hover,
+.drawer-exit:focus-visible {
+  border-color: rgb(0 229 255 / 0.70);
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.25);
+  outline: none;
+}
 .drawer-head {
   display: flex;
   align-items: center;
@@ -288,10 +333,10 @@ code {
   gap: 0.75rem;
   margin-bottom: 0.5rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--line);
-  font-family: var(--font-display);
+  border-bottom: 1px solid rgb(0 229 255 / 0.22);
+  font-family: var(--font-hud);
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
@@ -317,31 +362,41 @@ code {
 }
 /* Tarjetas de apartado con baldosa de ícono y subtítulo (diseño de
    referencia de Cesar, 2026-12-08): cada opción es una tarjeta con su
-   ícono en recuadro oscuro, título y descripción. */
+   ícono en recuadro oscuro, título y descripción. Rediseño HUD
+   (2026-12-09): superficies pizarra #162130 con borde cian tenue. */
 .drawer-link {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0.7rem 0.8rem;
   border-radius: 14px;
-  border: 1px solid transparent;
+  border: 1px solid rgb(0 229 255 / 0.14);
+  background: var(--hud-surface);
   color: var(--ink);
   text-decoration: none;
 }
+.drawer-link:hover { border-color: rgb(0 229 255 / 0.40); }
 .drawer-icon-tile {
   width: 44px;
   height: 44px;
   min-width: 44px;
   border-radius: 12px;
-  background: var(--card-2);
-  border: 1px solid var(--line);
+  background: var(--hud-bg);
+  border: 1px solid rgb(0 229 255 / 0.28);
+  box-shadow: inset 0 0 12px rgb(0 229 255 / 0.06);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
-.drawer-icon-tile--gold svg { color: var(--gold-text); }
-.drawer-icon-tile--ball svg { color: var(--ink); }
+/* La baldosa dorada del diseño anterior ahora lleva cian eléctrico en
+   HUD; el balón destacado lleva verde neón. */
+.drawer-icon-tile--gold svg { color: var(--hud-cyan); }
+.drawer-icon-tile--ball {
+  border-color: rgb(25 210 123 / 0.55);
+  box-shadow: 0 0 14px rgb(25 210 123 / 0.25), inset 0 0 12px rgb(25 210 123 / 0.10);
+}
+.drawer-icon-tile--ball svg { color: var(--hud-neon); }
 .drawer-item-text {
   display: flex;
   flex-direction: column;
@@ -350,6 +405,7 @@ code {
   min-width: 0;
 }
 .drawer-item-title {
+  font-family: var(--font-hud);
   font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
@@ -364,25 +420,45 @@ code {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Apartado activo: degradado esmeralda sutil con borde dorado a la
-   izquierda, como en el diseño de referencia. */
+/* Tarjeta destacada "Quinielas": estética de cancha futurista — línea
+   central y círculo central holográficos en cian tenue sobre degradado
+   neón, con borde verde neón. Solo presentación: la ruta y el estado
+   activo siguen siendo los de siempre. */
+.drawer-link--featured {
+  background:
+    radial-gradient(circle at 50% 50%, transparent 21px, rgb(0 229 255 / 0.10) 22px, rgb(0 229 255 / 0.10) 23px, transparent 24px),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(0 229 255 / 0.10) calc(50% - 0.5px), rgb(0 229 255 / 0.10) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(135deg, rgb(25 210 123 / 0.16), rgb(22 33 48 / 0.95) 55%, rgb(0 229 255 / 0.08));
+  border-color: rgb(25 210 123 / 0.38);
+}
+/* Apartado activo: degradado verde neón con borde luminoso y acento
+   neón a la izquierda (antes esmeralda tenue + dorado). */
 .drawer-link-on {
-  background: linear-gradient(135deg, rgb(0 230 118 / 0.16), rgb(0 229 255 / 0.05));
-  border-color: rgb(0 230 118 / 0.28);
-  box-shadow: inset 4px 0 0 var(--gold);
+  background: linear-gradient(135deg, rgb(25 210 123 / 0.24), rgb(0 229 255 / 0.08));
+  border-color: rgb(25 210 123 / 0.50);
+  box-shadow: inset 4px 0 0 var(--hud-neon), 0 0 16px rgb(25 210 123 / 0.18);
+}
+.drawer-link--featured.drawer-link-on {
+  background:
+    radial-gradient(circle at 50% 50%, transparent 21px, rgb(0 229 255 / 0.12) 22px, rgb(0 229 255 / 0.12) 23px, transparent 24px),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(0 229 255 / 0.12) calc(50% - 0.5px), rgb(0 229 255 / 0.12) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(135deg, rgb(25 210 123 / 0.26), rgb(0 229 255 / 0.10));
 }
 .drawer-link-on .drawer-icon-tile {
-  background: rgb(0 230 118 / 0.12);
-  border-color: rgb(0 230 118 / 0.30);
+  background: rgb(25 210 123 / 0.14);
+  border-color: rgb(25 210 123 / 0.50);
+  box-shadow: 0 0 14px rgb(25 210 123 / 0.28);
 }
+/* Badge de conteo real (pagos pendientes / quinielas enviadas): degradado
+   verde neón con texto oscuro y brillo. */
 .drawer-badge {
   min-width: 26px;
   height: 26px;
   padding: 0 0.45rem;
   margin-right: 0.4rem;
   border-radius: 999px;
-  background: var(--gold);
-  color: #070B14;
+  background: linear-gradient(135deg, var(--hud-neon), #00E676);
+  color: #0D131C;
   font-weight: 800;
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
@@ -390,29 +466,59 @@ code {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 0 12px rgb(226 185 59 / 0.35);
+  box-shadow: 0 0 12px rgb(25 210 123 / 0.45);
+}
+/* Badge "ACTIVO" de la tarjeta Quinielas: solo se renderiza cuando esa
+   ruta está activa (estado real de NavLink, no fijo). */
+.drawer-active-badge {
+  flex-shrink: 0;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--hud-neon), #00E676);
+  color: #0D131C;
+  font-family: var(--font-hud);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 0 12px rgb(25 210 123 / 0.50);
 }
 /* Tarjeta de estado del menú (Cesar, 2026-12-08): va en flujo normal justo
    debajo de los tres ítems, como en el diseño de referencia; el hueco vacío
    queda entre la tarjeta y el pie. El pie sí lleva margin-top: auto para
-   quedar al fondo. Diseño de referencia: encabezado "MODO QUINIELAS MX"
-   con antena parabólica y párrafo descriptivo. */
+   quedar al fondo. Rediseño HUD (2026-12-09): superficie pizarra con
+   bordes luminosos cian y verde neón, línea superior en degradado
+   neón→cian, e indicadores LIVE / ESPN / ACTIVADO. */
 .drawer-status {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
   padding: 0.8rem 0.9rem;
   border-radius: 12px;
-  background: var(--card-2);
-  border: 1px solid rgb(0 229 255 / 0.25);
-  border-left: 3px solid var(--cyan);
+  background: var(--hud-surface);
+  border: 1px solid rgb(0 229 255 / 0.40);
+  border-left: 3px solid var(--hud-cyan);
+  box-shadow: 0 0 18px rgb(0 229 255 / 0.12), inset 0 0 24px rgb(25 210 123 / 0.05);
+  overflow: hidden;
+}
+.drawer-status::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--hud-neon), var(--hud-cyan));
+  opacity: 0.9;
 }
 .drawer-status svg { color: var(--cyan-text); flex-shrink: 0; margin-top: 0.1rem; }
 .drawer-status-text { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
 .drawer-status-text > strong {
   color: var(--cyan-text);
+  font-family: var(--font-hud);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -420,6 +526,50 @@ code {
   color: var(--muted);
   font-size: 0.85rem;
   line-height: 1.45;
+}
+/* Indicadores de la tarjeta MODO: LIVE con punto pulsante, ESPN y
+   ACTIVADO en degradado neón. */
+.drawer-status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+.drawer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgb(0 229 255 / 0.45);
+  color: var(--cyan-text);
+  font-family: var(--font-hud);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+}
+.drawer-chip--live {
+  border-color: rgb(25 210 123 / 0.55);
+  color: var(--hud-neon);
+}
+.drawer-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hud-neon);
+  box-shadow: 0 0 8px var(--hud-neon);
+  animation: drawer-live-pulse 1.6s ease-in-out infinite;
+}
+@keyframes drawer-live-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+.drawer-chip--on {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--hud-neon), #00E676);
+  color: #0D131C;
+  box-shadow: 0 0 12px rgb(25 210 123 / 0.45);
 }
 .drawer-foot {
   margin-top: auto;
@@ -451,19 +601,25 @@ code {
 .drawer-foot-mark .ligamx-mark,
 .drawer-foot-mark .ligamx-mark-fallback { opacity: 1; }
 .drawer-foot span {
-  font-family: var(--font-display);
+  font-family: var(--font-hud);
   font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-/* Etiqueta PRO al extremo derecho del pie (diseño de referencia). */
+/* Etiqueta PRO al extremo derecho del pie (diseño de referencia):
+   en HUD, píldora con degradado neón→cian y texto oscuro. */
 .drawer-foot .drawer-pro {
   margin-left: auto;
-  color: var(--cyan-text);
-  font-size: 0.8rem;
-  font-weight: 800;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--hud-neon), var(--hud-cyan));
+  color: #0D131C;
+  font-family: var(--font-hud);
+  font-size: 0.75rem;
+  font-weight: 700;
   letter-spacing: 0.1em;
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.35);
 }
 
 .ligamx-mark { object-fit: contain; display: block; }
@@ -1793,6 +1949,7 @@ code {
 
 @media (prefers-reduced-motion: reduce) {
   .badge-live::before { animation: none; }
+  .drawer-live-dot { animation: none; }
   .sheet { animation: none; }
   .pay-reminder { animation: none; }
   .pay-reminder > svg { animation: none; }
