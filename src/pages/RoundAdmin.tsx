@@ -36,6 +36,7 @@ import {
   type Round,
 } from '../lib/quiniela'
 import { Button, Field } from '../ui/ui'
+import { PageSkeleton } from '../ui/Skeleton'
 import { DatePicker } from '../ui/DatePicker'
 import { EspnLogo, LeagueLogoMark } from '../ui/EspnLogo'
 import { LeagueSelect } from '../ui/LeagueSelect'
@@ -417,7 +418,9 @@ export default function RoundAdmin() {
   // Slug de ESPN de la liga elegida (se usa varias veces abajo).
   const importSlug = espnSlugForLeague(importLeague)
 
-  if (loading) return <div className="page muted">Cargando…</div>
+  // Esqueleto HUD en la primera carga (receta del POS, 2026-12-09): los
+  // refetchs conservan lo visible y no muestran esqueleto.
+  if (loading && !round) return <PageSkeleton hero cards={3} />
   if (!round) return <div className="page muted">No existe esta quiniela.</div>
 
   return (

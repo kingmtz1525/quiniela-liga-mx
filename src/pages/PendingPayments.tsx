@@ -17,6 +17,7 @@ import {
 } from '../lib/data'
 import { avatarHue, buildQuinielaRows, isLocked, PICK_LABEL } from '../lib/quiniela'
 import { Avatar } from '../ui/TeamLogo'
+import { PageSkeleton } from '../ui/Skeleton'
 import {
   ArrowLeftIcon,
   CheckCircleIcon,
@@ -72,7 +73,8 @@ export default function PendingPayments() {
   const pendingCount = pending.length
   const confirmedCount = useMemo(() => confirmed.length, [confirmed])
 
-  if (loading) return <div className="page muted">Cargando…</div>
+  // Esqueleto HUD en la primera carga (receta del POS, 2026-12-09).
+  if (loading && pending.length === 0 && confirmed.length === 0) return <PageSkeleton cards={3} />
 
   return (
     <div className="page">

@@ -8,8 +8,10 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { registerOverlayCloser } from '../lib/backButton'
 import { createRound, deleteRound, listRounds, loadParticipantCounts, setRoundStatus } from '../lib/data'
+import { takeAdminCache } from '../lib/preload'
 import { splitRoundsByStatus, type Round } from '../lib/quiniela'
 import { Button, Field } from '../ui/ui'
+import { PageSkeleton } from '../ui/Skeleton'
 import {
   BallIcon,
   BoltIcon,
@@ -26,14 +28,19 @@ import {
 } from '../ui/icons'
 
 export default function Home() {
-  const [rounds, setRounds] = useState<Round[]>([])
+  // Rapidez (receta del POS, 2026-12-09): la pantalla pinta de inmediato
+  // desde la caché precargada en segundo plano (App) y revalida sin
+  // vaciar lo visible. Sin caché, primer pintado con esqueleto.
+  const [rounds, setRounds] = useState<Round[]>(() => takeAdminCache()?.rounds ?? [])
   // Nº de participantes por quiniela (antes vivía en Mis Grupos, pantalla
   // eliminada 2026-12-09: la lista única es esta).
-  const [participantCounts, setParticipantCounts] = useState<Map<string, number>>(new Map())
+  const [participantCounts, setParticipantCounts] = useState<Map<string, number>>(
+    () => takeAdminCache()?.counts ?? new Map(),
+  )
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => takeAdminCache() === null)
   // Quiniela seleccionada: sus opciones se muestran en la pantalla sobrepuesta.
   const [menuRound, setMenuRound] = useState<Round | null>(null)
   // Pestañas Activas/Historial (Cesar, 2026-12-09): filtran la lista por
@@ -43,12 +50,22 @@ export default function Home() {
   const visibleRounds = listTab === 'open' ? openRounds : closedRounds
 
   const refresh = useCallback(async () => {
+    // Caché primero: pinta al instante si la precarga ya calentó los
+    // datos; la lectura fresca llega después y actualiza sin vaciar.
+    const cached = takeAdminCache()
+    if (cached) {
+      setRounds(cached.rounds)
+      setParticipantCounts(cached.counts)
+      setLoading(false)
+    }
     try {
       const [r, c] = await Promise.all([listRounds(), loadParticipantCounts()])
       setRounds(r)
       setParticipantCounts(c)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudieron cargar las quinielas.')
+      // Con datos en pantalla (caché), el error no vacía nada ni se
+      // muestra como pantalla en blanco: solo si no había nada que mostrar.
+      if (!cached) setError(e instanceof Error ? e.message : 'No se pudieron cargar las quinielas.')
     } finally {
       setLoading(false)
     }
@@ -117,7 +134,7 @@ export default function Home() {
     setMenuRound(null)
   }
 
-  if (loading) return <div className="page muted">Cargando…</div>
+  if (loading && rounds.length === 0) return <PageSkeleton cards={3} />
 
   return (
     <div className="page home-hud">

@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import { registerOverlayCloser } from './lib/backButton'
 import { countPendingPayments, countSubmittedQuinielas } from './lib/data'
+import { scheduleAdminPreload } from './lib/preload'
 import { isAdminNavMode } from './lib/quiniela'
 import Login from './pages/Login'
 import Home from './pages/Home'
@@ -14,6 +15,7 @@ import PendingPayments from './pages/PendingPayments'
 import RegisteredQuinielas from './pages/RegisteredQuinielas'
 import QuinielaPage from './pages/QuinielaPage'
 import AdminBottomNav from './ui/AdminBottomNav'
+import { PageSkeleton } from './ui/Skeleton'
 import { QuinielasMxMark } from './ui/QuinielasMxMark'
 import {
   BoltIcon,
@@ -223,6 +225,15 @@ export default function App() {
     return () => listener.subscription.unsubscribe()
   }, [])
 
+  // Precarga en segundo plano (receta del POS, 2026-12-09): tras el
+  // primer pintado y con la sesión lista, se calientan en idle la lista
+  // de jornadas y los datos de la jornada abierta más reciente, para que
+  // Home y Posiciones / "Ver como participante" pinten de inmediato.
+  useEffect(() => {
+    if (!ready || !session) return
+    return scheduleAdminPreload()
+  }, [ready, session])
+
   // Sin sesión, un link de modo Posiciones no puede mostrar el chrome del
   // admin (no hay cuenta para el appbar ni el menú): se vuelve a la vista
   // de participante normal (?vista=admin sin nav=admin), que sí tiene su
@@ -256,7 +267,7 @@ export default function App() {
     // la vista pública un instante y luego cambiar; sin sesión el efecto
     // de arriba redirige a la vista de participante normal.
     if (isAdminNavMode(window.location.search)) {
-      if (!ready || !session) return <div className="page page--safe muted">Cargando…</div>
+      if (!ready || !session) return <PageSkeleton safe cards={2} />
       return (
         <BrowserRouter>
           <AdminChrome session={session}>
@@ -272,7 +283,7 @@ export default function App() {
     return publicQuiniela
   }
 
-  if (!ready) return <div className="page page--safe muted">Cargando…</div>
+  if (!ready) return <PageSkeleton safe cards={2} />
   if (!session) return <Login />
   return (
     <BrowserRouter>

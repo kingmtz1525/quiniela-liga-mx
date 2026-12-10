@@ -2194,6 +2194,7 @@ code {
   .sheet { animation: none; }
   .pay-reminder { animation: none; }
   .pay-reminder > svg { animation: none; }
+  .skel::after { animation: none; }
   * { transition-duration: 0.01ms !important; }
 }
 
@@ -2659,3 +2660,45 @@ code {
   box-shadow: 0 0 18px rgb(25 210 123 / 0.25);
 }
 .profile-email { overflow-wrap: anywhere; }
+
+/* ---- Rapidez y fluidez (receta del POS, Cesar 2026-12-09) ----
+   (1) Esqueletos HUD: en lugar de "Cargando…", bloques pizarra #162130
+   con un brillo que barre en cian muy tenue. Solo cuando aún no hay
+   nada que mostrar; con datos, el refetch no vacía la pantalla.
+   (4) Fluidez: transiciones solo con transform/opacity en tarjetas,
+   chips, pestañas, menú y barras, más presión sutil al tocar. */
+.skel {
+  display: block;
+  height: 14px;
+  border-radius: 8px;
+  background: #162130;
+  position: relative;
+  overflow: hidden;
+}
+.skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(0 229 255 / 0.10), transparent);
+  transform: translateX(-100%);
+  animation: skel-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes skel-shimmer {
+  to { transform: translateX(100%); }
+}
+.skel-card { display: flex; flex-direction: column; gap: 0.6rem; }
+.skel-hero { display: flex; gap: 0.75rem; align-items: center; }
+.skel-square { width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0; }
+.skel-stack { display: flex; flex-direction: column; gap: 0.5rem; flex: 1; min-width: 0; }
+
+.card, .quiniela-row, .match-card, .match-card-visual, .home-tab,
+.bottom-nav-btn, .admin-nav-btn, .drawer-link, .pick-btn,
+.participant-chip, .leader-row, .pot-card, .btn {
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.btn:active, .quiniela-row:active, .home-tab:active,
+.bottom-nav-btn:active, .admin-nav-btn:active, .drawer-link:active {
+  transform: scale(0.97);
+  opacity: 0.92;
+}
+.admin-nav-btn[aria-busy="true"] { opacity: 0.6; }

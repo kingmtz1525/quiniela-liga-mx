@@ -10,6 +10,7 @@ import {
   submitQuiniela,
 } from '../lib/data'
 import { syncRound } from '../lib/espn'
+import { takeRoundCache } from '../lib/preload'
 import { downloadQuinielaImage } from '../lib/quinielaImage'
 import {
   ADMIN_FEE_MXN,
@@ -38,6 +39,7 @@ import {
   type Round,
 } from '../lib/quiniela'
 import { Button, Field } from '../ui/ui'
+import { PageSkeleton } from '../ui/Skeleton'
 import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
 import { QuinielasMxMark } from '../ui/QuinielasMxMark'
 import { PaymentCard } from '../ui/PaymentCard'
@@ -79,11 +81,15 @@ type Tab = 'jornada' | 'tabla' | 'grupo'
 
 export default function QuinielaPage() {
   const { code } = useParams<{ code: string }>()
-  const [round, setRound] = useState<Round | null>(null)
-  const [matches, setMatches] = useState<Match[]>([])
-  const [participants, setParticipants] = useState<Participant[]>([])
-  const [picks, setPicks] = useState<PickRow[]>([])
-  const [loading, setLoading] = useState(true)
+  // Rapidez (receta del POS, 2026-12-09): la jornada pinta de inmediato
+  // desde la caché precargada en segundo plano por el admin (App) y
+  // revalida sin vaciar lo visible. Sin caché, primer pintado con
+  // esqueleto. La caché se lee una sola vez al montar (inicializador).
+  const [round, setRound] = useState<Round | null>(() => takeRoundCache(code ?? '')?.round ?? null)
+  const [matches, setMatches] = useState<Match[]>(() => takeRoundCache(code ?? '')?.matches ?? [])
+  const [participants, setParticipants] = useState<Participant[]>(() => takeRoundCache(code ?? '')?.participants ?? [])
+  const [picks, setPicks] = useState<PickRow[]>(() => takeRoundCache(code ?? '')?.picks ?? [])
+  const [loading, setLoading] = useState(() => takeRoundCache(code ?? '') === null)
   const [error, setError] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [me, setMe] = useState<Participant | null>(null)
@@ -153,6 +159,16 @@ export default function QuinielaPage() {
 
   const refresh = useCallback(async () => {
     if (!code) return
+    // Caché primero: pinta al instante si la precarga ya calentó la
+    // jornada; la lectura fresca llega después y actualiza sin vaciar.
+    const cached = takeRoundCache(code)
+    if (cached) {
+      setRound(cached.round)
+      setMatches(cached.matches)
+      setParticipants(cached.participants)
+      setPicks(cached.picks)
+      setLoading(false)
+    }
     try {
       const r = await loadRoundByCode(code)
       setRound(r)
@@ -166,7 +182,9 @@ export default function QuinielaPage() {
       setParticipants(p)
       setPicks(k)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo cargar la quiniela.')
+      // Con datos en pantalla (caché), el error no vacía nada: solo si no
+      // había nada que mostrar se informa.
+      if (!cached) setError(e instanceof Error ? e.message : 'No se pudo cargar la quiniela.')
     } finally {
       setLoading(false)
     }
@@ -420,7 +438,7 @@ export default function QuinielaPage() {
     </div>
   )
 
-  if (loading) return <div className={`${rootClass} muted`}>Cargando la quiniela…</div>
+  if (loading && !round) return <PageSkeleton className={rootClass} hero cards={2} />
   if (!round) {
     return (
       <div className={rootClass}>

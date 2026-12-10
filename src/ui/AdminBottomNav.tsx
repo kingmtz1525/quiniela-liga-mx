@@ -12,6 +12,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { listRounds } from '../lib/data'
+import { takeAdminCache } from '../lib/preload'
 import { adminNavActiveId, latestRound } from '../lib/quiniela'
 import { BallIcon, TrophyIcon, UserIcon } from '../ui/icons'
 
@@ -24,7 +25,11 @@ export default function AdminBottomNav() {
     if (loadingTabla) return
     setLoadingTabla(true)
     try {
-      const latest = latestRound(await listRounds())
+      // Caché primero (precarga en segundo plano): la jornada más reciente
+      // suele estar ya en memoria y el salto es inmediato.
+      const cached = takeAdminCache()
+      const rounds = cached?.rounds ?? (await listRounds())
+      const latest = latestRound(rounds)
       window.location.href = latest ? `/q/${latest.code}?vista=admin&tab=tabla&nav=admin` : '/'
     } catch {
       window.location.href = '/'
@@ -46,11 +51,12 @@ export default function AdminBottomNav() {
         className={`admin-nav-btn ${active === 'tabla' ? 'admin-nav-on' : ''}`}
         onClick={() => void goToTabla()}
         disabled={loadingTabla}
+        aria-busy={loadingTabla}
       >
         <span className="admin-nav-icon">
           <TrophyIcon size={20} />
         </span>
-        {loadingTabla ? 'Cargando…' : 'Posiciones'}
+        Posiciones
       </button>
       <Link
         to="/admin/perfil"

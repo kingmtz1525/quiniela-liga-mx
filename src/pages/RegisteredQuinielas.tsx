@@ -17,6 +17,7 @@ import {
 } from '../lib/quiniela'
 import { Avatar } from '../ui/TeamLogo'
 import { FitQuinielaCard } from '../ui/QuinielaCard'
+import { PageSkeleton } from '../ui/Skeleton'
 import {
   ArrowLeftIcon,
   BanknoteIcon,
@@ -57,7 +58,8 @@ export default function RegisteredQuinielas() {
     void refresh()
   }, [refresh])
 
-  if (loading) return <div className="page muted">Cargando…</div>
+  // Esqueleto HUD en la primera carga (receta del POS, 2026-12-09).
+  if (loading && items.length === 0) return <PageSkeleton cards={3} />
 
   return (
     <div className="page">
