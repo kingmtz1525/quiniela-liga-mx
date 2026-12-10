@@ -1078,19 +1078,22 @@ describe('tabFromSearch: pestaña inicial de la vista del participante', () => {
 })
 
 describe('adminNavActiveId: elemento activo de la barra inferior del admin', () => {
-  it('en / sin hash es Home; con #quinielas es Quinielas', () => {
-    expect(adminNavActiveId('/', '')).toBe('home')
-    expect(adminNavActiveId('/', '#quinielas')).toBe('quinielas')
+  it('en / es Quinielas (sin Home duplicado)', () => {
+    expect(adminNavActiveId('/')).toBe('quinielas')
   })
 
   it('Mis Grupos y Perfil se activan por su ruta', () => {
-    expect(adminNavActiveId('/admin/grupos', '')).toBe('grupos')
-    expect(adminNavActiveId('/admin/perfil', '')).toBe('perfil')
+    expect(adminNavActiveId('/admin/grupos')).toBe('grupos')
+    expect(adminNavActiveId('/admin/perfil')).toBe('perfil')
   })
 
-  it('Pagos, Registradas y administrar jornada no activan ningún elemento', () => {
-    expect(adminNavActiveId('/admin/pagos', '')).toBeNull()
-    expect(adminNavActiveId('/admin/registradas', '')).toBeNull()
-    expect(adminNavActiveId('/admin/abc123', '')).toBeNull()
+  it('Pagos, Registradas y administrar jornada activan Quinielas', () => {
+    expect(adminNavActiveId('/admin/pagos')).toBe('quinielas')
+    expect(adminNavActiveId('/admin/registradas')).toBe('quinielas')
+    expect(adminNavActiveId('/admin/abc123')).toBe('quinielas')
+  })
+
+  it('fuera del admin no activa ningún elemento', () => {
+    expect(adminNavActiveId('/q/ABC123')).toBeNull()
   })
 })

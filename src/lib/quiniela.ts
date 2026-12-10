@@ -499,18 +499,20 @@ export function tabFromSearch(search: string): 'jornada' | 'tabla' | 'grupo' {
   return 'jornada'
 }
 
-export type AdminNavId = 'home' | 'quinielas' | 'tabla' | 'grupos' | 'perfil'
+export type AdminNavId = 'quinielas' | 'tabla' | 'grupos' | 'perfil'
 
 /**
  * Qué elemento de la barra inferior del admin está activo según la ruta.
- * Home y Quinielas comparten la ruta /: sin hash es Home, con #quinielas
- * es Quinielas. Tabla nunca está activa dentro del admin (la Tabla vive
- * en la vista del participante /q/, donde la barra del admin no se muestra).
+ * Quinielas es la home del admin y también cubre las pantallas de gestión
+ * (Pagos, Registradas y administrar jornada). Tabla nunca está activa
+ * dentro del admin (la Tabla vive en la vista del participante /q/,
+ * donde la barra del admin no se muestra).
  */
-export function adminNavActiveId(pathname: string, hash: string): AdminNavId | null {
-  if (pathname === '/') return hash === '#quinielas' ? 'quinielas' : 'home'
+export function adminNavActiveId(pathname: string): AdminNavId | null {
+  if (pathname === '/') return 'quinielas'
   if (pathname === '/admin/grupos') return 'grupos'
   if (pathname === '/admin/perfil') return 'perfil'
+  if (pathname.startsWith('/admin/')) return 'quinielas'
   return null
 }
 
