@@ -77,19 +77,6 @@ export function LogInIcon(props: IconProps) {
   )
 }
 
-export function ClipboardListIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
-      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-      <path d="M12 11h4" />
-      <path d="M12 16h4" />
-      <path d="M8 11h.01" />
-      <path d="M8 16h.01" />
-    </Svg>
-  )
-}
-
 export function BanknoteIcon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -322,24 +309,6 @@ export function ClockIcon(props: IconProps) {
   )
 }
 
-export function TvIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <rect width="20" height="15" x="2" y="7" rx="2" ry="2" />
-      <polyline points="17 2 12 7 7 2" />
-    </Svg>
-  )
-}
-
-export function DollarIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <line x1="12" x2="12" y1="2" y2="22" />
-      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-    </Svg>
-  )
-}
-
 export function LinkIcon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -377,19 +346,6 @@ export function BoltIcon(props: IconProps) {
   )
 }
 
-/** Señal en vivo: punto con ondas de transmisión. */
-export function SignalIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" />
-      <path d="M8.6 15.4a4.8 4.8 0 0 1 0-6.8" />
-      <path d="M15.4 8.6a4.8 4.8 0 0 1 0 6.8" />
-      <path d="M5.8 18.2a8.8 8.8 0 0 1 0-12.4" />
-      <path d="M18.2 5.8a8.8 8.8 0 0 1 0 12.4" />
-    </Svg>
-  )
-}
-
 /** Antena parabólica (plato + alimentador + base): señal en vivo/ESPN. */
 export function DishIcon(props: IconProps) {
   return (
@@ -412,32 +368,12 @@ export function SendIcon(props: IconProps) {
   )
 }
 
-export function CalendarIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M8 2v4" />
-      <path d="M16 2v4" />
-      <rect width="18" height="18" x="3" y="4" rx="2" />
-      <path d="M3 10h18" />
-    </Svg>
-  )
-}
-
 export function InfoIcon(props: IconProps) {
   return (
     <Svg {...props}>
       <circle cx="12" cy="12" r="10" />
       <path d="M12 16v-4" />
       <path d="M12 8h.01" />
-    </Svg>
-  )
-}
-
-export function ShieldCheckIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-      <path d="m9 12 2 2 4-4" />
     </Svg>
   )
 }
@@ -454,26 +390,6 @@ export function SlidersIcon(props: IconProps) {
       <line x1="14" x2="14" y1="2" y2="6" />
       <line x1="8" x2="8" y1="10" y2="14" />
       <line x1="16" x2="16" y1="18" y2="22" />
-    </Svg>
-  )
-}
-
-export function WalletIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
-      <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
-      <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
-    </Svg>
-  )
-}
-
-export function AlertIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-      <path d="M12 9v4" />
-      <path d="M12 17h.01" />
     </Svg>
   )
 }

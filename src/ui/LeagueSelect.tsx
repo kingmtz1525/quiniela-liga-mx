@@ -12,7 +12,7 @@ import { LEAGUES, leagueLogoUrl } from '../lib/quiniela'
 import { BallIcon, CheckIcon, ChevronDownIcon } from './icons'
 
 /** Logo compacto de una liga (ESPN); balón de respaldo si no hay logo
- * ("Otra") o si la imagen no carga, como hace LigaMxMark. */
+ * ("Otra") o si la imagen no carga. */
 function LeagueLogo({ name, size = 24 }: { name: string; size?: number }) {
   const [failed, setFailed] = useState(false)
   const url = leagueLogoUrl(name)

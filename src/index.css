@@ -389,14 +389,8 @@ code {
   justify-content: center;
   flex-shrink: 0;
 }
-/* La baldosa dorada del diseño anterior ahora lleva cian eléctrico en
-   HUD; el balón destacado lleva verde neón. */
+/* La baldosa dorada del diseño anterior ahora lleva cian eléctrico en HUD. */
 .drawer-icon-tile--gold svg { color: var(--hud-cyan); }
-.drawer-icon-tile--ball {
-  border-color: rgb(25 210 123 / 0.55);
-  box-shadow: 0 0 14px rgb(25 210 123 / 0.25), inset 0 0 12px rgb(25 210 123 / 0.10);
-}
-.drawer-icon-tile--ball svg { color: var(--hud-neon); }
 .drawer-item-text {
   display: flex;
   flex-direction: column;
@@ -420,29 +414,12 @@ code {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Tarjeta destacada "Quinielas": estética de cancha futurista — línea
-   central y círculo central holográficos en cian tenue sobre degradado
-   neón, con borde verde neón. Solo presentación: la ruta y el estado
-   activo siguen siendo los de siempre. */
-.drawer-link--featured {
-  background:
-    radial-gradient(circle at 50% 50%, transparent 21px, rgb(0 229 255 / 0.10) 22px, rgb(0 229 255 / 0.10) 23px, transparent 24px),
-    linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(0 229 255 / 0.10) calc(50% - 0.5px), rgb(0 229 255 / 0.10) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
-    linear-gradient(135deg, rgb(25 210 123 / 0.16), rgb(22 33 48 / 0.95) 55%, rgb(0 229 255 / 0.08));
-  border-color: rgb(25 210 123 / 0.38);
-}
 /* Apartado activo: degradado verde neón con borde luminoso y acento
    neón a la izquierda (antes esmeralda tenue + dorado). */
 .drawer-link-on {
   background: linear-gradient(135deg, rgb(25 210 123 / 0.24), rgb(0 229 255 / 0.08));
   border-color: rgb(25 210 123 / 0.50);
   box-shadow: inset 4px 0 0 var(--hud-neon), 0 0 16px rgb(25 210 123 / 0.18);
-}
-.drawer-link--featured.drawer-link-on {
-  background:
-    radial-gradient(circle at 50% 50%, transparent 21px, rgb(0 229 255 / 0.12) 22px, rgb(0 229 255 / 0.12) 23px, transparent 24px),
-    linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(0 229 255 / 0.12) calc(50% - 0.5px), rgb(0 229 255 / 0.12) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
-    linear-gradient(135deg, rgb(25 210 123 / 0.26), rgb(0 229 255 / 0.10));
 }
 .drawer-link-on .drawer-icon-tile {
   background: rgb(25 210 123 / 0.14);
@@ -468,23 +445,8 @@ code {
   flex-shrink: 0;
   box-shadow: 0 0 12px rgb(25 210 123 / 0.45);
 }
-/* Badge "ACTIVO" de la tarjeta Quinielas: solo se renderiza cuando esa
-   ruta está activa (estado real de NavLink, no fijo). */
-.drawer-active-badge {
-  flex-shrink: 0;
-  padding: 0.22rem 0.55rem;
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--hud-neon), #00E676);
-  color: #0D131C;
-  font-family: var(--font-hud);
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  box-shadow: 0 0 12px rgb(25 210 123 / 0.50);
-}
 /* Tarjeta de estado del menú (Cesar, 2026-12-08): va en flujo normal justo
-   debajo de los tres ítems, como en el diseño de referencia; el hueco vacío
+   debajo de los dos ítems, como en el diseño de referencia; el hueco vacío
    queda entre la tarjeta y el pie. El pie sí lleva margin-top: auto para
    quedar al fondo. Rediseño HUD (2026-12-09): superficie pizarra con
    bordes luminosos cian y verde neón, línea superior en degradado
@@ -687,7 +649,6 @@ code {
   padding: 1rem;
   margin: 0.75rem 0;
 }
-.card-solid { background: var(--card-2); }
 /* Encabezado de sección pegado arriba de su tarjeta (Partidos,
    Participantes, Publicar tabla): el h2 global trae 1.4rem arriba. */
 .card > h2:first-child { margin-top: 0; }
@@ -1043,6 +1004,11 @@ code {
   align-items: center;
   gap: 0.35rem;
   font-weight: 600;
+}
+.quiniela-row-participants {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 .quiniela-row.is-open .quiniela-row-status { color: var(--accent-text); }
 .quiniela-row.is-closed .quiniela-row-status { color: var(--muted); }
@@ -1420,8 +1386,6 @@ code {
 .danger-zone { border-top: 1px solid var(--line); margin-top: 0.5rem; padding-top: 0.75rem; }
 
 .match-card { padding: 1rem; }
-.match-teams { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem; }
-.match-score { color: var(--muted); font-size: 0.9rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* ---- Pronósticos ---- */
 .pick-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.6rem; margin: 0.8rem 0 0.4rem; }
@@ -1506,8 +1470,6 @@ code {
   color: var(--ink);
 }
 
-.quiniela-head { display: flex; gap: 0.75rem; align-items: center; margin: 0.5rem 0; }
-.quiniela-head h1 { margin: 0; }
 .me-card { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: center; }
 .my-line { display: flex; justify-content: space-between; gap: 0.75rem; border-bottom: 1px solid var(--line); padding: 0.4rem 0; }
 
@@ -1864,10 +1826,6 @@ code {
 .rank-2 { background: #c0c7d1; color: #070B14; }
 .rank-3 { background: #cd7f32; color: #fff; }
 .medal-place { font-weight: 700; color: var(--muted); padding: 0 0.25rem; font-variant-numeric: tabular-nums; }
-.pick-who-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-.pick-who-names { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }
-.pick-who-name { display: inline-flex; align-items: center; gap: 0.3rem; }
-
 /* ---- Leaderboard (Tabla General) ---- */
 .leader-row {
   display: flex;
@@ -1905,7 +1863,6 @@ code {
 .org-badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
 .org-badge-sent { background: var(--accent-soft); color: var(--accent-text); }
 .org-badge-pending { background: var(--gold-soft); color: var(--gold-text); }
-.org-badge-winner { background: var(--gold-soft); color: var(--gold-text); }
 /* Nombre largo: se recorta con ellipsis y nunca se encima de la insignia.
    La insignia, los puntos y el chevron no se aplastan. */
 .standings-name strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2567,22 +2524,6 @@ code {
   background: var(--hud-surface);
   border-color: rgb(0 229 255 / 0.25);
 }
-.group-card { display: grid; gap: 0.75rem; }
-.group-card-head { display: flex; align-items: center; gap: 0.75rem; }
-.group-card.is-open { border-left: 3px solid var(--hud-neon); }
-.group-card.is-closed { border-left: 3px solid var(--hud-cyan); }
-.group-card .quiniela-row-icon {
-  color: var(--hud-neon);
-  background: rgb(25 210 123 / 0.14);
-  border-color: rgb(25 210 123 / 0.5);
-}
-.group-card.is-closed .quiniela-row-icon {
-  color: var(--hud-cyan);
-  background: rgb(0 229 255 / 0.10);
-  border-color: rgb(0 229 255 / 0.4);
-}
-.group-card-sub { display: flex; align-items: center; gap: 0.3rem; }
-.group-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .profile-card { text-align: center; }
 .profile-avatar {
   width: 64px;

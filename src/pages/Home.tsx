@@ -5,9 +5,9 @@
 // Borrar) aparecen en una pantalla sobrepuesta al presionarla, no como
 // cinco botones en línea dentro de cada tarjeta.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { registerOverlayCloser } from '../lib/backButton'
-import { createRound, deleteRound, listRounds, setRoundStatus } from '../lib/data'
+import { createRound, deleteRound, listRounds, loadParticipantCounts, setRoundStatus } from '../lib/data'
 import { splitRoundsByStatus, type Round } from '../lib/quiniela'
 import { Button, Field } from '../ui/ui'
 import {
@@ -21,11 +21,15 @@ import {
   TrashIcon,
   TrophyIcon,
   UnlockIcon,
+  UsersIcon,
   XIcon,
 } from '../ui/icons'
 
 export default function Home() {
   const [rounds, setRounds] = useState<Round[]>([])
+  // Nº de participantes por quiniela (antes vivía en Mis Grupos, pantalla
+  // eliminada 2026-12-09: la lista única es esta).
+  const [participantCounts, setParticipantCounts] = useState<Map<string, number>>(new Map())
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -35,20 +39,14 @@ export default function Home() {
   // Pestañas Activas/Historial (Cesar, 2026-12-09): filtran la lista por
   // el estado real de cada jornada; por defecto Activas.
   const [listTab, setListTab] = useState<'open' | 'closed'>('open')
-  const location = useLocation()
   const { open: openRounds, closed: closedRounds } = splitRoundsByStatus(rounds)
   const visibleRounds = listTab === 'open' ? openRounds : closedRounds
 
-  // La barra inferior del admin enlaza a /#quinielas: al llegar con ese
-  // hash (o al tocarlo ya estando aquí) se desplaza a la sección.
-  useEffect(() => {
-    if (location.hash !== '#quinielas') return
-    document.getElementById('quinielas')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [location.hash])
-
   const refresh = useCallback(async () => {
     try {
-      setRounds(await listRounds())
+      const [r, c] = await Promise.all([listRounds(), loadParticipantCounts()])
+      setRounds(r)
+      setParticipantCounts(c)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudieron cargar las quinielas.')
     } finally {
@@ -214,6 +212,11 @@ export default function Home() {
                 <span className="quiniela-row-status">
                   <span className="status-dot" aria-hidden="true" />
                   {round.status === 'open' ? 'Abierta' : 'Cerrada'}
+                </span>
+                <span className="quiniela-row-participants">
+                  <UsersIcon size={14} />
+                  {participantCounts.get(round.id) ?? 0} participante
+                  {(participantCounts.get(round.id) ?? 0) === 1 ? '' : 's'}
                 </span>
               </span>
             </span>

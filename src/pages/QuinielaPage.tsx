@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import {
   findOrCreateParticipant,
   loadMatches,
@@ -108,6 +108,37 @@ export default function QuinielaPage() {
   const [tab, setTab] = useState<Tab>(() =>
     adminNavMode ? 'tabla' : tabFromSearch(window.location.search),
   )
+  // Cambiar de pestaña y dejarlo en el historial (Cesar, 2026-12-09): el
+  // botón atrás vuelve a la pestaña anterior en vez de salir de la app.
+  // Se usa navigate del router (no pushState directo) para que el índice
+  // del historial (window.history.state.idx) también avance: así el
+  // botón atrás de la APK (decideBackAction) vuelve atrás en vez de
+  // pedir salir. Los demás parámetros (?vista=admin…) se conservan.
+  // En modo Posiciones la pestaña se fuerza a Tabla y no se escriben
+  // cambios de pestaña en la URL.
+  const navigate = useNavigate()
+  const changeTab = useCallback(
+    (next: Tab) => {
+      if (adminNavMode) {
+        setTab('tabla')
+        return
+      }
+      setTab(next)
+      const params = new URLSearchParams(window.location.search)
+      params.set('tab', next)
+      navigate({ search: params.toString() })
+    },
+    [adminNavMode, navigate],
+  )
+  // Atrás del navegador/gesto: al cambiar la URL (popstate) se vuelve a
+  // la pestaña que dice ?tab=. navigate no dispara popstate al avanzar,
+  // así que no hay bucle (cambio de URL → setTab → cambio de URL).
+  useEffect(() => {
+    if (adminNavMode) return
+    const onPop = () => setTab(tabFromSearch(window.location.search))
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [adminNavMode])
   const confirmRef = useRef<HTMLDivElement | null>(null)
   const reminderRef = useRef<HTMLDivElement | null>(null)
   // Tarjeta descargable de Mi Quiniela.
@@ -401,7 +432,8 @@ export default function QuinielaPage() {
     )
   }
 
-  const showSubmitBar = me !== null && round.status === 'open' && tab === 'jornada' && !locked
+  const showSubmitBar =
+    me !== null && round.status === 'open' && tab === 'jornada' && !locked && !adminNavMode
   // Vista de participante desde el admin (?vista=admin): franja compacta
   // arriba con el botón para volver a administrar. El link público normal
   // (/q/<código>) no la muestra. Se ve en las tres pestañas porque vive
@@ -752,8 +784,9 @@ export default function QuinielaPage() {
               En Tabla solo hay un aviso compacto con acción rápida que lleva
               aquí; en Mi Quiniela no se repite la tarjeta de pago. Es el
               único lugar de la pantalla con la tarjeta BBVA, Copiar número
-              y el botón de WhatsApp. */}
-          {me && !isPaid(me) && (
+              y el botón de WhatsApp. En modo Posiciones no se muestra:
+              Posiciones es solo Tabla. */}
+          {me && !isPaid(me) && !adminNavMode && (
             <div className="card">
               <h2 className="confirm-title">
                 <BanknoteIcon size={20} />
@@ -785,15 +818,18 @@ export default function QuinielaPage() {
           <h2>Tabla general</h2>
           {/* Aviso compacto de pago: la tarjeta grande de BBVA NO se repite
               aquí; si el pago está pendiente, solo este aviso con acción
-              rápida que lleva a Jornada, donde vive el bloque de pago. */}
-          {me && !isPaid(me) && (
+              rápida que lleva a Jornada, donde vive el bloque de pago. En
+              modo Posiciones no se muestra: Posiciones es solo Tabla y
+              "Ver pago" llevaría a la Jornada del participante dentro del
+              chrome del admin, sin forma de volver a Tabla. */}
+          {me && !isPaid(me) && !adminNavMode && (
             <div className="card payment-notice">
               <BanknoteIcon size={18} />
               <div className="payment-notice-text">
                 <strong>Pago pendiente</strong>
                 <p className="muted small">Solo los pagos confirmados participan por el premio.</p>
               </div>
-              <button type="button" className="btn btn-ghost" onClick={() => setTab('jornada')}>
+              <button type="button" className="btn btn-ghost" onClick={() => changeTab('jornada')}>
                 Ver pago
               </button>
             </div>
@@ -1052,13 +1088,13 @@ export default function QuinielaPage() {
 
       {/* Barra del participante: en modo Posiciones no se muestra; la
           pantalla usa la barra principal del admin (Quinielas, Posiciones,
-          Mis Grupos, Perfil) que pone el chrome del admin. */}
+          Perfil) que pone el chrome del admin. */}
       {!adminNavMode && (
         <nav className="bottom-nav" aria-label="Secciones de la quiniela">
         <button
           type="button"
           className={`bottom-nav-btn ${tab === 'jornada' ? 'bottom-nav-on' : ''}`}
-          onClick={() => setTab('jornada')}
+          onClick={() => changeTab('jornada')}
         >
           <span className="bottom-nav-icon">
             <BallIcon size={22} />
@@ -1068,7 +1104,7 @@ export default function QuinielaPage() {
         <button
           type="button"
           className={`bottom-nav-btn ${tab === 'tabla' ? 'bottom-nav-on' : ''}`}
-          onClick={() => setTab('tabla')}
+          onClick={() => changeTab('tabla')}
         >
           <span className="bottom-nav-icon">
             <TrophyIcon size={22} />
@@ -1078,7 +1114,7 @@ export default function QuinielaPage() {
         <button
           type="button"
           className={`bottom-nav-btn ${tab === 'grupo' ? 'bottom-nav-on' : ''}`}
-          onClick={() => setTab('grupo')}
+          onClick={() => changeTab('grupo')}
         >
           <span className="bottom-nav-icon">
             <UsersIcon size={22} />

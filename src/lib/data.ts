@@ -360,7 +360,7 @@ export async function countSubmittedQuinielas(): Promise<number> {
   return count ?? 0
 }
 
-/** Participantes por jornada (para Mis Grupos): conteo real por round_id. */
+/** Participantes por jornada: conteo real por round_id (se muestra en las filas de Quinielas). */
 export async function loadParticipantCounts(): Promise<Map<string, number>> {
   const { data, error } = await supabase.from('quiniela_participants').select('round_id')
   if (error) throw new Error(error.message)

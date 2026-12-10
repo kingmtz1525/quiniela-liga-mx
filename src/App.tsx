@@ -8,7 +8,6 @@ import { countPendingPayments, countSubmittedQuinielas } from './lib/data'
 import { isAdminNavMode } from './lib/quiniela'
 import Login from './pages/Login'
 import Home from './pages/Home'
-import MyGroups from './pages/MyGroups'
 import Profile from './pages/Profile'
 import RoundAdmin from './pages/RoundAdmin'
 import PendingPayments from './pages/PendingPayments'
@@ -17,7 +16,6 @@ import QuinielaPage from './pages/QuinielaPage'
 import AdminBottomNav from './ui/AdminBottomNav'
 import { QuinielasMxMark } from './ui/QuinielasMxMark'
 import {
-  BallIcon,
   BoltIcon,
   CardIcon,
   DishIcon,
@@ -27,12 +25,13 @@ import {
   XIcon,
 } from './ui/icons'
 
-// Menú lateral del admin (Cesar, 2026-12-06): el área de admin tiene tres
-// apartados, "Quinielas" (la lista actual), "Pagos por confirmar" (solo
-// para aceptar las quinielas que ya pagaron, de todas las quinielas,
-// incluida la del propio Cesar) y "Quinielas registradas" (las quinielas ya
-// enviadas de cada participante, para verlas completas). Los contadores se
-// ven en el menú.
+// Menú lateral del admin (Cesar, 2026-12-06): el área de admin tiene dos
+// apartados, "Pagos por confirmar" (solo para aceptar las quinielas que
+// ya pagaron, de todas las quinielas, incluida la del propio Cesar) y
+// "Quinielas registradas" (las quinielas ya enviadas de cada participante,
+// para verlas completas). La lista de quinielas vive en la barra inferior
+// ("Quinielas"), no en este menú (2026-12-09: se quitó de aquí para no
+// repetirla). Los contadores se ven en el menú.
 // Rutas del admin, compartidas por el AdminShell normal y por el modo
 // Posiciones (?vista=admin&nav=admin): en ese modo la pantalla /q/ vive
 // dentro del mismo router, así los enlaces del menú y de la barra inferior
@@ -42,7 +41,6 @@ function adminRouteElements(session: Session) {
     <Route key="home" path="/" element={<Home />} />,
     <Route key="pagos" path="/admin/pagos" element={<PendingPayments />} />,
     <Route key="registradas" path="/admin/registradas" element={<RegisteredQuinielas />} />,
-    <Route key="grupos" path="/admin/grupos" element={<MyGroups />} />,
     <Route key="perfil" path="/admin/perfil" element={<Profile email={session.user.email ?? null} />} />,
     <Route key="round" path="/admin/:roundId" element={<RoundAdmin />} />,
   ]
@@ -146,20 +144,6 @@ function AdminChrome({ session, children }: { session: Session; children: ReactN
                 <XIcon size={18} />
               </button>
             </div>
-            <NavLink to="/" end className={({ isActive }) => `drawer-link drawer-link--featured${isActive ? ' drawer-link-on' : ''}`}>
-              {({ isActive }) => (
-                <>
-                  <span className="drawer-icon-tile drawer-icon-tile--ball">
-                    <BallIcon size={22} />
-                  </span>
-                  <span className="drawer-item-text">
-                    <span className="drawer-item-title">Quinielas</span>
-                    <span className="drawer-item-sub">Jornadas y enlaces activos</span>
-                  </span>
-                  {isActive && <span className="drawer-active-badge">Activo</span>}
-                </>
-              )}
-            </NavLink>
             <NavLink to="/admin/pagos" className={({ isActive }) => `drawer-link${isActive ? ' drawer-link-on' : ''}`}>
               <span className="drawer-icon-tile drawer-icon-tile--gold">
                 <CardIcon size={22} />

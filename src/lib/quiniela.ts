@@ -467,8 +467,6 @@ export function isAdminPreview(search: string): boolean {
 
 // ---- Pestañas Activas/Historial y barra inferior del admin (Cesar, 2026-12-09) ----
 
-export type RoundListTab = 'open' | 'closed'
-
 /** Jornadas abiertas y cerradas por separado, para las pestañas Activas/Historial. */
 export function splitRoundsByStatus(rounds: Round[]): { open: Round[]; closed: Round[] } {
   return {
@@ -499,7 +497,7 @@ export function tabFromSearch(search: string): 'jornada' | 'tabla' | 'grupo' {
   return 'jornada'
 }
 
-export type AdminNavId = 'quinielas' | 'tabla' | 'grupos' | 'perfil'
+export type AdminNavId = 'quinielas' | 'tabla' | 'perfil'
 
 /**
  * Modo Posiciones (Cesar, 2026-12-09): la Tabla vista desde la barra
@@ -526,7 +524,6 @@ export function isAdminNavMode(search: string): boolean {
  */
 export function adminNavActiveId(pathname: string, search = ''): AdminNavId | null {
   if (pathname === '/') return 'quinielas'
-  if (pathname === '/admin/grupos') return 'grupos'
   if (pathname === '/admin/perfil') return 'perfil'
   if (pathname.startsWith('/admin/')) return 'quinielas'
   if (pathname.startsWith('/q/') && isAdminNavMode(search)) return 'tabla'

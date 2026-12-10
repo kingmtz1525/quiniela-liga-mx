@@ -1,8 +1,7 @@
-// Barra inferior del admin (Cesar, 2026-12-09): Quinielas, Posiciones,
-// Mis Grupos y Perfil — sin Home, que duplicaba a Quinielas. Solo se
-// muestra en las pantallas del admin; la vista del participante
-// (/q/<código>) conserva su propia barra (Jornada/Tabla/Mi Quiniela)
-// y el login no la muestra.
+// Barra inferior del admin (Cesar, 2026-12-09): Quinielas, Posiciones
+// y Perfil. Solo se muestra en las pantallas del admin; la vista del
+// participante (/q/<código>) conserva su propia barra
+// (Jornada/Tabla/Mi Quiniela) y el login no la muestra.
 // - Posiciones abre la Tabla de la jornada más reciente en MODO POSICIONES
 //   (?vista=admin&tab=tabla&nav=admin): la Tabla dentro del chrome del
 //   admin (appbar + esta barra), sin la franja "Vista de participante".
@@ -14,7 +13,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { listRounds } from '../lib/data'
 import { adminNavActiveId, latestRound } from '../lib/quiniela'
-import { BallIcon, TrophyIcon, UserIcon, UsersIcon } from '../ui/icons'
+import { BallIcon, TrophyIcon, UserIcon } from '../ui/icons'
 
 export default function AdminBottomNav() {
   const location = useLocation()
@@ -53,15 +52,6 @@ export default function AdminBottomNav() {
         </span>
         {loadingTabla ? 'Cargando…' : 'Posiciones'}
       </button>
-      <Link
-        to="/admin/grupos"
-        className={`admin-nav-btn ${active === 'grupos' ? 'admin-nav-on' : ''}`}
-      >
-        <span className="admin-nav-icon">
-          <UsersIcon size={22} />
-        </span>
-        Mis Grupos
-      </Link>
       <Link
         to="/admin/perfil"
         className={`admin-nav-btn ${active === 'perfil' ? 'admin-nav-on' : ''}`}

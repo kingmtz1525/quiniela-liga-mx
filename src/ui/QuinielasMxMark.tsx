@@ -2,8 +2,7 @@
 // depender del emblema de la Liga MX. Fondo oscuro, borde dorado, balón
 // geométrico en cian con núcleo esmeralda y el distintivo "MX" en blanco
 // de alto contraste. SVG inline: nítido en tamaños pequeños (24-28 px)
-// y grandes (hero, PWA). El emblema de Liga MX (LigaMxMark) queda solo
-// para la liga Liga MX como tal (selector de ligas y filas de partidos).
+// y grandes (hero, PWA).
 import { useId } from 'react'
 
 export function QuinielasMxMark({ size = 40 }: { size?: number }) {

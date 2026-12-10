@@ -1102,8 +1102,7 @@ describe('adminNavActiveId: elemento activo de la barra inferior del admin', () 
     expect(adminNavActiveId('/')).toBe('quinielas')
   })
 
-  it('Mis Grupos y Perfil se activan por su ruta', () => {
-    expect(adminNavActiveId('/admin/grupos')).toBe('grupos')
+  it('Perfil se activa por su ruta', () => {
     expect(adminNavActiveId('/admin/perfil')).toBe('perfil')
   })
 
