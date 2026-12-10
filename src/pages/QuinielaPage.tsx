@@ -18,6 +18,7 @@ import {
   computeStandings,
   computeWinner,
   ENTRY_FEE_MXN,
+  isAdminNavMode,
   isAdminPreview,
   isLocked,
   isPaid,
@@ -91,9 +92,22 @@ export default function QuinielaPage() {
   // Borrador: lo que el participante va eligiendo, se guarda al darle Enviar.
   const [draft, setDraft] = useState<Map<string, Pick>>(new Map())
   const [submitted, setSubmitted] = useState(false)
-  // Pestaña inicial: ?tab=tabla (la barra inferior del admin enlaza a la
-  // Tabla de la jornada más reciente); sin el parámetro es Jornada.
-  const [tab, setTab] = useState<Tab>(() => tabFromSearch(window.location.search))
+  // Modo Posiciones (Cesar, 2026-12-09): ?vista=admin&nav=admin muestra
+  // la Tabla dentro del chrome del admin, sin la franja de participante
+  // ni la barra Jornada/Tabla/Mi Quiniela. Se calcula aquí arriba porque
+  // los estados de carga y de "no encontrada" también usan la clase raíz.
+  const adminNavMode = isAdminNavMode(window.location.search)
+  // En modo Posiciones la página vive bajo el appbar del admin (que ya trae
+  // su propio safe-top): sin .page--safe, que lo contaría dos veces.
+  const rootClass = adminNavMode
+    ? 'page quiniela-page participant-hud'
+    : 'page quiniela-page page--safe participant-hud'
+  // Pestaña inicial: en modo Posiciones siempre es Tabla; si no,
+  // ?tab= (la barra inferior del admin enlaza a la Tabla de la jornada
+  // más reciente); sin el parámetro es Jornada.
+  const [tab, setTab] = useState<Tab>(() =>
+    adminNavMode ? 'tabla' : tabFromSearch(window.location.search),
+  )
   const confirmRef = useRef<HTMLDivElement | null>(null)
   const reminderRef = useRef<HTMLDivElement | null>(null)
   // Tarjeta descargable de Mi Quiniela.
@@ -375,10 +389,10 @@ export default function QuinielaPage() {
     </div>
   )
 
-  if (loading) return <div className="page page--safe muted">Cargando la quiniela…</div>
+  if (loading) return <div className={`${rootClass} muted`}>Cargando la quiniela…</div>
   if (!round) {
     return (
-      <div className="page page--safe">
+      <div className={rootClass}>
         <div className="card">
           <h1>Quiniela no encontrada</h1>
           <p className="muted">Revisa que el link esté completo o pídele a Cesar que te lo vuelva a mandar.</p>
@@ -391,11 +405,12 @@ export default function QuinielaPage() {
   // Vista de participante desde el admin (?vista=admin): franja compacta
   // arriba con el botón para volver a administrar. El link público normal
   // (/q/<código>) no la muestra. Se ve en las tres pestañas porque vive
-  // fuera de los condicionales de pestaña.
-  const adminPreview = isAdminPreview(window.location.search)
+  // fuera de los condicionales de pestaña. En modo Posiciones no hay
+  // franja: la pantalla ya vive dentro del chrome del admin.
+  const adminPreview = isAdminPreview(window.location.search) && !adminNavMode
 
   return (
-    <div className="page quiniela-page page--safe participant-hud">
+    <div className={rootClass}>
       {adminPreview && (
         <div className="admin-preview-bar">
           <span className="admin-preview-label">
@@ -1035,7 +1050,11 @@ export default function QuinielaPage() {
         </div>
       )}
 
-      <nav className="bottom-nav" aria-label="Secciones de la quiniela">
+      {/* Barra del participante: en modo Posiciones no se muestra; la
+          pantalla usa la barra principal del admin (Quinielas, Posiciones,
+          Mis Grupos, Perfil) que pone el chrome del admin. */}
+      {!adminNavMode && (
+        <nav className="bottom-nav" aria-label="Secciones de la quiniela">
         <button
           type="button"
           className={`bottom-nav-btn ${tab === 'jornada' ? 'bottom-nav-on' : ''}`}
@@ -1066,7 +1085,8 @@ export default function QuinielaPage() {
           </span>
           Mi Quiniela
         </button>
-      </nav>
+        </nav>
+      )}
 
       {showSubmitBar && (
         <div className="submit-bar">

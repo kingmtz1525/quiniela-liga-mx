@@ -3,11 +3,13 @@
 // muestra en las pantallas del admin; la vista del participante
 // (/q/<código>) conserva su propia barra (Jornada/Tabla/Mi Quiniela)
 // y el login no la muestra.
-// - Posiciones abre la Tabla de la jornada más reciente en la vista
-//   del participante (?vista=admin&tab=tabla); sin jornadas, va a la home,
-//   que muestra el estado vacío. Es un <a> indirecto con location.href
-//   porque /q/ es la rama pública de App (mismo patrón que "Ver como
-//   participante" en Home): el router del admin no tiene esa ruta.
+// - Posiciones abre la Tabla de la jornada más reciente en MODO POSICIONES
+//   (?vista=admin&tab=tabla&nav=admin): la Tabla dentro del chrome del
+//   admin (appbar + esta barra), sin la franja "Vista de participante".
+//   Sin jornadas, va a la home, que muestra el estado vacío. Es un <a>
+//   indirecto con location.href porque /q/ es la rama pública de App
+//   (mismo patrón que "Ver como participante" en Home): el router del
+//   admin no tiene esa ruta.
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { listRounds } from '../lib/data'
@@ -17,14 +19,14 @@ import { BallIcon, TrophyIcon, UserIcon, UsersIcon } from '../ui/icons'
 export default function AdminBottomNav() {
   const location = useLocation()
   const [loadingTabla, setLoadingTabla] = useState(false)
-  const active = adminNavActiveId(location.pathname)
+  const active = adminNavActiveId(location.pathname, location.search)
 
   async function goToTabla() {
     if (loadingTabla) return
     setLoadingTabla(true)
     try {
       const latest = latestRound(await listRounds())
-      window.location.href = latest ? `/q/${latest.code}?vista=admin&tab=tabla` : '/'
+      window.location.href = latest ? `/q/${latest.code}?vista=admin&tab=tabla&nav=admin` : '/'
     } catch {
       window.location.href = '/'
     } finally {
@@ -42,7 +44,7 @@ export default function AdminBottomNav() {
       </Link>
       <button
         type="button"
-        className="admin-nav-btn"
+        className={`admin-nav-btn ${active === 'tabla' ? 'admin-nav-on' : ''}`}
         onClick={() => void goToTabla()}
         disabled={loadingTabla}
       >

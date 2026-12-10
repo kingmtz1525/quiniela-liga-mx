@@ -502,17 +502,34 @@ export function tabFromSearch(search: string): 'jornada' | 'tabla' | 'grupo' {
 export type AdminNavId = 'quinielas' | 'tabla' | 'grupos' | 'perfil'
 
 /**
+ * Modo Posiciones (Cesar, 2026-12-09): la Tabla vista desde la barra
+ * inferior del admin. Solo con vista=admin Y nav=admin la pantalla usa el
+ * chrome del admin; ?vista=admin sin nav=admin sigue siendo "Ver como
+ * participante" (franja + barra del participante).
+ */
+export function isAdminNavMode(search: string): boolean {
+  try {
+    const q = new URLSearchParams(search)
+    return q.get('vista') === 'admin' && q.get('nav') === 'admin'
+  } catch {
+    return false
+  }
+}
+
+/**
  * Qué elemento de la barra inferior del admin está activo según la ruta.
  * Quinielas es la home del admin y también cubre las pantallas de gestión
- * (Pagos, Registradas y administrar jornada). Tabla nunca está activa
- * dentro del admin (la Tabla vive en la vista del participante /q/,
- * donde la barra del admin no se muestra).
+ * (Pagos, Registradas y administrar jornada). Posiciones está activa en
+ * /q/<código> con vista=admin&nav=admin (modo Posiciones); en la vista
+ * pública o en "Ver como participante" no hay barra del admin, así que
+ * no activa nada.
  */
-export function adminNavActiveId(pathname: string): AdminNavId | null {
+export function adminNavActiveId(pathname: string, search = ''): AdminNavId | null {
   if (pathname === '/') return 'quinielas'
   if (pathname === '/admin/grupos') return 'grupos'
   if (pathname === '/admin/perfil') return 'perfil'
   if (pathname.startsWith('/admin/')) return 'quinielas'
+  if (pathname.startsWith('/q/') && isAdminNavMode(search)) return 'tabla'
   return null
 }
 

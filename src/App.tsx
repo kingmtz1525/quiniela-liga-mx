@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import { registerOverlayCloser } from './lib/backButton'
 import { countPendingPayments, countSubmittedQuinielas } from './lib/data'
+import { isAdminNavMode } from './lib/quiniela'
 import Login from './pages/Login'
 import Home from './pages/Home'
 import MyGroups from './pages/MyGroups'
@@ -31,7 +33,25 @@ import {
 // incluida la del propio Cesar) y "Quinielas registradas" (las quinielas ya
 // enviadas de cada participante, para verlas completas). Los contadores se
 // ven en el menú.
-function AdminShell({ session }: { session: Session }) {
+// Rutas del admin, compartidas por el AdminShell normal y por el modo
+// Posiciones (?vista=admin&nav=admin): en ese modo la pantalla /q/ vive
+// dentro del mismo router, así los enlaces del menú y de la barra inferior
+// (navegación interna) no caen en blanco al salir de /q/.
+function adminRouteElements(session: Session) {
+  return [
+    <Route key="home" path="/" element={<Home />} />,
+    <Route key="pagos" path="/admin/pagos" element={<PendingPayments />} />,
+    <Route key="registradas" path="/admin/registradas" element={<RegisteredQuinielas />} />,
+    <Route key="grupos" path="/admin/grupos" element={<MyGroups />} />,
+    <Route key="perfil" path="/admin/perfil" element={<Profile email={session.user.email ?? null} />} />,
+    <Route key="round" path="/admin/:roundId" element={<RoundAdmin />} />,
+  ]
+}
+
+// Chrome del admin: appbar con menú y Salir, menú lateral y barra inferior,
+// con el contenido como hijo. Lo usan el AdminShell normal y el modo
+// Posiciones (la Tabla dentro del admin).
+function AdminChrome({ session, children }: { session: Session; children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [pendingCount, setPendingCount] = useState(0)
   const [submittedCount, setSubmittedCount] = useState(0)
@@ -186,20 +206,21 @@ function AdminShell({ session }: { session: Session }) {
         </div>
       )}
 
-      <main className="content">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/admin/pagos" element={<PendingPayments />} />
-          <Route path="/admin/registradas" element={<RegisteredQuinielas />} />
-          <Route path="/admin/grupos" element={<MyGroups />} />
-          <Route path="/admin/perfil" element={<Profile email={session.user.email ?? null} />} />
-          <Route path="/admin/:roundId" element={<RoundAdmin />} />
-          <Route path="*" element={<Home />} />
-        </Routes>
-      </main>
+      <main className="content">{children}</main>
 
       <AdminBottomNav />
     </div>
+  )
+}
+
+function AdminShell({ session }: { session: Session }) {
+  return (
+    <AdminChrome session={session}>
+      <Routes>
+        {adminRouteElements(session)}
+        <Route path="*" element={<Home />} />
+      </Routes>
+    </AdminChrome>
   )
 }
 
@@ -218,10 +239,23 @@ export default function App() {
     return () => listener.subscription.unsubscribe()
   }, [])
 
+  // Sin sesión, un link de modo Posiciones no puede mostrar el chrome del
+  // admin (no hay cuenta para el appbar ni el menú): se vuelve a la vista
+  // de participante normal (?vista=admin sin nav=admin), que sí tiene su
+  // propia barra inferior. Solo aplica a ese link; la vista pública sin
+  // parámetros no se toca.
+  useEffect(() => {
+    if (!ready || session) return
+    if (!isAdminNavMode(window.location.search)) return
+    const url = new URL(window.location.href)
+    url.searchParams.delete('nav')
+    window.location.replace(url.toString())
+  }, [ready, session])
+
   // El link de la quiniela (/q/<código>) es público: no pide login.
   const isPublicQuiniela = window.location.pathname.startsWith('/q/')
   if (isPublicQuiniela) {
-    return (
+    const publicQuiniela = (
       <BrowserRouter>
         <div className="app">
           <main className="content">
@@ -232,6 +266,26 @@ export default function App() {
         </div>
       </BrowserRouter>
     )
+    // Modo Posiciones (Cesar, 2026-12-09): ?vista=admin&nav=admin muestra
+    // la Tabla dentro del chrome del admin (appbar + menú + barra inferior,
+    // con Posiciones activa). Se espera a conocer la sesión para no mostrar
+    // la vista pública un instante y luego cambiar; sin sesión el efecto
+    // de arriba redirige a la vista de participante normal.
+    if (isAdminNavMode(window.location.search)) {
+      if (!ready || !session) return <div className="page page--safe muted">Cargando…</div>
+      return (
+        <BrowserRouter>
+          <AdminChrome session={session}>
+            <Routes>
+              {adminRouteElements(session)}
+              <Route path="/q/:code" element={<QuinielaPage />} />
+              <Route path="*" element={<Home />} />
+            </Routes>
+          </AdminChrome>
+        </BrowserRouter>
+      )
+    }
+    return publicQuiniela
   }
 
   if (!ready) return <div className="page page--safe muted">Cargando…</div>

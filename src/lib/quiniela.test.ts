@@ -19,6 +19,7 @@ import {
   ENTRY_FEE_MXN,
   formatCardNumber,
   generateRoundCode,
+  isAdminNavMode,
   isAdminPreview,
   isLocked,
   isPaid,
@@ -1077,6 +1078,25 @@ describe('tabFromSearch: pestaña inicial de la vista del participante', () => {
   })
 })
 
+describe('isAdminNavMode: modo Posiciones (?vista=admin&nav=admin)', () => {
+  it('solo vista=admin Y nav=admin activan el modo', () => {
+    expect(isAdminNavMode('?vista=admin&tab=tabla&nav=admin')).toBe(true)
+    expect(isAdminNavMode('?nav=admin&vista=admin')).toBe(true)
+  })
+
+  it('?vista=admin sin nav=admin NO activa el modo (sigue "Ver como participante")', () => {
+    expect(isAdminNavMode('?vista=admin&tab=tabla')).toBe(false)
+    expect(isAdminNavMode('?vista=admin')).toBe(false)
+  })
+
+  it('sin vista=admin o sin parámetros no activa el modo', () => {
+    expect(isAdminNavMode('?nav=admin')).toBe(false)
+    expect(isAdminNavMode('?tab=tabla')).toBe(false)
+    expect(isAdminNavMode('')).toBe(false)
+    expect(isAdminNavMode('?vista=admin&nav=otro')).toBe(false)
+  })
+})
+
 describe('adminNavActiveId: elemento activo de la barra inferior del admin', () => {
   it('en / es Quinielas (sin Home duplicado)', () => {
     expect(adminNavActiveId('/')).toBe('quinielas')
@@ -1093,7 +1113,13 @@ describe('adminNavActiveId: elemento activo de la barra inferior del admin', () 
     expect(adminNavActiveId('/admin/abc123')).toBe('quinielas')
   })
 
+  it('Posiciones está activa en /q/ con vista=admin&nav=admin', () => {
+    expect(adminNavActiveId('/q/ABC123', '?vista=admin&tab=tabla&nav=admin')).toBe('tabla')
+  })
+
   it('fuera del admin no activa ningún elemento', () => {
     expect(adminNavActiveId('/q/ABC123')).toBeNull()
+    expect(adminNavActiveId('/q/ABC123', '?vista=admin&tab=tabla')).toBeNull()
+    expect(adminNavActiveId('/q/ABC123', '?tab=tabla')).toBeNull()
   })
 })
