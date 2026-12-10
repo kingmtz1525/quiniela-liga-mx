@@ -109,7 +109,7 @@ export default function Home() {
   if (loading) return <div className="page muted">Cargando…</div>
 
   return (
-    <div className="page">
+    <div className="page home-hud">
       <div className="card create-card">
         <div className="create-card-head">
           <h1>Crear quiniela</h1>
@@ -143,7 +143,13 @@ export default function Home() {
 
       <h2>Quinielas</h2>
       {rounds.length === 0 && (
-        <p className="muted">Aún no hay quinielas. Crea la primera arriba.</p>
+        <div className="card home-empty">
+          <span className="home-empty-ball" aria-hidden="true">
+            <BallIcon size={40} />
+          </span>
+          <strong>Aún no hay quinielas activas.</strong>
+          <span className="muted">Crea tu primera quiniela arriba para empezar a competir con tus amigos.</span>
+        </div>
       )}
       <div className="stack">
         {rounds.map((round) => (

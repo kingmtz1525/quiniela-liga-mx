@@ -1055,6 +1055,197 @@ code {
   flex-shrink: 0;
 }
 
+/* ---- Home del admin (Crear quiniela) con estética HUD deportiva
+   (Cesar, 2026-12-09): misma paleta que el Panel de control — fondo
+   azul noche #0D131C, superficies pizarra #162130, verde neón #19D27B
+   y cian eléctrico #00E5FF, patrón hexagonal sutil y motivos de cancha
+   holográficos. Solo presentación: rutas, navegación, lógica y textos
+   de contenido intactos. Las variables --hud-* se definen en .home-hud
+   (raíz de Home) y se heredan a sus hijas, incluida la hoja de opciones.
+   DISCREPANCIAS (no inventadas): la descripción pedía pestañas
+   "Activas (0)" / "Historial" y una barra inferior con Home, Quinielas,
+   Posiciones/Tabla, Mis Grupos y Perfil; ninguna existe en la app (la
+   lista es única y la única barra inferior es la del participante:
+   Jornada/Tabla/Mi Quiniela; Mis Grupos y Perfil no existen como rutas),
+   así que no se crearon. Ver GOAL.md. */
+/* Appbar del admin (compartida por Quinielas, Pagos, Registradas y
+   panel de jornada): pulido HUD coherente con el drawer, sin tocar su
+   comportamiento ni el "Salir". */
+.appbar {
+  background: #0D131C;
+  border-bottom-color: rgb(0 229 255 / 0.35);
+}
+.appbar::after {
+  background: linear-gradient(90deg, transparent, #00E5FF 18%, #19D27B 50%, #00E5FF 82%, transparent);
+  opacity: 0.75;
+}
+.appbar-title { font-family: 'Montserrat', 'Inter', system-ui, sans-serif; }
+.appbar-logo {
+  border-color: rgb(25 210 123 / 0.55);
+  box-shadow:
+    0 0 0 1px rgb(0 229 255 / 0.30),
+    0 0 16px rgb(25 210 123 / 0.28),
+    inset 0 0 10px rgb(0 229 255 / 0.12);
+}
+.appbar-menu:hover,
+.appbar-menu:focus-visible {
+  border-color: rgb(0 229 255 / 0.50);
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.20);
+  outline: none;
+}
+.appbar-exit {
+  border-color: rgb(0 229 255 / 0.30);
+  background: rgb(22 33 48 / 0.85);
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.appbar-exit:hover,
+.appbar-exit:focus-visible {
+  border-color: rgb(0 229 255 / 0.70);
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.25);
+  outline: none;
+}
+/* Panel HUD de la home: fondo azul noche con patrón hexagonal sutil
+   (mismo SVG del drawer) y brillo cian superior. */
+.home-hud {
+  --hud-bg: #0D131C;
+  --hud-surface: #162130;
+  --hud-neon: #19D27B;
+  --hud-cyan: #00E5FF;
+  --font-hud: 'Montserrat', 'Inter', system-ui, sans-serif;
+  background:
+    radial-gradient(120% 30% at 50% 0%, rgb(0 229 255 / 0.08), transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='56' viewBox='0 0 48 56'%3E%3Cpath d='M24 8L41 18V38L24 48L7 38V18Z' fill='none' stroke='rgba(0,229,255,0.05)'/%3E%3C/svg%3E") 0 0 / 48px 56px repeat,
+    var(--hud-bg);
+  border-radius: 18px;
+}
+.home-hud h1,
+.home-hud h2 { font-family: var(--font-hud); }
+.home-hud h2::before {
+  background: linear-gradient(180deg, var(--hud-neon), var(--hud-cyan));
+  box-shadow: 0 0 8px rgb(25 210 123 / 0.50);
+}
+.home-hud .card {
+  background: var(--hud-surface);
+  border-color: rgb(0 229 255 / 0.22);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 8px 24px rgb(0 0 0 / 0.35),
+    0 0 18px rgb(0 229 255 / 0.05);
+}
+/* Tarjeta principal Crear quiniela: estética de cancha futurista
+   (línea central y círculo central holográficos en cian tenue, como la
+   tarjeta destacada del drawer) con borde superior verde neón. */
+.home-hud .create-card {
+  border-top: 2px solid var(--hud-neon);
+  background:
+    radial-gradient(circle at 50% 50%, transparent 34px, rgb(0 229 255 / 0.08) 35px, rgb(0 229 255 / 0.08) 36px, transparent 37px),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(0 229 255 / 0.08) calc(50% - 0.5px), rgb(0 229 255 / 0.08) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(135deg, rgb(25 210 123 / 0.16), rgb(22 33 48 / 0.95) 55%, rgb(0 229 255 / 0.08));
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 8px 24px rgb(0 0 0 / 0.35),
+    0 0 24px rgb(25 210 123 / 0.12);
+}
+.home-hud .create-badge {
+  font-family: var(--font-hud);
+  border-color: rgb(0 229 255 / 0.55);
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.18);
+}
+.home-hud .create-card .field-label {
+  font-family: var(--font-hud);
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cyan-text);
+}
+.home-hud .create-card .input {
+  background: var(--hud-bg);
+  border-color: rgb(0 229 255 / 0.30);
+  color: var(--ink);
+}
+.home-hud .create-card .input:focus {
+  border-color: var(--hud-neon);
+  box-shadow: 0 0 0 3px rgb(25 210 123 / 0.20), 0 0 18px rgb(25 210 123 / 0.18);
+}
+/* Botón brillante CREAR QUINIELA: degradado verde neón con texto
+   oscuro, mayúsculas y brillo (el texto sigue siendo "Crear quiniela";
+   el uppercase es solo presentación). */
+.home-hud .create-submit .btn-primary {
+  background: linear-gradient(135deg, var(--hud-neon), #00C853);
+  color: #04140a;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  box-shadow: 0 6px 22px rgb(25 210 123 / 0.45), 0 0 18px rgb(25 210 123 / 0.25);
+}
+.home-hud .create-submit .btn-primary:hover {
+  background: linear-gradient(135deg, #3BE28E, #00E676);
+  filter: brightness(1.05);
+}
+/* Filas de quiniela en HUD: icono trofeo en neón si está abierta, en
+   cian si está cerrada; código en cian (antes dorado) y estado abierto
+   en verde neón. */
+.home-hud .quiniela-row:hover {
+  border-color: rgb(25 210 123 / 0.55);
+  box-shadow: 0 0 16px rgb(25 210 123 / 0.12);
+}
+.home-hud .quiniela-row.is-open { border-left-color: var(--hud-neon); }
+.home-hud .quiniela-row.is-closed { border-left-color: var(--hud-cyan); }
+.home-hud .quiniela-row-icon {
+  background: rgb(25 210 123 / 0.12);
+  border-color: rgb(25 210 123 / 0.45);
+  color: var(--hud-neon);
+  box-shadow: 0 0 12px rgb(25 210 123 / 0.20);
+}
+.home-hud .quiniela-row.is-closed .quiniela-row-icon {
+  background: var(--cyan-soft);
+  border-color: rgb(0 229 255 / 0.35);
+  color: var(--cyan-text);
+  box-shadow: none;
+}
+.home-hud .quiniela-row-code code { color: var(--cyan-text); }
+.home-hud .quiniela-row.is-open .quiniela-row-status { color: var(--hud-neon); }
+/* Estado vacío: tarjeta con balón y cancha holográfica cian (línea
+   central + círculo central), texto centrado. */
+.home-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  padding: 1.6rem 1rem 1.4rem;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 40px, rgb(0 229 255 / 0.08) 41px, rgb(0 229 255 / 0.08) 42px, transparent 43px),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(0 229 255 / 0.08) calc(50% - 0.5px), rgb(0 229 255 / 0.08) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(180deg, rgb(0 229 255 / 0.06), var(--hud-surface));
+  border-color: rgb(0 229 255 / 0.28);
+}
+.home-empty-ball {
+  display: inline-flex;
+  margin-bottom: 0.3rem;
+  color: var(--hud-cyan);
+  filter: drop-shadow(0 0 10px rgb(0 229 255 / 0.55));
+}
+.home-empty strong {
+  font-family: var(--font-hud);
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+/* Hoja de opciones de una quiniela (solo se usa en Home): superficies
+   pizarra y bordes luminosos HUD, sin tocar sus acciones. */
+.home-hud .sheet {
+  background: var(--hud-surface);
+  border: 1px solid rgb(0 229 255 / 0.30);
+  border-bottom: 0;
+  box-shadow: 0 -8px 32px rgb(0 0 0 / 0.5), 0 0 24px rgb(0 229 255 / 0.08);
+}
+.home-hud .sheet-grabber { background: rgb(0 229 255 / 0.45); }
+.home-hud .sheet-title > strong { font-family: var(--font-hud); }
+.home-hud .sheet-code { color: var(--cyan-text); }
+
 /* ---- Pantalla sobrepuesta (hoja inferior) con las opciones de una quiniela ---- */
 .sheet-backdrop {
   position: fixed;
