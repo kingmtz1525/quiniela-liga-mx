@@ -29,6 +29,7 @@ import {
   pointsForPick,
   potSummary,
   quinielaImageFileName,
+  tabFromSearch,
   type Match,
   type Participant,
   type Pick,
@@ -41,6 +42,7 @@ import { QuinielasMxMark } from '../ui/QuinielasMxMark'
 import { PaymentCard } from '../ui/PaymentCard'
 import { QuinielaCard, FitQuinielaCard } from '../ui/QuinielaCard'
 import { WinnerBanner } from '../ui/WinnerBanner'
+import '../participant-hud.css'
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -89,7 +91,9 @@ export default function QuinielaPage() {
   // Borrador: lo que el participante va eligiendo, se guarda al darle Enviar.
   const [draft, setDraft] = useState<Map<string, Pick>>(new Map())
   const [submitted, setSubmitted] = useState(false)
-  const [tab, setTab] = useState<Tab>('jornada')
+  // Pestaña inicial: ?tab=tabla (la barra inferior del admin enlaza a la
+  // Tabla de la jornada más reciente); sin el parámetro es Jornada.
+  const [tab, setTab] = useState<Tab>(() => tabFromSearch(window.location.search))
   const confirmRef = useRef<HTMLDivElement | null>(null)
   const reminderRef = useRef<HTMLDivElement | null>(null)
   // Tarjeta descargable de Mi Quiniela.
@@ -339,7 +343,7 @@ export default function QuinielaPage() {
   const adminPreview = isAdminPreview(window.location.search)
 
   return (
-    <div className="page quiniela-page page--safe">
+    <div className="page quiniela-page page--safe participant-hud">
       {adminPreview && (
         <div className="admin-preview-bar">
           <span className="admin-preview-label">

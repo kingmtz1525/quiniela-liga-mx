@@ -465,6 +465,55 @@ export function isAdminPreview(search: string): boolean {
   }
 }
 
+// ---- Pestañas Activas/Historial y barra inferior del admin (Cesar, 2026-12-09) ----
+
+export type RoundListTab = 'open' | 'closed'
+
+/** Jornadas abiertas y cerradas por separado, para las pestañas Activas/Historial. */
+export function splitRoundsByStatus(rounds: Round[]): { open: Round[]; closed: Round[] } {
+  return {
+    open: rounds.filter((r) => r.status === 'open'),
+    closed: rounds.filter((r) => r.status === 'closed'),
+  }
+}
+
+/** La jornada más reciente por fecha de creación (null si no hay ninguna). */
+export function latestRound(rounds: Round[]): Round | null {
+  let latest: Round | null = null
+  for (const round of rounds) {
+    if (!latest || new Date(round.created_at).getTime() > new Date(latest.created_at).getTime()) {
+      latest = round
+    }
+  }
+  return latest
+}
+
+/** Pestaña inicial de la vista del participante según ?tab= (Jornada por defecto). */
+export function tabFromSearch(search: string): 'jornada' | 'tabla' | 'grupo' {
+  try {
+    const tab = new URLSearchParams(search).get('tab')
+    if (tab === 'tabla' || tab === 'grupo') return tab
+  } catch {
+    // Sin query válida: Jornada.
+  }
+  return 'jornada'
+}
+
+export type AdminNavId = 'home' | 'quinielas' | 'tabla' | 'grupos' | 'perfil'
+
+/**
+ * Qué elemento de la barra inferior del admin está activo según la ruta.
+ * Home y Quinielas comparten la ruta /: sin hash es Home, con #quinielas
+ * es Quinielas. Tabla nunca está activa dentro del admin (la Tabla vive
+ * en la vista del participante /q/, donde la barra del admin no se muestra).
+ */
+export function adminNavActiveId(pathname: string, hash: string): AdminNavId | null {
+  if (pathname === '/') return hash === '#quinielas' ? 'quinielas' : 'home'
+  if (pathname === '/admin/grupos') return 'grupos'
+  if (pathname === '/admin/perfil') return 'perfil'
+  return null
+}
+
 /** Línea del ganador para el texto a compartir (vacía si no terminó). */
 export function winnerLine(winner: WinnerResult): string {
   if (!winner.finished) return ''

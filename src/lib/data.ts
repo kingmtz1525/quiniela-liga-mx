@@ -360,6 +360,17 @@ export async function countSubmittedQuinielas(): Promise<number> {
   return count ?? 0
 }
 
+/** Participantes por jornada (para Mis Grupos): conteo real por round_id. */
+export async function loadParticipantCounts(): Promise<Map<string, number>> {
+  const { data, error } = await supabase.from('quiniela_participants').select('round_id')
+  if (error) throw new Error(error.message)
+  const counts = new Map<string, number>()
+  for (const row of (data ?? []) as Array<{ round_id: string }>) {
+    counts.set(row.round_id, (counts.get(row.round_id) ?? 0) + 1)
+  }
+  return counts
+}
+
 // ---- Quinielas registradas (apartado del organizador, Cesar 2026-12-06) ----
 // TODAS las quinielas YA ENVIADAS de cada participante, de TODAS las
 // quinielas, para que el organizador vea la quiniela completa tal como se

@@ -5,10 +5,10 @@
 // Borrar) aparecen en una pantalla sobrepuesta al presionarla, no como
 // cinco botones en línea dentro de cada tarjeta.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { registerOverlayCloser } from '../lib/backButton'
 import { createRound, deleteRound, listRounds, setRoundStatus } from '../lib/data'
-import type { Round } from '../lib/quiniela'
+import { splitRoundsByStatus, type Round } from '../lib/quiniela'
 import { Button, Field } from '../ui/ui'
 import {
   BallIcon,
@@ -32,6 +32,19 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
   // Quiniela seleccionada: sus opciones se muestran en la pantalla sobrepuesta.
   const [menuRound, setMenuRound] = useState<Round | null>(null)
+  // Pestañas Activas/Historial (Cesar, 2026-12-09): filtran la lista por
+  // el estado real de cada jornada; por defecto Activas.
+  const [listTab, setListTab] = useState<'open' | 'closed'>('open')
+  const location = useLocation()
+  const { open: openRounds, closed: closedRounds } = splitRoundsByStatus(rounds)
+  const visibleRounds = listTab === 'open' ? openRounds : closedRounds
+
+  // La barra inferior del admin enlaza a /#quinielas: al llegar con ese
+  // hash (o al tocarlo ya estando aquí) se desplaza a la sección.
+  useEffect(() => {
+    if (location.hash !== '#quinielas') return
+    document.getElementById('quinielas')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [location.hash])
 
   const refresh = useCallback(async () => {
     try {
@@ -141,8 +154,28 @@ export default function Home() {
         {error && <p className="bad">{error}</p>}
       </div>
 
-      <h2>Quinielas</h2>
-      {rounds.length === 0 && (
+      <h2 id="quinielas">Quinielas</h2>
+      <div className="home-tabs" role="tablist" aria-label="Quinielas por estado">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={listTab === 'open'}
+          className={`home-tab ${listTab === 'open' ? 'home-tab-on' : ''}`}
+          onClick={() => setListTab('open')}
+        >
+          Activas ({openRounds.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={listTab === 'closed'}
+          className={`home-tab ${listTab === 'closed' ? 'home-tab-on' : ''}`}
+          onClick={() => setListTab('closed')}
+        >
+          Historial ({closedRounds.length})
+        </button>
+      </div>
+      {visibleRounds.length === 0 && listTab === 'open' && (
         <div className="card home-empty">
           <span className="home-empty-ball" aria-hidden="true">
             <BallIcon size={40} />
@@ -151,8 +184,17 @@ export default function Home() {
           <span className="muted">Crea tu primera quiniela arriba para empezar a competir con tus amigos.</span>
         </div>
       )}
+      {visibleRounds.length === 0 && listTab === 'closed' && (
+        <div className="card home-empty">
+          <span className="home-empty-ball" aria-hidden="true">
+            <TrophyIcon size={40} />
+          </span>
+          <strong>Aún no hay quinielas cerradas en el historial.</strong>
+          <span className="muted">Cuando cierres una quiniela, aparecerá aquí.</span>
+        </div>
+      )}
       <div className="stack">
-        {rounds.map((round) => (
+        {visibleRounds.map((round) => (
           <button
             key={round.id}
             type="button"

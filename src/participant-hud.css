@@ -1,0 +1,435 @@
+/* QUINIELAS MX — vista de participante en HUD deportivo futurista
+   (Cesar, 2026-12-09): mismo lenguaje que el admin (drawer, home y panel
+   de jornada). Fondo azul noche #0D131C, superficies pizarra #162130,
+   verde neón #19D27B, cian eléctrico #00E5FF, hexágonos sutiles y
+   detalles holográficos de cancha. Montserrat 700 en encabezados y datos
+   destacados; Inter 400 en el resto.
+   Vive en su propio archivo: otro agente trabaja en paralelo en
+   index.css/App.tsx/Home.tsx. Solo se toca QuinielaPage.tsx (clase raíz
+   + import) y este CSS. La tarjeta descargable (QuinielaCard) usa SOLO
+   estilos en línea y NO se toca: aquí nunca se cambia font-family en la
+   raíz ni en selectores genéricos, solo en clases concretas, así la
+   captura a PNG no cambia. */
+.participant-hud {
+  --hud-bg: #0D131C;
+  --hud-surface: #162130;
+  --hud-neon: #19D27B;
+  --hud-cyan: #00E5FF;
+  --font-hud: 'Montserrat', 'Inter', system-ui, sans-serif;
+  background:
+    radial-gradient(120% 30% at 50% 0%, rgb(0 229 255 / 0.08), transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='56' viewBox='0 0 48 56'%3E%3Cpath d='M24 8L41 18V38L24 48L7 38V18Z' fill='none' stroke='rgba(0,229,255,0.05)'/%3E%3C/svg%3E") 0 0 / 48px 56px repeat,
+    var(--hud-bg);
+  border-radius: 18px;
+}
+.participant-hud h1,
+.participant-hud h2,
+.participant-hud h3 { font-family: var(--font-hud); }
+.participant-hud h2::before {
+  background: linear-gradient(180deg, var(--hud-neon), var(--hud-cyan));
+  box-shadow: 0 0 8px rgb(25 210 123 / 0.50);
+}
+.participant-hud .card {
+  background: var(--hud-surface);
+  border-color: rgb(0 229 255 / 0.22);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 8px 24px rgb(0 0 0 / 0.35),
+    0 0 18px rgb(0 229 255 / 0.05);
+}
+.participant-hud .good { color: var(--hud-neon); }
+/* Botones: primario en degradado verde neón con texto oscuro, mayúsculas
+   Montserrat y brillo; fantasma en pizarra con borde cian. */
+.participant-hud .btn-primary {
+  background: linear-gradient(135deg, var(--hud-neon), #00C853);
+  color: #04140a;
+  font-family: var(--font-hud);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  box-shadow: 0 6px 22px rgb(25 210 123 / 0.45), 0 0 18px rgb(25 210 123 / 0.25);
+}
+.participant-hud .btn-primary:hover {
+  background: linear-gradient(135deg, #3BE28E, #00E676);
+  filter: brightness(1.05);
+}
+.participant-hud .btn-ghost {
+  background: rgb(22 33 48 / 0.85);
+  border-color: rgb(0 229 255 / 0.30);
+}
+.participant-hud .btn-ghost:hover,
+.participant-hud .btn-ghost:focus-visible {
+  border-color: rgb(0 229 255 / 0.65);
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.20);
+  outline: none;
+}
+/* Etiquetas de campo en Montserrat mayúsculas cian; campos en azul noche
+   con borde cian y foco neón con brillo. */
+.participant-hud .field-label {
+  font-family: var(--font-hud);
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cyan-text);
+}
+.participant-hud .input {
+  background: var(--hud-bg);
+  border-color: rgb(0 229 255 / 0.30);
+}
+.participant-hud .input:focus {
+  border-color: var(--hud-neon);
+  box-shadow: 0 0 0 3px rgb(25 210 123 / 0.20), 0 0 18px rgb(25 210 123 / 0.18);
+}
+
+/* Franja "Vista de participante / Volver a administrar": pizarra con
+   borde cian y etiqueta en Montserrat. */
+.participant-hud .admin-preview-bar {
+  background: rgb(22 33 48 / 0.9);
+  border-color: rgb(0 229 255 / 0.35);
+  box-shadow: 0 0 16px rgb(0 229 255 / 0.08);
+}
+.participant-hud .admin-preview-label { font-family: var(--font-hud); }
+
+/* Héroe del torneo: cancha holográfica (línea central + círculo central
+   en cian tenue) con borde superior verde neón; emblema con brillo neón;
+   estado en neón y código en píldora cian. */
+.participant-hud .quiniela-hero {
+  border-top: 2px solid var(--hud-neon);
+  background:
+    radial-gradient(circle at 50% 50%, transparent 40px, rgb(0 229 255 / 0.08) 41px, rgb(0 229 255 / 0.08) 42px, transparent 43px),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(0 229 255 / 0.08) calc(50% - 0.5px), rgb(0 229 255 / 0.08) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(135deg, rgb(25 210 123 / 0.14), rgb(22 33 48 / 0.95) 55%, rgb(0 229 255 / 0.08));
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 8px 24px rgb(0 0 0 / 0.35),
+    0 0 24px rgb(25 210 123 / 0.12);
+}
+.participant-hud .quiniela-hero::after {
+  background: linear-gradient(90deg, var(--hud-cyan), var(--hud-neon) 55%, var(--hud-cyan));
+}
+.participant-hud .quiniela-hero-mark {
+  background: var(--hud-bg);
+  border-color: rgb(0 229 255 / 0.55);
+  box-shadow:
+    0 0 0 1px rgb(25 210 123 / 0.40),
+    0 0 18px rgb(25 210 123 / 0.25);
+}
+.participant-hud .badge-open {
+  background: rgb(25 210 123 / 0.14);
+  color: var(--hud-neon);
+}
+.participant-hud .badge-open::before { background: var(--hud-neon); }
+.participant-hud .badge-code {
+  background: rgb(0 229 255 / 0.10);
+  color: var(--cyan-text);
+  border: 1px solid rgb(0 229 255 / 0.55);
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.18);
+}
+.participant-hud .hero-trust-item svg { color: var(--hud-cyan); }
+.participant-hud .hero-trust-item:last-child svg { color: var(--hud-neon); }
+
+/* Pase oficial de jugador: misma cancha holográfica del héroe, borde
+   superior neón, kicker en Montserrat cian. */
+.participant-hud .player-pass {
+  border-color: rgb(0 229 255 / 0.35);
+  border-top: 2px solid var(--hud-neon);
+  background:
+    radial-gradient(circle at 50% 50%, transparent 40px, rgb(0 229 255 / 0.08) 41px, rgb(0 229 255 / 0.08) 42px, transparent 43px),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(0 229 255 / 0.08) calc(50% - 0.5px), rgb(0 229 255 / 0.08) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(135deg, rgb(25 210 123 / 0.14), rgb(22 33 48 / 0.95) 55%, rgb(0 229 255 / 0.08));
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 8px 24px rgb(0 0 0 / 0.35),
+    0 0 24px rgb(25 210 123 / 0.12);
+}
+.participant-hud .player-pass::before {
+  background: linear-gradient(90deg, var(--hud-cyan), var(--hud-neon) 55%, var(--hud-cyan));
+}
+.participant-hud .player-pass-kicker { font-family: var(--font-hud); }
+.participant-hud .player-pass-kicker svg { color: var(--hud-cyan); }
+.participant-hud .player-pass .input:focus {
+  border-color: var(--hud-neon);
+  box-shadow: 0 0 0 3px rgb(25 210 123 / 0.20), 0 0 18px rgb(25 210 123 / 0.18);
+}
+
+/* Barra del participante (bloqueada) y "Registrar otra quiniela". */
+.participant-hud .participant-bar-name { font-family: var(--font-hud); }
+.participant-hud .badge-locked {
+  background: rgb(0 229 255 / 0.12);
+  color: var(--cyan-text);
+}
+.participant-hud .another-entry-btn {
+  border: 1.5px solid rgb(25 210 123 / 0.65);
+  background: rgb(25 210 123 / 0.12);
+  color: var(--hud-neon);
+  box-shadow: 0 0 18px rgb(25 210 123 / 0.20);
+  font-family: var(--font-hud);
+}
+.participant-hud .another-entry-btn svg { color: var(--hud-neon); }
+.participant-hud .another-entry-btn:hover {
+  background: rgb(25 210 123 / 0.20);
+  border-color: var(--hud-neon);
+}
+
+/* Recordatorio de pago: el pulso se conserva pero en HUD (cian ↔ neón)
+   en vez de dorado ↔ esmeralda; se redefinen los keyframes del tema base
+   (solo se usan aquí) y se respeta prefers-reduced-motion. */
+.participant-hud .pay-reminder {
+  border-color: rgb(0 229 255 / 0.55);
+  background: rgb(0 229 255 / 0.08);
+}
+.participant-hud .pay-reminder > svg { color: var(--hud-cyan); }
+@keyframes pay-reminder-pulse {
+  0%, 100% {
+    border-color: rgb(0 229 255 / 0.55);
+    box-shadow: 0 0 0 rgb(0 0 0 / 0);
+  }
+  50% {
+    border-color: rgb(25 210 123 / 0.75);
+    box-shadow: 0 0 20px rgb(25 210 123 / 0.28);
+  }
+}
+@keyframes pay-reminder-icon {
+  0%, 100% { color: var(--hud-cyan); }
+  50% { color: var(--hud-neon); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .participant-hud .pay-reminder,
+  .participant-hud .pay-reminder > svg,
+  .participant-hud .badge-live::before { animation: none; }
+}
+
+/* Progreso de pronósticos: barra en degradado neón → cian con brillo. */
+.participant-hud .progress-card {
+  background: var(--hud-surface);
+  border-color: rgb(0 229 255 / 0.22);
+}
+.participant-hud .progress-bar { background: rgb(13 19 28 / 0.9); }
+.participant-hud .progress-fill {
+  background: linear-gradient(90deg, var(--hud-neon), var(--hud-cyan));
+  box-shadow: 0 0 12px rgb(25 210 123 / 0.45);
+}
+
+/* Confirmación de envío: borde y título en neón. */
+.participant-hud .confirm-card {
+  border: 2px solid var(--hud-neon);
+  background: rgb(25 210 123 / 0.08);
+  box-shadow: 0 0 24px rgb(25 210 123 / 0.12);
+}
+.participant-hud .confirm-card h2 { color: var(--hud-neon); }
+
+/* Cartelera en preparación: balón y cancha holográfica cian. */
+.participant-hud .empty-billboard {
+  background:
+    radial-gradient(circle at 50% 50%, transparent 40px, rgb(0 229 255 / 0.08) 41px, rgb(0 229 255 / 0.08) 42px, transparent 43px),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(0 229 255 / 0.08) calc(50% - 0.5px), rgb(0 229 255 / 0.08) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(180deg, rgb(0 229 255 / 0.06), var(--hud-surface));
+  border-color: rgb(0 229 255 / 0.28);
+}
+.participant-hud .empty-billboard-icon {
+  background: rgb(0 229 255 / 0.10);
+  border-color: rgb(0 229 255 / 0.45);
+  color: var(--hud-cyan);
+  filter: drop-shadow(0 0 10px rgb(0 229 255 / 0.55));
+}
+.participant-hud .empty-billboard h3 { font-family: var(--font-hud); }
+
+/* Franja única de quiniela bloqueada. */
+.participant-hud .locked-strip {
+  background: var(--hud-surface);
+  border-color: rgb(0 229 255 / 0.22);
+  border-left-color: var(--hud-cyan);
+}
+
+/* Tarjetas de partido: borde superior neón → cian, nombres en Montserrat,
+   círculo VS con borde neón y brillo, resultado en Montserrat. */
+.participant-hud .match-card-visual .match-edge {
+  background: linear-gradient(90deg, var(--hud-cyan), var(--hud-neon));
+  box-shadow: 0 1px 10px rgb(25 210 123 / 0.35);
+}
+.participant-hud .team-name { font-family: var(--font-hud); }
+.participant-hud .team-tag { color: var(--cyan-text); }
+.participant-hud .versus-vs {
+  background: rgb(13 19 28 / 0.85);
+  border-color: rgb(25 210 123 / 0.55);
+  color: var(--hud-neon);
+  box-shadow: 0 0 14px rgb(25 210 123 / 0.25), inset 0 0 10px rgb(25 210 123 / 0.10);
+}
+.participant-hud .versus-score { font-family: var(--font-hud); }
+.participant-hud .badge-final {
+  background: rgb(25 210 123 / 0.14);
+  color: var(--hud-neon);
+}
+/* "En vivo": neón con punto pulsante (se redefine el keyframe del tema
+   base, que aquí solo usa esta insignia). */
+.participant-hud .badge-live {
+  background: rgb(25 210 123 / 0.14);
+  color: var(--hud-neon);
+}
+.participant-hud .badge-live::before { background: var(--hud-neon); }
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgb(25 210 123 / 0.5); }
+  50% { opacity: 0.6; box-shadow: 0 0 0 5px rgb(25 210 123 / 0); }
+}
+/* Botones de pronóstico: azul noche con borde cian; el elegido en neón
+   con brillo y marca neón. */
+.participant-hud .pick-btn {
+  background: rgb(13 19 28 / 0.85);
+  border-color: rgb(0 229 255 / 0.25);
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.participant-hud .pick-btn.pick-on {
+  border-color: var(--hud-neon);
+  background: rgb(25 210 123 / 0.14);
+  box-shadow: 0 0 0 1px var(--hud-neon) inset, 0 0 16px rgb(25 210 123 / 0.35);
+}
+.participant-hud .pick-check { background: var(--hud-neon); }
+.participant-hud .pick-draw-mark { color: var(--cyan-text); }
+
+/* Aviso compacto de pago en Tabla: borde ámbar (advertencia) con botón
+   fantasma HUD; el aviso de pago pendiente conserva el ámbar. */
+.participant-hud .payment-notice { border-color: rgb(245 181 68 / 0.45); }
+.participant-hud .payment-notice > svg { color: var(--amber-text); }
+
+/* Banner del ganador: neón con brillo; "sin ganador" sobrio en pizarra. */
+.participant-hud .winner-banner {
+  border-color: rgb(25 210 123 / 0.55);
+  background: rgb(25 210 123 / 0.10);
+  box-shadow: 0 0 18px rgb(25 210 123 / 0.15);
+}
+.participant-hud .winner-banner h2 { color: var(--hud-neon); }
+.participant-hud .winner-names { font-family: var(--font-hud); }
+.participant-hud .winner-icon {
+  background: rgb(25 210 123 / 0.12);
+  border-color: rgb(25 210 123 / 0.50);
+  color: var(--hud-neon);
+}
+.participant-hud .winner-banner-none {
+  border-color: rgb(0 229 255 / 0.22);
+  background: var(--hud-surface);
+  box-shadow: none;
+}
+
+/* Premio acumulado: borde superior neón y cifra en degradado neón
+   metálico (antes dorado). */
+.participant-hud .pot-card { border-color: rgb(25 210 123 / 0.45); }
+.participant-hud .pot-card::before {
+  background: linear-gradient(90deg, var(--hud-neon), #5cf2a4 50%, var(--hud-neon));
+}
+.participant-hud .pot-head {
+  color: var(--hud-neon);
+  font-family: var(--font-hud);
+}
+.participant-hud .pot-amount {
+  background: linear-gradient(180deg, #d9ffe9 0%, #5cf2a4 35%, var(--hud-neon) 60%, #0a7a44 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  font-family: var(--font-hud);
+}
+
+/* Podio futurista: estadio con cancha holográfica al fondo; #1 en neón,
+   #2 y #3 en pizarra con borde cian. */
+.participant-hud .podium-preview {
+  background:
+    radial-gradient(120% 60% at 50% 100%, rgb(0 229 255 / 0.10), transparent 70%),
+    radial-gradient(circle at 50% 78%, transparent 40px, rgb(0 229 255 / 0.08) 41px, rgb(0 229 255 / 0.08) 42px, transparent 43px),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(0 229 255 / 0.08) calc(50% - 0.5px), rgb(0 229 255 / 0.08) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(180deg, rgb(0 229 255 / 0.05), var(--hud-surface));
+  border-color: rgb(0 229 255 / 0.28);
+}
+.participant-hud .podium-num { font-family: var(--font-hud); }
+.participant-hud .podium-1 {
+  background: linear-gradient(180deg, rgb(25 210 123 / 0.30), rgb(25 210 123 / 0.06));
+  border-color: rgb(25 210 123 / 0.55);
+  box-shadow: 0 0 18px rgb(25 210 123 / 0.20);
+}
+.participant-hud .podium-1 .podium-num { color: var(--hud-neon); }
+.participant-hud .podium-2,
+.participant-hud .podium-3 {
+  background: var(--hud-surface);
+  border-color: rgb(0 229 255 / 0.30);
+}
+.participant-hud .podium-2 .podium-num,
+.participant-hud .podium-3 .podium-num { color: var(--cyan-text); }
+
+/* Tabla general: nombre en Montserrat, puntos en Montserrat neón, fila
+   propia en neón tenue, racha caliente en neón, medalla #1 en neón. */
+.participant-hud .leader-name { font-family: var(--font-hud); }
+.participant-hud .leader-row-me { background: rgb(25 210 123 / 0.10); }
+.participant-hud .leader-points {
+  color: var(--hud-neon);
+  font-family: var(--font-hud);
+}
+.participant-hud .streak-hot { color: var(--hud-neon); }
+.participant-hud .rank-1 { background: var(--hud-neon); color: #04140a; }
+.participant-hud .badge-pending {
+  background: rgb(245 181 68 / 0.12);
+  color: var(--amber-text);
+}
+
+/* Resumen del grupo (Mi Quiniela): baldosas en azul noche con borde cian,
+   etiquetas en Montserrat cian, valores en Montserrat, premio en neón. */
+.participant-hud .group-stat {
+  background: rgb(13 19 28 / 0.85);
+  border-color: rgb(0 229 255 / 0.22);
+}
+.participant-hud .group-stat-label {
+  font-family: var(--font-hud);
+  color: var(--cyan-text);
+}
+.participant-hud .group-stat-value { font-family: var(--font-hud); }
+.participant-hud .group-stat code { color: var(--cyan-text); }
+.participant-hud .group-stat-wide { border-color: rgb(25 210 123 / 0.55); }
+.participant-hud .group-stat-gold { color: var(--hud-neon); }
+.participant-hud .participant-chip {
+  background: rgb(13 19 28 / 0.85);
+  border-color: rgb(0 229 255 / 0.25);
+}
+
+/* Reglas del torneo: filas en pizarra con borde cian y distintivos
+   cian/neón en Montserrat. */
+.participant-hud .rules-list li {
+  background: rgb(13 19 28 / 0.85);
+  border-color: rgb(0 229 255 / 0.22);
+}
+.participant-hud .rules-list .rules-num {
+  background: rgb(0 229 255 / 0.08);
+  border-color: rgb(0 229 255 / 0.35);
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.12);
+  color: var(--hud-neon);
+  font-family: var(--font-hud);
+}
+
+/* Boleto "Tu quiniela": borde superior neón → cian (la tarjeta interior
+   es inline y no se toca: es la que se descarga como imagen). */
+.participant-hud .ticket-card::before {
+  background: linear-gradient(90deg, var(--hud-cyan), var(--hud-neon) 55%, var(--hud-cyan));
+}
+
+/* Barra inferior del participante: fondo azul noche, borde superior cian,
+   pestaña activa en neón con tick neón → cian y brillo. */
+.participant-hud .bottom-nav {
+  background: var(--hud-bg);
+  border-top: 1px solid rgb(0 229 255 / 0.35);
+  box-shadow: 0 -4px 24px rgb(0 0 0 / 0.5), 0 0 18px rgb(0 229 255 / 0.06);
+}
+.participant-hud .bottom-nav-btn { font-family: 'Inter', system-ui, sans-serif; }
+.participant-hud .bottom-nav-on {
+  color: var(--hud-neon);
+  background: rgb(25 210 123 / 0.12);
+}
+.participant-hud .bottom-nav-on::before {
+  background: linear-gradient(90deg, var(--hud-neon), var(--hud-cyan));
+  box-shadow: 0 0 10px rgb(25 210 123 / 0.60);
+}
+.participant-hud .bottom-nav-on .bottom-nav-icon {
+  filter: drop-shadow(0 0 6px rgb(25 210 123 / 0.65));
+}
+
+/* Barra de envío fija: fondo azul noche con borde superior cian. */
+.participant-hud .submit-bar {
+  background: var(--hud-bg);
+  border-top: 1px solid rgb(0 229 255 / 0.35);
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 0.4), 0 0 18px rgb(0 229 255 / 0.06);
+}

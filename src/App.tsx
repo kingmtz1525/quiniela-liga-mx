@@ -6,10 +6,13 @@ import { registerOverlayCloser } from './lib/backButton'
 import { countPendingPayments, countSubmittedQuinielas } from './lib/data'
 import Login from './pages/Login'
 import Home from './pages/Home'
+import MyGroups from './pages/MyGroups'
+import Profile from './pages/Profile'
 import RoundAdmin from './pages/RoundAdmin'
 import PendingPayments from './pages/PendingPayments'
 import RegisteredQuinielas from './pages/RegisteredQuinielas'
 import QuinielaPage from './pages/QuinielaPage'
+import AdminBottomNav from './ui/AdminBottomNav'
 import { QuinielasMxMark } from './ui/QuinielasMxMark'
 import {
   BallIcon,
@@ -64,7 +67,7 @@ function AdminShell({ session }: { session: Session }) {
   }, [drawerOpen])
 
   return (
-    <div className="app">
+    <div className="app admin-shell">
       <header className="appbar">
         <button
           type="button"
@@ -188,10 +191,14 @@ function AdminShell({ session }: { session: Session }) {
           <Route path="/" element={<Home />} />
           <Route path="/admin/pagos" element={<PendingPayments />} />
           <Route path="/admin/registradas" element={<RegisteredQuinielas />} />
+          <Route path="/admin/grupos" element={<MyGroups />} />
+          <Route path="/admin/perfil" element={<Profile email={session.user.email ?? null} />} />
           <Route path="/admin/:roundId" element={<RoundAdmin />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
+
+      <AdminBottomNav />
     </div>
   )
 }

@@ -2462,3 +2462,139 @@ code {
   background: var(--hud-bg);
   border-color: rgb(0 229 255 / 0.25);
 }
+
+/* ---- Barra inferior del admin + pestañas Activas/Historial (Cesar, 2026-12-09) ---- */
+/* La barra es fija: las pantallas del admin dejan hueco abajo para que no
+   tape el contenido (botón Crear, lista, etc.). La vista del participante
+   no se toca: su .quiniela-page ya tiene su propio hueco. */
+.admin-shell .page {
+  padding-bottom: calc(var(--bottom-nav-h) + 2.5rem + env(safe-area-inset-bottom));
+}
+.admin-bottom-nav {
+  --hud-bg: #0D131C;
+  --hud-surface: #162130;
+  --hud-neon: #19D27B;
+  --hud-cyan: #00E5FF;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  display: flex;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0.35rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+  background: var(--hud-surface);
+  border-top: 1px solid rgb(0 229 255 / 0.35);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.45), 0 0 20px rgb(0 229 255 / 0.08);
+}
+.admin-nav-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 52px;
+  padding: 0.4rem 0.2rem 0.2rem;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.72rem;
+  text-decoration: none;
+  position: relative;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.admin-nav-btn:disabled { opacity: 0.6; cursor: default; }
+.admin-nav-btn .admin-nav-icon { display: inline-flex; line-height: 1; }
+.admin-nav-on {
+  color: var(--hud-neon);
+  background: rgb(25 210 123 / 0.10);
+  text-shadow: 0 0 12px rgb(25 210 123 / 0.55);
+}
+.admin-nav-on::before {
+  content: '';
+  position: absolute;
+  top: -0.35rem;
+  left: 22%;
+  right: 22%;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--hud-neon), var(--hud-cyan));
+  box-shadow: 0 0 10px rgb(25 210 123 / 0.6);
+}
+/* Pestañas Activas/Historial en la home del admin. */
+.home-hud #quinielas { scroll-margin-top: 4.5rem; }
+.home-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.25rem;
+}
+.home-tab {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid rgb(0 229 255 / 0.25);
+  border-radius: 12px;
+  background: rgb(13 19 28 / 0.85);
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.home-tab-on {
+  border-color: var(--hud-neon);
+  background: rgb(25 210 123 / 0.14);
+  color: var(--hud-neon);
+  box-shadow: 0 0 14px rgb(25 210 123 / 0.25), inset 0 0 10px rgb(25 210 123 / 0.08);
+}
+/* Páginas nuevas del admin (Mis Grupos, Perfil): misma HUD, sin tocar el
+   resto de la app. */
+.admin-page-hud {
+  --hud-bg: #0D131C;
+  --hud-surface: #162130;
+  --hud-neon: #19D27B;
+  --hud-cyan: #00E5FF;
+  --font-hud: 'Montserrat', 'Inter', system-ui, sans-serif;
+}
+.admin-page-hud h1,
+.admin-page-hud h2 { font-family: var(--font-hud); }
+.admin-page-hud .card {
+  background: var(--hud-surface);
+  border-color: rgb(0 229 255 / 0.25);
+}
+.group-card { display: grid; gap: 0.75rem; }
+.group-card-head { display: flex; align-items: center; gap: 0.75rem; }
+.group-card.is-open { border-left: 3px solid var(--hud-neon); }
+.group-card.is-closed { border-left: 3px solid var(--hud-cyan); }
+.group-card .quiniela-row-icon {
+  color: var(--hud-neon);
+  background: rgb(25 210 123 / 0.14);
+  border-color: rgb(25 210 123 / 0.5);
+}
+.group-card.is-closed .quiniela-row-icon {
+  color: var(--hud-cyan);
+  background: rgb(0 229 255 / 0.10);
+  border-color: rgb(0 229 255 / 0.4);
+}
+.group-card-sub { display: flex; align-items: center; gap: 0.3rem; }
+.group-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.profile-card { text-align: center; }
+.profile-avatar {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 0.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(25 210 123 / 0.14);
+  border: 1px solid rgb(25 210 123 / 0.5);
+  color: var(--hud-neon);
+  box-shadow: 0 0 18px rgb(25 210 123 / 0.25);
+}
+.profile-email { overflow-wrap: anywhere; }

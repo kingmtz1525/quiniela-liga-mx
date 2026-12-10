@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ADMIN_FEE_MXN,
   addMatchRejectionReason,
+  adminNavActiveId,
   avatarHue,
   buildManualResult,
   buildMatchFinishedText,
@@ -22,6 +23,7 @@ import {
   isLocked,
   isPaid,
   joinNames,
+  latestRound,
   LEAGUES,
   leagueLogoUrl,
   leagueNameForSlug,
@@ -39,10 +41,13 @@ import {
   pointsForPick,
   potSummary,
   quinielaImageFileName,
+  splitRoundsByStatus,
+  tabFromSearch,
   teamInitials,
   winnerLine,
   type Match,
   type Participant,
+  type Round,
   type PickRow,
 } from './quiniela'
 import { teamColors, teamFullName, versusGradient } from './teamTheme'
@@ -1004,5 +1009,88 @@ describe('isAdminPreview: franja "Volver a administrar" solo desde el admin', ()
     expect(isAdminPreview('')).toBe(false)
     expect(isAdminPreview('?vista=otro')).toBe(false)
     expect(isAdminPreview('?x=1')).toBe(false)
+  })
+})
+
+describe('splitRoundsByStatus: pestañas Activas/Historial', () => {
+  const round = (id: string, status: 'open' | 'closed'): Round => ({
+    id,
+    title: id,
+    code: 'ABC123',
+    status,
+    created_at: '2026-12-01T10:00:00.000Z',
+  })
+
+  it('separa abiertas y cerradas', () => {
+    const { open, closed } = splitRoundsByStatus([
+      round('a', 'open'),
+      round('b', 'closed'),
+      round('c', 'open'),
+    ])
+    expect(open.map((r) => r.id)).toEqual(['a', 'c'])
+    expect(closed.map((r) => r.id)).toEqual(['b'])
+  })
+
+  it('sin jornadas, ambas listas quedan vacías', () => {
+    expect(splitRoundsByStatus([])).toEqual({ open: [], closed: [] })
+  })
+})
+
+describe('latestRound: jornada más reciente para Posiciones/Tabla', () => {
+  const round = (id: string, created_at: string): Round => ({
+    id,
+    title: id,
+    code: 'ABC123',
+    status: 'open',
+    created_at,
+  })
+
+  it('elige la de mayor fecha de creación aunque no venga primera', () => {
+    const rounds = [
+      round('vieja', '2026-12-01T10:00:00.000Z'),
+      round('nueva', '2026-12-09T10:00:00.000Z'),
+      round('media', '2026-12-05T10:00:00.000Z'),
+    ]
+    expect(latestRound(rounds)?.id).toBe('nueva')
+    expect(latestRound([rounds[1], rounds[0]])?.id).toBe('nueva')
+  })
+
+  it('sin jornadas no hay destino', () => {
+    expect(latestRound([])).toBeNull()
+  })
+})
+
+describe('tabFromSearch: pestaña inicial de la vista del participante', () => {
+  it('?tab=tabla abre la Tabla', () => {
+    expect(tabFromSearch('?vista=admin&tab=tabla')).toBe('tabla')
+    expect(tabFromSearch('?tab=tabla')).toBe('tabla')
+  })
+
+  it('?tab=grupo abre Mi Quiniela', () => {
+    expect(tabFromSearch('?tab=grupo')).toBe('grupo')
+  })
+
+  it('sin parámetro o con valor desconocido abre Jornada', () => {
+    expect(tabFromSearch('')).toBe('jornada')
+    expect(tabFromSearch('?vista=admin')).toBe('jornada')
+    expect(tabFromSearch('?tab=otro')).toBe('jornada')
+  })
+})
+
+describe('adminNavActiveId: elemento activo de la barra inferior del admin', () => {
+  it('en / sin hash es Home; con #quinielas es Quinielas', () => {
+    expect(adminNavActiveId('/', '')).toBe('home')
+    expect(adminNavActiveId('/', '#quinielas')).toBe('quinielas')
+  })
+
+  it('Mis Grupos y Perfil se activan por su ruta', () => {
+    expect(adminNavActiveId('/admin/grupos', '')).toBe('grupos')
+    expect(adminNavActiveId('/admin/perfil', '')).toBe('perfil')
+  })
+
+  it('Pagos, Registradas y administrar jornada no activan ningún elemento', () => {
+    expect(adminNavActiveId('/admin/pagos', '')).toBeNull()
+    expect(adminNavActiveId('/admin/registradas', '')).toBeNull()
+    expect(adminNavActiveId('/admin/abc123', '')).toBeNull()
   })
 })
