@@ -1207,6 +1207,10 @@ code {
 }
 .home-hud .quiniela-row-code code { color: var(--cyan-text); }
 .home-hud .quiniela-row.is-open .quiniela-row-status { color: var(--hud-neon); }
+.home-hud .quiniela-row.is-closed .quiniela-row-status { color: var(--cyan-text); }
+.home-hud .quiniela-row-main strong { font-family: var(--font-hud); }
+.home-hud .quiniela-row-chevron { color: rgb(0 229 255 / 0.55); }
+.home-hud .quiniela-row:hover .quiniela-row-chevron { color: var(--hud-neon); }
 /* Estado vacío: tarjeta con balón y cancha holográfica cian (línea
    central + círculo central), texto centrado. */
 .home-empty {
@@ -1234,17 +1238,106 @@ code {
   font-size: 1.05rem;
   letter-spacing: 0.02em;
 }
-/* Hoja de opciones de una quiniela (solo se usa en Home): superficies
-   pizarra y bordes luminosos HUD, sin tocar sus acciones. */
+/* Hoja inferior de opciones de una quiniela (solo se usa en Home):
+   panel flotante HUD — superficie pizarra con patrón hexagonal sutil,
+   borde superior verde neón y brillo cian. El fondo atenuado detrás
+   (.sheet-backdrop) no se toca. Jerarquía de acciones: Administrar
+   primario en degradado neón; Ver como participante y Copiar link
+   secundarias fantasma en cian (el dorado sale de la paleta HUD);
+   Cerrar/Reabrir en ámbar; Borrar discreto en tono de peligro. */
 .home-hud .sheet {
-  background: var(--hud-surface);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='56' viewBox='0 0 48 56'%3E%3Cpath d='M24 8L41 18V38L24 48L7 38V18Z' fill='none' stroke='rgba(0,229,255,0.04)'/%3E%3C/svg%3E") 0 0 / 48px 56px repeat,
+    linear-gradient(180deg, rgb(25 210 123 / 0.07), var(--hud-surface) 30%);
   border: 1px solid rgb(0 229 255 / 0.30);
+  border-top: 2px solid var(--hud-neon);
   border-bottom: 0;
-  box-shadow: 0 -8px 32px rgb(0 0 0 / 0.5), 0 0 24px rgb(0 229 255 / 0.08);
+  box-shadow:
+    0 -8px 32px rgb(0 0 0 / 0.5),
+    0 0 24px rgb(0 229 255 / 0.08),
+    0 0 32px rgb(25 210 123 / 0.10);
 }
 .home-hud .sheet-grabber { background: rgb(0 229 255 / 0.45); }
 .home-hud .sheet-title > strong { font-family: var(--font-hud); }
 .home-hud .sheet-code { color: var(--cyan-text); }
+.home-hud .sheet-status.is-open { color: var(--hud-neon); }
+.home-hud .sheet-status.is-closed { color: var(--cyan-text); }
+/* Trofeo de la hoja: baldosa neón si la quiniela está abierta, cian si
+   está cerrada (el :has es progresivo: sin soporte queda en neón). */
+.home-hud .sheet-title-icon {
+  background: rgb(25 210 123 / 0.12);
+  border-color: rgb(25 210 123 / 0.45);
+  color: var(--hud-neon);
+  box-shadow: 0 0 12px rgb(25 210 123 / 0.20);
+}
+.home-hud .sheet:has(.sheet-status.is-closed) .sheet-title-icon {
+  background: var(--cyan-soft);
+  border-color: rgb(0 229 255 / 0.35);
+  color: var(--cyan-text);
+  box-shadow: none;
+}
+.home-hud .sheet-close {
+  border-color: rgb(0 229 255 / 0.30);
+  background: rgb(22 33 48 / 0.85);
+  color: var(--ink);
+}
+.home-hud .sheet-close:hover,
+.home-hud .sheet-close:focus-visible {
+  border-color: rgb(0 229 255 / 0.70);
+  color: var(--cyan-text);
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.25);
+  outline: none;
+}
+/* Jerarquía de acciones: botones y etiquetas en Inter; Administrar es
+   el primario (Montserrat, mayúsculas, degradado neón, texto oscuro). */
+.home-hud .sheet-actions .btn { font-family: 'Inter', system-ui, sans-serif; }
+.home-hud .sheet-actions .btn.sheet-admin {
+  background: linear-gradient(135deg, var(--hud-neon), #00C853);
+  color: #04140a;
+  font-family: var(--font-hud);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  box-shadow: 0 6px 22px rgb(25 210 123 / 0.45), 0 0 18px rgb(25 210 123 / 0.25);
+}
+.home-hud .sheet-actions .btn.sheet-admin:hover {
+  background: linear-gradient(135deg, #3BE28E, #00E676);
+  filter: brightness(1.05);
+}
+.home-hud .sheet-action-cyan {
+  background: rgb(0 229 255 / 0.08);
+  border-color: rgb(0 229 255 / 0.35);
+}
+.home-hud .sheet-action-cyan:hover {
+  border-color: rgb(0 229 255 / 0.65);
+  background: rgb(0 229 255 / 0.14);
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.15);
+}
+/* Copiar link: en HUD el dorado sale de la paleta; queda como fantasma
+   cian igual que Ver como participante. */
+.home-hud .sheet-action-gold {
+  background: rgb(0 229 255 / 0.08);
+  border-color: rgb(0 229 255 / 0.30);
+}
+.home-hud .sheet-action-gold svg { color: var(--cyan-text); }
+.home-hud .sheet-action-gold:hover {
+  border-color: rgb(0 229 255 / 0.65);
+  background: rgb(0 229 255 / 0.14);
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.15);
+}
+.home-hud .sheet-action-amber:hover {
+  border-color: rgb(245 181 68 / 0.70);
+  box-shadow: 0 0 12px rgb(245 181 68 / 0.18);
+}
+/* Borrar quiniela: discreto en tono de peligro, separado por la línea. */
+.home-hud .danger-zone { border-top-color: rgb(0 229 255 / 0.15); }
+.home-hud .sheet-delete {
+  background: rgb(239 68 68 / 0.06);
+  border-color: rgb(239 68 68 / 0.35);
+}
+.home-hud .sheet-delete:hover {
+  background: rgb(239 68 68 / 0.12);
+  border-color: rgb(239 68 68 / 0.65);
+}
 
 /* ---- Pantalla sobrepuesta (hoja inferior) con las opciones de una quiniela ---- */
 .sheet-backdrop {
@@ -2145,4 +2238,227 @@ code {
   .pay-reminder { animation: none; }
   .pay-reminder > svg { animation: none; }
   * { transition-duration: 0.01ms !important; }
+}
+
+/* ---- Panel de jornada (RoundAdmin) con estética HUD deportiva
+   (Cesar, 2026-12-09): misma paleta que el Panel de control, la home y
+   la hoja de opciones — fondo azul noche #0D131C, superficies pizarra
+   #162130, verde neón #19D27B y cian eléctrico #00E5FF, patrón
+   hexagonal sutil, motivos de cancha holográficos y pizarra táctica.
+   Solo presentación: rutas, navegación, lógica y textos de contenido
+   intactos. Las variables --hud-* se definen en .round-hud (raíz de
+   RoundAdmin) y se heredan a sus hijas. Nada hardcodeado: nombre,
+   código, liga, fecha y conteos siguen viniendo de la base de datos y
+   del estado real; el dorado sale de la paleta HUD (el bote y el banner
+   del ganador van en verde neón). */
+.round-hud {
+  --hud-bg: #0D131C;
+  --hud-surface: #162130;
+  --hud-neon: #19D27B;
+  --hud-cyan: #00E5FF;
+  --font-hud: 'Montserrat', 'Inter', system-ui, sans-serif;
+  background:
+    radial-gradient(120% 30% at 50% 0%, rgb(0 229 255 / 0.08), transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='56' viewBox='0 0 48 56'%3E%3Cpath d='M24 8L41 18V38L24 48L7 38V18Z' fill='none' stroke='rgba(0,229,255,0.05)'/%3E%3C/svg%3E") 0 0 / 48px 56px repeat,
+    var(--hud-bg);
+  border-radius: 18px;
+}
+.round-hud h1,
+.round-hud h2 { font-family: var(--font-hud); }
+.round-hud h2::before {
+  background: linear-gradient(180deg, var(--hud-neon), var(--hud-cyan));
+  box-shadow: 0 0 8px rgb(25 210 123 / 0.50);
+}
+.round-hud .card {
+  background: var(--hud-surface);
+  border-color: rgb(0 229 255 / 0.22);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 8px 24px rgb(0 0 0 / 0.35),
+    0 0 18px rgb(0 229 255 / 0.05);
+}
+/* Navegación "← Quinielas": Montserrat en mayúsculas, cian con brillo
+   neón al pasar el dedo. */
+.round-hud .back-link {
+  font-family: var(--font-hud);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--cyan-text);
+}
+.round-hud .back-link:hover { color: var(--hud-neon); }
+/* Encabezado de la jornada: título en Montserrat y código en píldora
+   cian con brillo (el valor sigue siendo el código real). */
+.round-hud .round-code {
+  border-color: rgb(0 229 255 / 0.55);
+  background: rgb(0 229 255 / 0.10);
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.18);
+}
+/* Botones principales (Sincronizar ESPN, Buscar partidos, Agregar
+   partido, Agregar seleccionados, Guardar resultado, Publicar tabla y
+   Compartir por WhatsApp): degradado verde neón con texto oscuro,
+   mayúsculas Montserrat y brillo. */
+.round-hud .btn-primary {
+  background: linear-gradient(135deg, var(--hud-neon), #00C853);
+  color: #04140a;
+  font-family: var(--font-hud);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  box-shadow: 0 6px 22px rgb(25 210 123 / 0.45), 0 0 18px rgb(25 210 123 / 0.25);
+}
+.round-hud .btn-primary:hover {
+  background: linear-gradient(135deg, #3BE28E, #00E676);
+  filter: brightness(1.05);
+}
+/* Botones fantasma (Copiar link, Ver como participante, Ocultar,
+   Copiar texto, Ver texto, Poner resultado a mano): pizarra con borde
+   cian y brillo al pasar el dedo. Borrar partido conserva el rojo de
+   peligro del tema base. */
+.round-hud .btn-ghost {
+  background: rgb(22 33 48 / 0.85);
+  border-color: rgb(0 229 255 / 0.30);
+}
+.round-hud .btn-ghost:hover,
+.round-hud .btn-ghost:focus-visible {
+  border-color: rgb(0 229 255 / 0.65);
+  box-shadow: 0 0 12px rgb(0 229 255 / 0.20);
+  outline: none;
+}
+/* Avisos de éxito en verde neón; los errores siguen en rojo. */
+.round-hud .good { color: var(--hud-neon); }
+/* Tarjeta AGREGAR PARTIDOS: pizarra táctica — líneas de cancha
+   holográficas en cian tenue (línea central + círculo central) con
+   borde superior verde neón. */
+.round-hud .import-card {
+  border-top: 2px solid var(--hud-neon);
+  background:
+    radial-gradient(circle at 50% 50%, transparent 34px, rgb(0 229 255 / 0.08) 35px, rgb(0 229 255 / 0.08) 36px, transparent 37px),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(0 229 255 / 0.08) calc(50% - 0.5px), rgb(0 229 255 / 0.08) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(135deg, rgb(25 210 123 / 0.10), rgb(22 33 48 / 0.95) 55%, rgb(0 229 255 / 0.06));
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 8px 24px rgb(0 0 0 / 0.35),
+    0 0 24px rgb(25 210 123 / 0.10);
+}
+/* Etiquetas de campo en Montserrat mayúsculas cian; campos en azul
+   noche con borde cian y foco neón con brillo. */
+.round-hud .field-label {
+  font-family: var(--font-hud);
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cyan-text);
+}
+.round-hud .input {
+  background: var(--hud-bg);
+  border-color: rgb(0 229 255 / 0.30);
+}
+.round-hud .input:focus {
+  border-color: var(--hud-neon);
+  box-shadow: 0 0 0 3px rgb(25 210 123 / 0.20), 0 0 18px rgb(25 210 123 / 0.18);
+}
+.round-hud .input--date {
+  background-color: var(--hud-bg);
+  border-color: rgb(0 229 255 / 0.30);
+}
+.round-hud .input--date:focus {
+  border-color: var(--hud-neon);
+  box-shadow: 0 0 0 3px rgb(25 210 123 / 0.20), 0 0 18px rgb(25 210 123 / 0.18);
+}
+/* Selector de liga en HUD: botón en azul noche, menú en pizarra, opción
+   activa y marca de selección en verde neón. */
+.round-hud .league-select-btn {
+  background: var(--hud-bg);
+  border-color: rgb(0 229 255 / 0.30);
+}
+.round-hud .league-select-btn:focus-visible,
+.round-hud .league-select-btn--open {
+  border-color: var(--hud-neon);
+  box-shadow: 0 0 0 3px rgb(25 210 123 / 0.20), 0 0 14px rgb(25 210 123 / 0.15);
+}
+.round-hud .league-select-menu {
+  background: var(--hud-surface);
+  border-color: rgb(0 229 255 / 0.35);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.55), 0 0 18px rgb(0 229 255 / 0.10);
+}
+.round-hud .league-select-option--active {
+  background: rgb(25 210 123 / 0.14);
+  color: var(--hud-neon);
+}
+.round-hud .league-select-option--selected .league-select-check { color: var(--hud-neon); }
+/* Filas de partidos de ESPN y casilla "Partido terminado": pizarra
+   tenue con borde cian y marca en verde neón. */
+.round-hud .check-row {
+  background: rgb(13 19 28 / 0.70);
+  border-color: rgb(0 229 255 / 0.22);
+}
+.round-hud .check-row input { accent-color: var(--hud-neon); }
+/* Tarjeta de resumen: borde superior neón y bote en verde neón con
+   brillo (antes dorado). El banner del ganador va en neón; el estado
+   "sin ganador" queda sobrio en pizarra. */
+.round-hud .round-summary {
+  border-top: 2px solid var(--hud-neon);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 8px 24px rgb(0 0 0 / 0.35),
+    0 0 24px rgb(25 210 123 / 0.10);
+}
+.round-hud .round-summary-line .round-pot {
+  color: var(--hud-neon);
+  font-weight: 800;
+  text-shadow: 0 0 12px rgb(25 210 123 / 0.35);
+}
+.round-hud .round-summary-line strong { font-variant-numeric: tabular-nums; }
+.round-hud .winner-banner {
+  border-color: rgb(25 210 123 / 0.55);
+  background: rgb(25 210 123 / 0.10);
+  box-shadow: 0 0 18px rgb(25 210 123 / 0.15);
+}
+.round-hud .winner-banner h2 { color: var(--hud-neon); }
+.round-hud .winner-icon {
+  background: rgb(25 210 123 / 0.12);
+  border-color: rgb(25 210 123 / 0.50);
+  color: var(--hud-neon);
+}
+.round-hud .winner-banner-none {
+  border-color: rgb(0 229 255 / 0.22);
+  background: var(--hud-surface);
+  box-shadow: none;
+}
+/* Tarjetas de partido: nombres de equipo en Montserrat, círculo VS con
+   borde neón y brillo, resultado en Montserrat. El borde superior con
+   los colores de los equipos se conserva (estilo en línea). */
+.round-hud .match-card .team-name { font-family: var(--font-hud); }
+.round-hud .versus-vs {
+  background: rgb(13 19 28 / 0.85);
+  border-color: rgb(25 210 123 / 0.55);
+  color: var(--hud-neon);
+  box-shadow: 0 0 14px rgb(25 210 123 / 0.25), inset 0 0 10px rgb(25 210 123 / 0.10);
+}
+.round-hud .versus-score { font-family: var(--font-hud); }
+/* Pronóstico a mano: botones en azul noche con borde cian; el elegido
+   en verde neón con brillo y marca neón. */
+.round-hud .pick-btn {
+  background: rgb(13 19 28 / 0.85);
+  border-color: rgb(0 229 255 / 0.25);
+}
+.round-hud .pick-btn.pick-on {
+  border-color: var(--hud-neon);
+  background: rgb(25 210 123 / 0.14);
+  box-shadow: 0 0 0 1px var(--hud-neon) inset, 0 0 16px rgb(25 210 123 / 0.35);
+}
+.round-hud .pick-check { color: var(--hud-neon); }
+/* Tarjeta PUBLICAR TABLA: borde superior neón y vista previa del texto
+   en azul noche con borde cian. */
+.round-hud .publish-card {
+  border-top: 2px solid var(--hud-neon);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 8px 24px rgb(0 0 0 / 0.35),
+    0 0 24px rgb(25 210 123 / 0.10);
+}
+.round-hud .share-preview {
+  background: var(--hud-bg);
+  border-color: rgb(0 229 255 / 0.25);
 }

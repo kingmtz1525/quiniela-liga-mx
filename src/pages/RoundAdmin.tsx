@@ -436,7 +436,7 @@ export default function RoundAdmin() {
   if (!round) return <div className="page muted">No existe esta quiniela.</div>
 
   return (
-    <div className="page">
+    <div className="page round-hud">
       <Link className="link back-link" to="/">
         <ArrowLeftIcon size={16} />
         Quinielas
@@ -465,7 +465,7 @@ export default function RoundAdmin() {
       {error && <p className="bad">{error}</p>}
       {notice && <p className="good">{notice}</p>}
 
-      <div className="card">
+      <div className="card import-card">
         <div className="org-head">
           <h2 style={{ margin: 0, flex: 1 }}>Agregar partidos</h2>
           <button type="button" className="btn btn-ghost" onClick={() => setImportOpen((v) => !v)}>
@@ -753,7 +753,7 @@ export default function RoundAdmin() {
       </div>
 
 
-      <div className="card">
+      <div className="card publish-card">
         <h2>Publicar tabla</h2>
         <div className="btn-row">
           <Button busy={publishBusy} onClick={() => void publish()}>
