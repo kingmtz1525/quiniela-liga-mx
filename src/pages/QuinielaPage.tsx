@@ -323,6 +323,58 @@ export default function QuinielaPage() {
     }
   }
 
+  // Pase de registro y cartelera vacía: se extraen para poder invertir su
+  // orden en móvil cuando aún no hay partidos (Cesar, 2026-12-09): sin
+  // partidos, primero la cartelera y luego el pase; con partidos, el flujo
+  // actual (registro y luego partidos). El registro sigue siendo posible
+  // aunque no haya partidos.
+  const playerPass = (
+    <div className="card player-pass">
+      <p className="player-pass-kicker">
+        <BallIcon size={14} />
+        Tu pase de jugador
+      </p>
+      <h2>¿Cómo te llamas?</h2>
+      <p className="muted">
+        Pon tu nombre para guardar tus pronósticos; si ya participaste antes, usa el mismo
+        para recuperar tu quiniela.
+      </p>
+      <div className="row-form">
+        <Field label="Tu nombre">
+          <input
+            type="text"
+            className="input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Ej. Cesar"
+            maxLength={40}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void enter()
+            }}
+          />
+        </Field>
+        <Button busy={saving} disabled={!name.trim()} onClick={() => void enter()}>
+          Entrar a la quiniela
+          <ArrowRightIcon size={18} />
+        </Button>
+      </div>
+    </div>
+  )
+  const emptyBillboard = (
+    <div className="card empty-billboard">
+      <span className="empty-billboard-icon">
+        <BallIcon size={28} />
+      </span>
+      <div>
+        <h3>Cartelera en preparación</h3>
+        <p className="muted">
+          Aún no hay partidos en esta quiniela. Cuando se publique la cartelera, podrás hacer
+          tus pronósticos.
+        </p>
+      </div>
+    </div>
+  )
+
   if (loading) return <div className="page page--safe muted">Cargando la quiniela…</div>
   if (!round) {
     return (
@@ -356,7 +408,7 @@ export default function QuinielaPage() {
           </a>
         </div>
       )}
-      <header className="quiniela-hero">
+      <header className={adminPreview ? 'quiniela-hero' : 'quiniela-hero quiniela-hero--compact'}>
         <div className="quiniela-hero-top">
           <div className="quiniela-hero-mark">
             <QuinielasMxMark size={48} />
@@ -389,40 +441,19 @@ export default function QuinielaPage() {
 
       {tab === 'jornada' && (
         <>
+          {/* Sin partidos y sin registro: primero la cartelera y luego el
+              pase (Cesar, 2026-12-09); el registro sigue siendo posible
+              aunque no haya partidos. Con partidos, el flujo actual. */}
+          {matches.length === 0 && !me && (
+            <>
+              <h2>Jornada actual</h2>
+              {emptyBillboard}
+              {playerPass}
+            </>
+          )}
           {/* Registro del nombre: vive solo en Jornada (es la entrada para
               pronosticar); en Tabla y Mi Quiniela no se repite. */}
-          {!me && (
-            <div className="card player-pass">
-              <p className="player-pass-kicker">
-                <BallIcon size={14} />
-                Pase oficial de jugador
-              </p>
-              <h2>¿Cómo te llamas?</h2>
-              <p className="muted">
-                Pon tu nombre para guardar tus pronósticos. Si ya participaste antes, pon el mismo
-                nombre y recuperas tu quiniela.
-              </p>
-              <div className="row-form">
-                <Field label="Tu nombre">
-                  <input
-                    type="text"
-                    className="input"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Ej. Cesar"
-                    maxLength={40}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') void enter()
-                    }}
-                  />
-                </Field>
-                <Button busy={saving} disabled={!name.trim()} onClick={() => void enter()}>
-                  Entrar a la quiniela
-                  <ArrowRightIcon size={18} />
-                </Button>
-              </div>
-            </div>
-          )}
+          {!me && matches.length > 0 && playerPass}
 
           {/* Barra del participante: compacta cuando la quiniela está
               bloqueada (nombre + insignia Bloqueada); con saludo y puntos
@@ -547,21 +578,8 @@ export default function QuinielaPage() {
             </div>
           )}
 
-          <h2>Jornada actual</h2>
-          {matches.length === 0 && (
-            <div className="card empty-billboard">
-              <span className="empty-billboard-icon">
-                <BallIcon size={28} />
-              </span>
-              <div>
-                <h3>Cartelera en preparación</h3>
-                <p className="muted">
-                  Aún no hay partidos en esta quiniela. Registra tu nombre desde este momento: en
-                  cuanto Cesar publique la cartelera, podrás pronosticar.
-                </p>
-              </div>
-            </div>
-          )}
+          {(matches.length > 0 || me) && <h2>Jornada actual</h2>}
+          {matches.length === 0 && me && emptyBillboard}
           {/* Franja única de quiniela bloqueada (Cesar, 2026-12-08): el aviso
               "Quiniela enviada: ya no se puede modificar." ya no se repite
               en cada tarjeta; se muestra una sola vez aquí, arriba de la
@@ -896,8 +914,10 @@ export default function QuinielaPage() {
               </div>
               <div className="group-stat">
                 <span className="group-stat-label">Partidos</span>
-                <span className="group-stat-value">{matches.length}</span>
-                <span className="group-stat-sub">{finishedCount} terminados</span>
+                <span className="group-stat-value">
+                  {finishedCount} / {matches.length}
+                </span>
+                <span className="group-stat-sub">terminados</span>
               </div>
               <div className="group-stat group-stat-wide">
                 <span className="group-stat-label">Premio</span>
