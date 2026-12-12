@@ -5,13 +5,18 @@ import {
   adminNavActiveId,
   avatarHue,
   buildManualResult,
+  applyLiveOverlay,
+  buildInviteText,
   buildMatchFinishedText,
+  buildReminderText,
   buildPaymentMessage,
   buildQuinielaRows,
   buildStandingsText,
   canAddMatch,
   canPick,
   cardScale,
+  computeLiveStandings,
+  computeProvisionalWinner,
   computeStandings,
   computeWinner,
   currentStreak,
@@ -31,6 +36,7 @@ import {
   leagueOf,
   espnSlugForLeague,
   matchFinalText,
+  missingParticipants,
   MIN_HOURS_BEFORE_KICKOFF,
   confirmedParticipants,
   ORGANIZER_WHATSAPP,
@@ -41,15 +47,23 @@ import {
   PAYMENT_CARD_NUMBER,
   pointsForPick,
   potSummary,
+  provisionalResult,
+  provisionalWinnerLine,
   quinielaImageFileName,
   roundForPosiciones,
+  roundShareUrl,
+  shouldPollLive,
+  standingsImageFileName,
   splitRoundsByStatus,
   tabFromSearch,
   teamInitials,
+  visibleStandingsRows,
+  winnerImageFileName,
   winnerLine,
   type Match,
   type Participant,
   type Round,
+  type EspnParsedMatch,
   type PickRow,
 } from './quiniela'
 import { teamColors, teamFullName, versusGradient } from './teamTheme'
@@ -1168,5 +1182,216 @@ describe('adminNavActiveId: elemento activo de la barra inferior del admin', () 
     expect(adminNavActiveId('/q/ABC123')).toBeNull()
     expect(adminNavActiveId('/q/ABC123', '?vista=admin&tab=tabla')).toBeNull()
     expect(adminNavActiveId('/q/ABC123', '?tab=tabla')).toBeNull()
+  })
+})
+
+describe('tabla EN VIVO: puntos provisionales (Cesar, 2026-12-12)', () => {
+  const ana = participant('p1', 'Ana', '2026-12-12T00:00:00Z', 'confirmado')
+  const luis = participant('p2', 'Luis', '2026-12-12T00:00:00Z', 'confirmado')
+  const pedro = participant('p3', 'Pedro', '2026-12-12T00:00:00Z', 'pendiente')
+  const finished = match({ id: 'm1', status: 'finished', home_score: 2, away_score: 0, result: 'home' })
+  const live = match({
+    id: 'm2',
+    status: 'live',
+    home_score: 0,
+    away_score: 1,
+    clock: "67'",
+    kickoff: '2026-12-13T02:07:00Z',
+  })
+  const picks: PickRow[] = [
+    { id: 'k1', participant_id: 'p1', match_id: 'm1', pick: 'home' },
+    { id: 'k2', participant_id: 'p1', match_id: 'm2', pick: 'home' },
+    { id: 'k3', participant_id: 'p2', match_id: 'm1', pick: 'away' },
+    { id: 'k4', participant_id: 'p2', match_id: 'm2', pick: 'away' },
+    { id: 'k5', participant_id: 'p3', match_id: 'm1', pick: 'home' },
+    { id: 'k6', participant_id: 'p3', match_id: 'm2', pick: 'away' },
+  ]
+
+  it('provisionalResult: oficial si terminó, el que va ganando si va en vivo', () => {
+    expect(provisionalResult(finished)).toBe('home')
+    expect(provisionalResult(live)).toBe('away')
+    expect(provisionalResult(match({ id: 'm9' }))).toBeNull()
+    expect(
+      provisionalResult(match({ id: 'm8', status: 'live', home_score: 1, away_score: 1 })),
+    ).toBe('draw')
+  })
+
+  it('suma el acierto en vivo como provisional sin tocar los oficiales', () => {
+    const rows = computeLiveStandings([ana, luis, pedro], [finished, live], picks)
+    const byName = new Map(rows.map((r) => [r.participant.name, r]))
+    expect(byName.get('Ana')).toMatchObject({ officialPoints: 1, liveHits: 0, provisionalPoints: 1 })
+    expect(byName.get('Luis')).toMatchObject({ officialPoints: 0, liveHits: 1, provisionalPoints: 1 })
+    expect(byName.get('Pedro')).toMatchObject({ officialPoints: 1, liveHits: 1, provisionalPoints: 2 })
+    // El líder provisional (Pedro, pendiente) va arriba en la tabla...
+    expect(rows[0].participant.name).toBe('Pedro')
+  })
+
+  it('el líder provisional del premio es solo entre pagos confirmados', () => {
+    const provisional = computeProvisionalWinner([ana, luis, pedro], [finished, live], picks, 2, 1)
+    expect(provisional.hasLive).toBe(true)
+    // Ana y Luis empatan a 1 provisional; Pedro tiene 2 pero no pagó.
+    expect(provisional.leaders.map((r) => r.participant.name).sort()).toEqual(['Ana', 'Luis'])
+    expect(provisional.tied).toBe(true)
+    // Bote: 2 × $30 − $70 = $0; reparto $0 c/u.
+    expect(provisional.prize).toBe(0)
+    expect(provisionalWinnerLine(provisional)).toContain('Si así termina, empatan')
+  })
+
+  it('sin partido en vivo no hay líder provisional', () => {
+    const provisional = computeProvisionalWinner([ana, luis], [finished], picks, 2)
+    expect(provisional.hasLive).toBe(false)
+    expect(provisional.leaders).toEqual([])
+    expect(provisionalWinnerLine(provisional)).toBe('')
+  })
+
+  it('con bote, el premio provisional se reparte entre empatados', () => {
+    const sofia = participant('p4', 'Sofia', '2026-12-12T00:00:00Z', 'confirmado')
+    const all = [ana, luis, sofia]
+    const provisional = computeProvisionalWinner(all, [finished, live], picks, 3)
+    // 3 × $30 − $70 = $20 entre Ana y Luis = $10 c/u.
+    expect(provisional.prize).toBe(20)
+    expect(provisional.prizePerWinner).toBe(10)
+  })
+
+  it('applyLiveOverlay aplica marcador/minuto y respeta el resultado manual', () => {
+    const espn: EspnParsedMatch[] = [
+      {
+        espn_event_id: 'e1',
+        home_team: 'América',
+        away_team: 'Chivas',
+        home_short: 'AME',
+        away_short: 'CHI',
+        home_logo_url: null,
+        away_logo_url: null,
+        kickoff: live.kickoff,
+        home_score: 1,
+        away_score: 1,
+        status: 'live',
+        result: null,
+        clock: "80'",
+        league: 'Liga MX',
+      },
+    ]
+    const scheduled = match({ id: 'm2', espn_event_id: 'e1', kickoff: live.kickoff })
+    const [overlaid] = applyLiveOverlay([scheduled], espn)
+    expect(overlaid).toMatchObject({ status: 'live', home_score: 1, away_score: 1, clock: "80'" })
+
+    const manual = match({
+      id: 'm3',
+      espn_event_id: 'e1',
+      status: 'finished',
+      result: 'home',
+      home_score: null,
+      away_score: null,
+    })
+    const [kept] = applyLiveOverlay([manual], espn)
+    expect(kept).toMatchObject({ status: 'finished', result: 'home', home_score: null })
+  })
+
+  it('shouldPollLive solo con partido empezado, sin terminar y de ESPN', () => {
+    const now = new Date('2026-12-13T03:00:00Z')
+    const inPlay = match({ id: 'm2', espn_event_id: 'e1', status: 'live', kickoff: '2026-12-13T02:07:00Z' })
+    expect(shouldPollLive([inPlay], now)).toBe(true)
+    // Aún no empieza: no se consulta.
+    expect(shouldPollLive([{ ...inPlay, status: 'scheduled', kickoff: '2026-12-14T02:07:00Z' }], now)).toBe(false)
+    // Ya terminó: no se consulta.
+    expect(shouldPollLive([{ ...inPlay, status: 'finished' }], now)).toBe(false)
+    // Sin evento de ESPN (a mano): no se consulta.
+    expect(shouldPollLive([{ ...inPlay, espn_event_id: null }], now)).toBe(false)
+    // Empezó hace más de 5 horas: ya no se consulta.
+    expect(shouldPollLive([inPlay], new Date('2026-12-13T09:00:00Z'))).toBe(false)
+  })
+
+  it('parseEspnScoreboard trae el minuto en vivo', () => {
+    const parsed = parseEspnScoreboard({
+      events: [
+        {
+          id: 'e-live',
+          date: '2026-12-13T02:07Z',
+          competitions: [
+            {
+              status: { displayClock: "67'", type: { state: 'in', completed: false } },
+              competitors: [
+                { homeAway: 'home', score: '1', team: { displayName: 'Guadalajara', abbreviation: 'GDL' } },
+                { homeAway: 'away', score: '0', team: { displayName: 'Cruz Azul', abbreviation: 'CAZ' } },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+    expect(parsed[0]).toMatchObject({ status: 'live', clock: "67'", home_score: 1, result: null })
+  })
+})
+
+describe('recordatorio a los que faltan + invitar amigos (Cesar, 2026-12-12)', () => {
+  const base = {
+    roundTitle: 'FINAL',
+    code: 'ABC123',
+    url: 'https://quinielas-mx.pages.dev/q/ABC123',
+    deadlineIso: '2026-12-14T02:07:00Z',
+  }
+
+  it('nadie falta: no hay texto (el admin avisa que ya están todos)', () => {
+    expect(buildReminderText({ ...base, notSubmitted: [], notPaid: [] })).toBeNull()
+  })
+
+  it('solo falta pago: lista de pago sin lista de envío', () => {
+    const text = buildReminderText({ ...base, notSubmitted: [], notPaid: ['Luis'] })
+    expect(text).toContain('Faltan de pagar ($30): Luis')
+    expect(text).not.toContain('Faltan de enviar')
+    expect(text).toContain(base.url)
+  })
+
+  it('solo falta envío: lista de envío sin lista de pago', () => {
+    const text = buildReminderText({ ...base, notSubmitted: ['Ana'], notPaid: [] })
+    expect(text).toContain('Faltan de enviar su pronóstico: Ana')
+    expect(text).not.toContain('Faltan de pagar')
+  })
+
+  it('varios nombres en ambas listas, separados y con hora límite', () => {
+    const text = buildReminderText({
+      ...base,
+      notSubmitted: ['Ana', 'Luis', 'Pedro'],
+      notPaid: ['Luis', 'Sofia'],
+    })
+    expect(text).toContain('Ana, Luis y Pedro')
+    expect(text).toContain('Luis y Sofia')
+    expect(text).toContain('primer partido empieza')
+    expect(text).toContain('Quinielas MX')
+  })
+
+  it('missingParticipants separa envío y pago, ordenados por nombre', () => {
+    const people = [
+      participant('p1', 'Luis', null, 'pendiente'),
+      participant('p2', 'Ana', '2026-12-12T00:00:00Z', 'pendiente'),
+      participant('p3', 'Sofia', '2026-12-12T00:00:00Z', 'confirmado'),
+    ]
+    expect(missingParticipants(people)).toEqual({
+      notSubmitted: ['Luis'],
+      notPaid: ['Ana', 'Luis'],
+    })
+  })
+
+  it('invitación con cuota, código y link', () => {
+    const url = roundShareUrl('abc123', 'https://quinielas-mx.pages.dev/')
+    expect(url).toBe('https://quinielas-mx.pages.dev/q/ABC123')
+    const text = buildInviteText('FINAL', 'ABC123', url)
+    expect(text).toContain('Cuota $30')
+    expect(text).toContain(url)
+    expect(text).toContain('Quinielas MX')
+  })
+})
+
+describe('imagen de tabla/ganador para compartir', () => {
+  it('tope de filas con "+N más"', () => {
+    const rows = Array.from({ length: 20 }, (_, i) => i)
+    expect(visibleStandingsRows(rows)).toEqual({ visible: rows.slice(0, 15), extra: 5 })
+    expect(visibleStandingsRows([1, 2])).toEqual({ visible: [1, 2], extra: 0 })
+  })
+
+  it('nombres de archivo por código', () => {
+    expect(standingsImageFileName('abc123')).toBe('tabla-quiniela-ABC123.png')
+    expect(winnerImageFileName('abc123')).toBe('ganador-quiniela-ABC123.png')
   })
 })

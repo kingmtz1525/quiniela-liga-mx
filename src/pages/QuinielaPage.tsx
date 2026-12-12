@@ -10,13 +10,17 @@ import {
   savePick,
   submitQuiniela,
 } from '../lib/data'
-import { syncRound } from '../lib/espn'
+import { fetchLiveOverlay, syncRound } from '../lib/espn'
 import { invalidateRoundCache, storeRoundCache, takeRoundCache } from '../lib/cache'
-import { downloadQuinielaImage } from '../lib/quinielaImage'
+import { downloadQuinielaImage, shareQuinielaImage } from '../lib/quinielaImage'
 import {
   ADMIN_FEE_MXN,
+  applyLiveOverlay,
   avatarHue,
+  buildInviteText,
   canPick,
+  computeLiveStandings,
+  computeProvisionalWinner,
   computeStandings,
   computeWinner,
   ENTRY_FEE_MXN,
@@ -29,10 +33,18 @@ import {
   matchFinalText,
   paymentWhatsAppUrl,
   PICK_LABEL,
+  liveMatches,
   pointsForPick,
   potSummary,
+  provisionalResult,
+  provisionalWinnerLine,
   quinielaImageFileName,
+  roundShareUrl,
+  shouldPollLive,
+  standingsImageFileName,
+  winnerImageFileName,
   tabFromSearch,
+  type EspnParsedMatch,
   type Match,
   type Participant,
   type Pick,
@@ -46,6 +58,7 @@ import { QuinielasMxMark } from '../ui/QuinielasMxMark'
 import { PaymentCard } from '../ui/PaymentCard'
 import { QuinielaCard, FitQuinielaCard } from '../ui/QuinielaCard'
 import { WinnerBanner } from '../ui/WinnerBanner'
+import { StandingsShareCard, WinnerShareCard } from '../ui/ShareCards'
 import '../participant-hud.css'
 import {
   ArrowLeftIcon,
@@ -62,7 +75,9 @@ import {
   LockIcon,
   MessageCircleIcon,
   PlusIcon,
+  SendIcon,
   TrophyIcon,
+  WhatsAppIcon,
   UsersIcon,
   XIcon,
 } from '../ui/icons'
@@ -158,6 +173,14 @@ export default function QuinielaPage() {
   const captureRef = useRef<HTMLDivElement | null>(null)
   const [downloading, setDownloading] = useState(false)
   const [downloadError, setDownloadError] = useState<string | null>(null)
+  // Overlay EN VIVO (Cesar, 2026-12-12): marcador/minuto de ESPN en
+  // memoria, sin escribir en la BD; la Tabla muestra puntos
+  // provisionales mientras el partido se juega.
+  const [liveOverlay, setLiveOverlay] = useState<EspnParsedMatch[]>([])
+  const [sharingKind, setSharingKind] = useState<'tabla' | 'ganador' | null>(null)
+  const standingsCaptureRef = useRef<HTMLDivElement | null>(null)
+  const winnerCaptureRef = useRef<HTMLDivElement | null>(null)
+  const syncedFinishedRef = useRef<Set<string>>(new Set())
 
   const storageKey = `quiniela:${(code ?? '').toUpperCase()}:name`
 
@@ -231,6 +254,49 @@ export default function QuinielaPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round?.id])
 
+  // Refresco EN VIVO cada ~60 s (Cesar, 2026-12-12): solo si hay un
+  // partido que ya empezó y no ha terminado, y solo con la pantalla
+  // visible; sin nada en vivo no se gasta ni una consulta. Si ESPN ya
+  // marca terminado un partido que en la BD seguía en vivo, se dispara
+  // la sincronización oficial una sola vez por partido para que el
+  // resultado (y el ganador) queden guardados.
+  useEffect(() => {
+    if (!round || !shouldPollLive(matches)) return
+    let cancelled = false
+    const tick = async () => {
+      if (document.visibilityState !== 'visible') return
+      const parsed = await fetchLiveOverlay(matches)
+      if (cancelled || parsed.length === 0) return
+      setLiveOverlay(parsed)
+      const newlyFinished = parsed.filter(
+        (e) =>
+          e.status === 'finished' &&
+          matches.some((m) => m.espn_event_id === e.espn_event_id && m.status !== 'finished') &&
+          !syncedFinishedRef.current.has(e.espn_event_id),
+      )
+      if (newlyFinished.length > 0) {
+        for (const e of newlyFinished) syncedFinishedRef.current.add(e.espn_event_id)
+        syncRound(round.id)
+          .then((res) => {
+            if (res.updated > 0) void refresh()
+          })
+          .catch(() => undefined)
+      }
+    }
+    void tick()
+    const timer = window.setInterval(() => void tick(), 60_000)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void tick()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [round?.id, matches])
+
   // Al cambiar de pestaña, volver arriba.
   useEffect(() => {
     window.scrollTo({ top: 0 })
@@ -256,6 +322,30 @@ export default function QuinielaPage() {
   const winner = useMemo(
     () => computeWinner(participants, matches, picks, paidCount, participants.length - paidCount),
     [participants, matches, picks, paidCount],
+  )
+  // Partidos con el overlay en vivo aplicado: marcador y minuto de ESPN
+  // sobre lo guardado. El ganador OFICIAL sigue saliendo de `matches`
+  // (BD); el overlay solo mueve la Tabla provisional y las tarjetas.
+  const effectiveMatches = useMemo(
+    () => applyLiveOverlay(matches, liveOverlay),
+    [matches, liveOverlay],
+  )
+  const liveNow = useMemo(() => liveMatches(effectiveMatches), [effectiveMatches])
+  const hasLive = liveNow.length > 0
+  const liveStandings = useMemo(
+    () => computeLiveStandings(participants, effectiveMatches, picks),
+    [participants, effectiveMatches, picks],
+  )
+  const provisional = useMemo(
+    () =>
+      computeProvisionalWinner(
+        participants,
+        effectiveMatches,
+        picks,
+        paidCount,
+        participants.length - paidCount,
+      ),
+    [participants, effectiveMatches, picks, paidCount],
   )
   const myPicks = useMemo(() => {
     const map = new Map<string, Pick>()
@@ -429,6 +519,71 @@ export default function QuinielaPage() {
     }
   }
 
+  const shareUrl = round ? roundShareUrl(round.code, window.location.origin) : ''
+
+  async function shareImage(kind: 'tabla' | 'ganador') {
+    const node =
+      kind === 'tabla' ? standingsCaptureRef.current : winnerCaptureRef.current
+    if (!node || !round || sharingKind) return
+    setSharingKind(kind)
+    setDownloadError(null)
+    try {
+      const result = await shareQuinielaImage(
+        node,
+        kind === 'tabla' ? standingsImageFileName(round.code) : winnerImageFileName(round.code),
+        kind === 'tabla'
+          ? `🏆 Tabla de la quiniela ${round.title} en Quinielas MX: ${shareUrl}`
+          : `🏆 ¡Ya hay ganador en la quiniela ${round.title}! Quinielas MX: ${shareUrl}`,
+      )
+      if (result === 'downloaded') {
+        setNotice('Imagen descargada. Compártela en el grupo de WhatsApp.')
+      }
+    } catch {
+      setError('No se pudo generar la imagen. Inténtalo de nuevo.')
+    } finally {
+      setSharingKind(null)
+    }
+  }
+
+  // Invitar amigos (Cesar, 2026-12-12): texto listo con cuota y link;
+  // menú de compartir del teléfono si existe, si no WhatsApp directo.
+  async function inviteFriends() {
+    if (!round) return
+    const text = buildInviteText(round.title, round.code, shareUrl)
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Quinielas MX', text })
+        return
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') return
+      }
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
+  }
+
+  async function copyInvite() {
+    if (!round) return
+    try {
+      await navigator.clipboard.writeText(buildInviteText(round.title, round.code, shareUrl))
+      setNotice('Invitación copiada. Pégala donde quieras.')
+    } catch {
+      setError('No se pudo copiar automático. Copia el link de la quiniela y compártelo.')
+    }
+  }
+
+  const inviteRow = !adminNavMode && (
+    <div className="invite-row">
+      <button type="button" className="btn btn-primary invite-btn" onClick={() => void inviteFriends()}>
+        <WhatsAppIcon size={18} />
+        Invitar amigos
+      </button>
+      <button type="button" className="btn btn-ghost invite-btn" onClick={() => void copyInvite()}>
+        <SendIcon size={18} />
+        Copiar invitación
+      </button>
+    </div>
+  )
+
   // Pase de registro y cartelera vacía: se extraen para poder invertir su
   // orden en móvil cuando aún no hay partidos (Cesar, 2026-12-09): sin
   // partidos, primero la cartelera y luego el pase; con partidos, el flujo
@@ -515,6 +670,27 @@ export default function QuinielaPage() {
     )
   }
 
+  // Filas de la Tabla: provisionales mientras haya partido en vivo,
+  // oficiales en cuanto todo termina (o antes de que empiece).
+  const displayRows = hasLive
+    ? liveStandings
+    : standings.map((r) => ({
+        ...r,
+        officialPoints: r.points,
+        provisionalPoints: r.points,
+        liveHits: 0,
+      }))
+  const winnerShareBtn = winner.winners.length > 0 && (
+    <button
+      type="button"
+      className="btn btn-primary share-image-btn"
+      disabled={sharingKind !== null}
+      onClick={() => void shareImage('ganador')}
+    >
+      <TrophyIcon size={18} />
+      {sharingKind === 'ganador' ? 'Generando imagen…' : 'Compartir ganador (imagen)'}
+    </button>
+  )
   const showSubmitBar =
     me !== null && round.status === 'open' && tab === 'jornada' && !locked && !adminNavMode
   // Vista de participante desde el admin (?vista=admin): franja compacta
@@ -724,7 +900,7 @@ export default function QuinielaPage() {
             </div>
           )}
           <div className="stack">
-            {matches.map((m) => {
+            {effectiveMatches.map((m) => {
               const matchLocked = !canPick(m) || round.status !== 'open'
               const myPick = draft.get(m.id)
               const result = m.status === 'finished' ? m.result : null
@@ -752,7 +928,13 @@ export default function QuinielaPage() {
                           </>
                         )
                       : 'No pronosticaste este partido.'
-                    : null
+                    : m.status === 'live'
+                      ? myPick
+                        ? pointsForPick(myPick, provisionalResult(m)) === 1
+                          ? 'Va ganando tu pronóstico (provisional).'
+                          : 'Tu pronóstico va perdiendo (provisional).'
+                        : 'No pronosticaste este partido.'
+                      : null
                   : matchLocked
                     ? m.status === 'finished'
                       ? myPick
@@ -784,7 +966,9 @@ export default function QuinielaPage() {
                       <span className="muted small">{league}</span>
                     </span>
                     {m.status === 'finished' && <span className="badge badge-final">Final</span>}
-                    {m.status === 'live' && <span className="badge badge-live">En vivo</span>}
+                    {m.status === 'live' && (
+                      <span className="badge badge-live">EN VIVO{m.clock ? ` · ${m.clock}` : ''}</span>
+                    )}
                   </p>
                   <div className="versus">
                     <div className="team-col">
@@ -893,6 +1077,7 @@ export default function QuinielaPage() {
               </a>
             </div>
           )}
+          {inviteRow}
         </>
       )}
 
@@ -918,6 +1103,26 @@ export default function QuinielaPage() {
             </div>
           )}
           <WinnerBanner winner={winner} />
+          {winnerShareBtn}
+          {hasLive && (
+            <div className="card live-banner" role="status">
+              <div className="live-banner-head">
+                <span className="badge badge-live">EN VIVO</span>
+                <strong>Puntos provisionales</strong>
+              </div>
+              {liveNow.map((m) => (
+                <p key={m.id} className="live-banner-score">
+                  {m.home_team} {m.home_score ?? 0} - {m.away_score ?? 0} {m.away_team}
+                  {m.clock ? <span className="muted"> · {m.clock}</span> : null}
+                </p>
+              ))}
+              <p className="live-banner-line">{provisionalWinnerLine(provisional)}</p>
+              <p className="muted small" style={{ margin: 0 }}>
+                La tabla se actualiza sola cada minuto. El ganador oficial se declara cuando
+                terminen todos los partidos.
+              </p>
+            </div>
+          )}
           {/* Premio acumulado: la Tabla se enfoca en el premio y la tabla
               general (la tarjeta grande de pago BBVA no va aquí: está en
               Jornada, debajo de la lista de partidos). */}
@@ -953,7 +1158,7 @@ export default function QuinielaPage() {
             </div>
           ) : (
             <div className="card">
-              {standings.map((row, i) => (
+              {displayRows.map((row, i) => (
                 <div
                   key={row.participant.id}
                   className={`leader-row ${row.participant.id === me?.id ? 'leader-row-me' : ''}`}
@@ -990,6 +1195,10 @@ export default function QuinielaPage() {
                       </span>
                       <span className="leader-meta">
                         {row.played} terminados · {row.hits} acierto{row.hits === 1 ? '' : 's'}
+                        {hasLive && ` · ${row.officialPoints} pts oficiales`}
+                        {row.liveHits > 0 && (
+                          <span className="badge badge-live live-hit-chip">+{row.liveHits} en vivo</span>
+                        )}
                       </span>
                     </span>
                   </span>
@@ -1004,8 +1213,8 @@ export default function QuinielaPage() {
                     )}
                   </span>
                   <span className="leader-points">
-                    {row.points}
-                    <small>pts</small>
+                    {row.provisionalPoints}
+                    <small>{hasLive ? 'pts prov.' : 'pts'}</small>
                   </span>
                 </div>
               ))}
@@ -1016,6 +1225,16 @@ export default function QuinielaPage() {
               </p>
             </div>
           )}
+          <button
+            type="button"
+            className="btn btn-primary share-image-btn"
+            disabled={sharingKind !== null}
+            onClick={() => void shareImage('tabla')}
+          >
+            <SendIcon size={18} />
+            {sharingKind === 'tabla' ? 'Generando imagen…' : 'Compartir tabla (imagen)'}
+          </button>
+          {inviteRow}
         </>
       )}
 
@@ -1023,6 +1242,7 @@ export default function QuinielaPage() {
         <>
           <h2>Mi quiniela</h2>
           <WinnerBanner winner={winner} />
+          {winnerShareBtn}
           {/* Resumen del grupo: compacto y en un solo lugar. El desglose
               detallado del bote vive SOLO en Tabla; aquí solo el monto del
               premio como dato del grupo. */}
@@ -1168,6 +1388,26 @@ export default function QuinielaPage() {
           />
         </div>
       )}
+
+      {/* Instancias ocultas a 1080 px para compartir tabla/ganador como
+          imagen nítida (mismo patrón que la tarjeta de Mi Quiniela). */}
+      <div
+        aria-hidden="true"
+        style={{ position: 'fixed', left: '-10000px', top: 0, width: 1080, pointerEvents: 'none' }}
+      >
+        <StandingsShareCard
+          ref={standingsCaptureRef}
+          round={round}
+          rows={displayRows.map((r) => ({ participant: r.participant, points: r.provisionalPoints }))}
+          pot={pot}
+          url={shareUrl}
+          live={hasLive}
+          width={1080}
+        />
+        {winner.winners.length > 0 && (
+          <WinnerShareCard ref={winnerCaptureRef} round={round} winner={winner} url={shareUrl} width={1080} />
+        )}
+      </div>
 
       {/* Barra del participante: en modo Posiciones no se muestra; la
           pantalla usa la barra principal del admin (Quinielas, Posiciones,

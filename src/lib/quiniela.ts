@@ -22,6 +22,9 @@ export interface Match {
   away_score: number | null
   status: MatchStatus
   result: Pick | null
+  // Minuto en vivo de ESPN (ej. "67'"); solo vive en memoria como
+  // overlay de la Tabla en vivo, no se guarda en la BD.
+  clock?: string | null
   // Liga del partido (migración 0006, default 'Liga MX'). Las filas
   // viejas o sin la columna llegan como null/undefined: leagueOf() las
   // trata como Liga MX.
@@ -626,6 +629,8 @@ export interface EspnParsedMatch {
   away_score: number | null
   status: MatchStatus
   result: Pick | null
+  /** Minuto en vivo que reporta ESPN (displayClock, ej. "67'"); null si no va. */
+  clock: string | null
   /** Liga del partido (la del scoreboard que se consultó; default Liga MX). */
   league: string
 }
@@ -653,7 +658,10 @@ export function parseEspnScoreboard(payload: unknown, league: string = 'Liga MX'
       id?: unknown
       date?: unknown
       competitions?: Array<{
-        status?: { type?: { state?: string; completed?: boolean } }
+        status?: {
+          displayClock?: string
+          type?: { state?: string; completed?: boolean; detail?: string; shortDetail?: string }
+        }
         competitors?: EspnCompetitor[]
       }>
     }
@@ -682,6 +690,13 @@ export function parseEspnScoreboard(payload: unknown, league: string = 'Liga MX'
       away_score: awayScore,
       status,
       result: status === 'finished' ? deriveResult(homeScore, awayScore) : null,
+      clock:
+        status === 'live'
+          ? (competition.status?.displayClock ??
+            competition.status?.type?.shortDetail ??
+            competition.status?.type?.detail ??
+            null)
+          : null,
       league,
     })
   }
@@ -821,4 +836,272 @@ export function buildMatchFinishedText(
     buildStandingsText(roundTitle, standings, totalMatches, finishedMatches, winner),
   ]
   return header.join('\n')
+}
+
+// ---- Tabla EN VIVO (Cesar, 2026-12-12): puntos provisionales ----
+// Mientras un partido se juega, quien va ganando AHORA cuenta como
+// acierto PROVISIONAL para que la Tabla se mueva en vivo. Nada de esto
+// declara ganador oficial: eso sigue pasando solo cuando TODOS los
+// partidos terminan (computeWinner, sin cambios). Solo los pagos
+// confirmados pueden ir ganando el premio, igual que en la regla final.
+
+/** Partidos en juego ahora mismo. */
+export function liveMatches(matches: Match[]): Match[] {
+  return matches.filter((m) => m.status === 'live')
+}
+
+/**
+ * Resultado que cuenta para los puntos provisionales: el oficial si el
+ * partido terminó (incluido el resultado manual, que manda), el que va
+ * ganando ahora si está en vivo, y null si aún no empieza.
+ */
+export function provisionalResult(match: Match): Pick | null {
+  if (match.status === 'finished') return match.result
+  if (match.status === 'live') return match.result ?? deriveResult(match.home_score, match.away_score)
+  return null
+}
+
+export interface LiveStandingRow extends StandingRow {
+  /** Puntos oficiales (solo partidos terminados). */
+  officialPoints: number
+  /** Puntos si los partidos en vivo terminaran como van. */
+  provisionalPoints: number
+  /** Aciertos provisionales en los partidos en vivo. */
+  liveHits: number
+}
+
+/**
+ * Tabla con puntos provisionales: oficiales + aciertos de los partidos
+ * en vivo según el marcador actual. Ordenada por provisionales desc y
+ * luego nombre, para que el líder en vivo quede arriba.
+ */
+export function computeLiveStandings(
+  participants: Participant[],
+  matches: Match[],
+  picks: PickRow[],
+): LiveStandingRow[] {
+  const official = computeStandings(participants, matches, picks)
+  const liveById = new Map(liveMatches(matches).map((m) => [m.id, m]))
+  const rows = official.map((row) => {
+    let liveHits = 0
+    for (const pick of picks) {
+      if (pick.participant_id !== row.participant.id) continue
+      const match = liveById.get(pick.match_id)
+      if (match) liveHits += pointsForPick(pick.pick, provisionalResult(match))
+    }
+    return {
+      ...row,
+      officialPoints: row.points,
+      provisionalPoints: row.points + liveHits,
+      liveHits,
+    }
+  })
+  rows.sort(
+    (a, b) =>
+      b.provisionalPoints - a.provisionalPoints ||
+      b.officialPoints - a.officialPoints ||
+      a.participant.name.localeCompare(b.participant.name, 'es'),
+  )
+  return rows
+}
+
+export interface ProvisionalWinner {
+  /** Hay al menos un partido en vivo (y no todos terminaron). */
+  hasLive: boolean
+  /** Confirmados que van ganando si así termina (vacío si nadie acertó). */
+  leaders: LiveStandingRow[]
+  maxPoints: number
+  tied: boolean
+  prize: number
+  prizePerWinner: number
+}
+
+/**
+ * Quién va ganando el premio SI los partidos en vivo terminan como van.
+ * Solo pagos confirmados, empate repartido en pesos enteros, igual que
+ * el ganador oficial. Sin partido en vivo o sin aciertos confirmados,
+ * no hay líder provisional.
+ */
+export function computeProvisionalWinner(
+  participants: Participant[],
+  matches: Match[],
+  picks: PickRow[],
+  paidCount: number,
+  pendingCount = 0,
+): ProvisionalWinner {
+  const hasLive = liveMatches(matches).length > 0
+  const prize = potSummary(paidCount, pendingCount).premio
+  if (!hasLive) {
+    return { hasLive, leaders: [], maxPoints: 0, tied: false, prize, prizePerWinner: 0 }
+  }
+  const eligible = computeLiveStandings(participants, matches, picks).filter((r) =>
+    isPaid(r.participant),
+  )
+  const maxPoints = eligible.length > 0 ? eligible[0].provisionalPoints : 0
+  const leaders = maxPoints > 0 ? eligible.filter((r) => r.provisionalPoints === maxPoints) : []
+  return {
+    hasLive,
+    leaders,
+    maxPoints: leaders.length > 0 ? maxPoints : 0,
+    tied: leaders.length > 1,
+    prize,
+    prizePerWinner: leaders.length > 0 ? Math.floor(prize / leaders.length) : 0,
+  }
+}
+
+/** "Si así termina, gana Ana" / "Si así termina, empatan Ana y Luis". */
+export function provisionalWinnerLine(provisional: ProvisionalWinner): string {
+  if (!provisional.hasLive) return ''
+  if (provisional.leaders.length === 0) {
+    return 'Si así termina, todavía no hay ganador: ningún pago confirmado va acertando.'
+  }
+  const names = joinNames(provisional.leaders.map((r) => r.participant.name))
+  const pts = `${provisional.maxPoints} pt${provisional.maxPoints === 1 ? '' : 's'}`
+  return provisional.tied
+    ? `Si así termina, empatan ${names} — ${pts} c/u · Premio $${provisional.prizePerWinner} c/u`
+    : `Si así termina, gana ${names} — ${pts} · Premio $${provisional.prizePerWinner}`
+}
+
+/**
+ * Overlay en vivo: aplica marcador/estado/minuto de ESPN sobre los
+ * partidos guardados, SIN tocar la BD. El resultado manual manda: un
+ * partido terminado a mano (ganador sin marcador) no se sobrescribe.
+ * Los partidos sin evento de ESPN quedan como están.
+ */
+export function applyLiveOverlay(matches: Match[], espn: EspnParsedMatch[]): Match[] {
+  const byEvent = new Map(espn.map((e) => [e.espn_event_id, e]))
+  return matches.map((m) => {
+    if (!m.espn_event_id) return m
+    const fresh = byEvent.get(m.espn_event_id)
+    if (!fresh) return m
+    const manualFinished = m.status === 'finished' && m.result !== null && m.home_score === null
+    if (manualFinished) return m
+    return {
+      ...m,
+      status: fresh.status,
+      home_score: fresh.home_score,
+      away_score: fresh.away_score,
+      result: fresh.status === 'finished' ? fresh.result : m.result,
+      clock: fresh.clock,
+    }
+  })
+}
+
+/**
+ * ¿Vale la pena consultar ESPN ahorita? Solo si hay un partido con
+ * evento de ESPN que ya empezó (o está en vivo) y no ha terminado, y
+ * empezó hace menos de 5 horas (después ya debió terminar y la
+ * sincronización oficial lo cierra). Sin nada en vivo no se gasta red.
+ */
+export function shouldPollLive(matches: Match[], now: Date = new Date()): boolean {
+  const nowMs = now.getTime()
+  return matches.some((m) => {
+    if (!m.espn_event_id || m.status === 'finished') return false
+    if (!espnSlugForLeague(leagueOf(m))) return false
+    const kickoffMs = new Date(m.kickoff).getTime()
+    return kickoffMs <= nowMs && nowMs - kickoffMs < 5 * 60 * 60 * 1000
+  })
+}
+
+// ---- Recordatorio a los que faltan + invitar amigos (Cesar, 2026-12-12) ----
+
+/** Link público de la quiniela para compartir. */
+export function roundShareUrl(code: string, origin: string): string {
+  return `${origin.replace(/\/+$/, '')}/q/${code.toUpperCase()}`
+}
+
+/** Quiénes faltan de enviar su pronóstico y quiénes de pagar (por nombre). */
+export function missingParticipants(participants: Participant[]): {
+  notSubmitted: string[]
+  notPaid: string[]
+} {
+  const byName = (a: string, b: string) => a.localeCompare(b, 'es')
+  return {
+    notSubmitted: participants.filter((p) => !isLocked(p)).map((p) => p.name).sort(byName),
+    notPaid: participants.filter((p) => !isPaid(p)).map((p) => p.name).sort(byName),
+  }
+}
+
+/** Fecha límite en palabras: "dom 13 de dic, 8:07 p.m." (hora de México). */
+export function formatDeadline(iso: string): string {
+  return new Intl.DateTimeFormat('es-MX', {
+    timeZone: 'America/Mexico_City',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(iso))
+}
+
+export interface ReminderTextInput {
+  roundTitle: string
+  code: string
+  url: string
+  /** Inicio del primer partido (ISO) o null si aún no hay partidos. */
+  deadlineIso: string | null
+  notSubmitted: string[]
+  notPaid: string[]
+}
+
+/**
+ * Texto de WhatsApp para recordar a los que faltan. Null si no falta
+ * nadie (el admin avisa que ya están todos en vez de abrir WhatsApp).
+ */
+export function buildReminderText(input: ReminderTextInput): string | null {
+  if (input.notSubmitted.length === 0 && input.notPaid.length === 0) return null
+  const lines = [
+    `⚽ ¡Recordatorio de la quiniela ${input.roundTitle} (${input.code})!`,
+    '',
+  ]
+  if (input.deadlineIso) {
+    lines.push(`El primer partido empieza el ${formatDeadline(input.deadlineIso)}: manden su pronóstico antes de que empiece.`)
+  } else {
+    lines.push('Manden su pronóstico antes de que empiece el primer partido.')
+  }
+  if (input.notSubmitted.length > 0) {
+    lines.push('', `📝 Faltan de enviar su pronóstico: ${joinNames(input.notSubmitted)}`)
+  }
+  if (input.notPaid.length > 0) {
+    lines.push(
+      '',
+      `💵 Faltan de pagar ($${ENTRY_FEE_MXN}): ${joinNames(input.notPaid)}. Solo participa por el premio quien tenga el pago confirmado.`,
+    )
+  }
+  lines.push('', `Entren aquí con su nombre: ${input.url}`, '', '⚽ Quinielas MX')
+  return lines.join('\n')
+}
+
+/** Texto listo para invitar amigos a la quiniela. */
+export function buildInviteText(roundTitle: string, code: string, url: string): string {
+  return [
+    `⚽ ¡Te invito a la quiniela ${roundTitle} (${code}) en Quinielas MX!`,
+    '',
+    `Cuota $${ENTRY_FEE_MXN} por participación. Acierta quién gana cada partido (Local, Empate o Visita) y llévate el premio.`,
+    '',
+    `Entra con tu nombre y manda tu pronóstico aquí: ${url}`,
+    '',
+    '⚽ Quinielas MX',
+  ].join('\n')
+}
+
+// ---- Imagen de la tabla / del ganador para compartir (Cesar, 2026-12-12) ----
+
+/** Filas que caben en la imagen de la tabla; el resto va como "+N más". */
+export const STANDINGS_IMAGE_MAX_ROWS = 15
+
+export function visibleStandingsRows<T>(rows: T[], max: number = STANDINGS_IMAGE_MAX_ROWS): {
+  visible: T[]
+  extra: number
+} {
+  const cap = Math.max(1, Math.floor(max))
+  return { visible: rows.slice(0, cap), extra: Math.max(0, rows.length - cap) }
+}
+
+export function standingsImageFileName(roundCode: string): string {
+  return `tabla-quiniela-${roundCode.toUpperCase()}.png`
+}
+
+export function winnerImageFileName(roundCode: string): string {
+  return `ganador-quiniela-${roundCode.toUpperCase()}.png`
 }

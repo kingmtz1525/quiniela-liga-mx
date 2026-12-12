@@ -16,6 +16,7 @@ import {
   ADMIN_FEE_MXN,
   addMatchRejectionReason,
   buildMatchFinishedText,
+  buildReminderText,
   buildStandingsText,
   canAddMatch,
   computeStandings,
@@ -25,9 +26,11 @@ import {
   isPaid,
   leagueOf,
   matchFinalText,
+  missingParticipants,
   MIN_HOURS_BEFORE_KICKOFF,
   PICK_LABEL,
   potSummary,
+  roundShareUrl,
   type EspnParsedMatch,
   type Match,
   type Participant,
@@ -140,6 +143,8 @@ export default function RoundAdmin() {
   const [manualFormOpen, setManualFormOpen] = useState(false)
   const [manualOpen, setManualOpen] = useState<Record<string, boolean>>({})
   const [showShareText, setShowShareText] = useState(false)
+  const [reminderText, setReminderText] = useState('')
+  const [showReminderText, setShowReminderText] = useState(false)
   // Partido con una escritura en curso (resultado a mano / borrar): un
   // doble toque no la dispara dos veces.
   const [matchBusyId, setMatchBusyId] = useState<string | null>(null)
@@ -465,6 +470,57 @@ export default function RoundAdmin() {
     }
   }
 
+  // Recordatorio a los que faltan (Cesar, 2026-12-12): texto listo con
+  // quiénes faltan de enviar y quiénes de pagar, para mandarlo al grupo
+  // por WhatsApp (wa.me sin número: Cesar elige el grupo). Si no falta
+  // nadie, avisa en vez de abrir WhatsApp con un texto vacío.
+  function currentReminderText(): string | null {
+    if (!round) return null
+    const missing = missingParticipants(participants)
+    const firstKickoff =
+      matches.length > 0
+        ? [...matches].sort(
+            (a, b) => new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime(),
+          )[0].kickoff
+        : null
+    return buildReminderText({
+      roundTitle: round.title,
+      code: round.code,
+      url: roundShareUrl(round.code, window.location.origin),
+      deadlineIso: firstKickoff,
+      notSubmitted: missing.notSubmitted,
+      notPaid: missing.notPaid,
+    })
+  }
+
+  function remindMissing() {
+    const text = currentReminderText()
+    if (!text) {
+      setNotice('Ya están todos: nadie falta de enviar su pronóstico ni de pagar.')
+      return
+    }
+    setReminderText(text)
+    setShowReminderText(true)
+    setNotice('Recordatorio listo. Compártelo por WhatsApp o cópialo.')
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
+  }
+
+  async function copyReminder() {
+    const text = currentReminderText()
+    if (!text) {
+      setNotice('Ya están todos: nadie falta de enviar su pronóstico ni de pagar.')
+      return
+    }
+    setReminderText(text)
+    try {
+      await navigator.clipboard.writeText(text)
+      setNotice('Recordatorio copiado. Pégalo en el grupo de WhatsApp.')
+    } catch {
+      setShowReminderText(true)
+      setError('No se pudo copiar automático: el recordatorio quedó visible abajo para copiarlo a mano.')
+    }
+  }
+
   // Slug de ESPN de la liga elegida (se usa varias veces abajo).
   const importSlug = espnSlugForLeague(importLeague)
 
@@ -733,7 +789,7 @@ export default function RoundAdmin() {
                 {m.status === 'finished'
                   ? `Final: ${matchFinalText(m)}`
                   : m.status === 'live'
-                    ? `En vivo: ${matchFinalText(m)}`
+                    ? `EN VIVO: ${m.home_score ?? 0} - ${m.away_score ?? 0}`
                     : 'Programado'}
               </p>
               <p className="muted small" style={{ marginTop: 0 }}>
@@ -825,6 +881,19 @@ export default function RoundAdmin() {
           </button>
         </div>
         {showShareText && <pre className="share-preview">{shareText || currentShareText(null)}</pre>}
+        <div className="publish-grid reminder-grid">
+          <button type="button" className="btn btn-ghost" onClick={remindMissing}>
+            <WhatsAppIcon size={18} />
+            Recordar a los que faltan
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => void copyReminder()}>
+            <CopyIcon size={18} />
+            Copiar recordatorio
+          </button>
+        </div>
+        {showReminderText && reminderText && (
+          <pre className="share-preview">{reminderText}</pre>
+        )}
       </div>
     </div>
   )

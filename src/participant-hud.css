@@ -585,3 +585,57 @@
   white-space: normal;
   line-height: 1.15;
 }
+
+/* Tabla EN VIVO + compartir/invitar (Cesar, 2026-12-12). */
+.participant-hud .live-banner {
+  border-color: rgb(25 210 123 / 0.55);
+  box-shadow:
+    0 0 0 1px rgb(25 210 123 / 0.25) inset,
+    0 0 22px rgb(25 210 123 / 0.18);
+}
+.participant-hud .live-banner-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-hud);
+  margin-bottom: 0.4rem;
+}
+.participant-hud .live-banner-score {
+  margin: 0.15rem 0;
+  font-family: var(--font-hud);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.participant-hud .live-banner-line {
+  margin: 0.45rem 0 0.3rem;
+  color: var(--hud-neon);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.participant-hud .live-hit-chip {
+  margin-left: 0.4rem;
+  vertical-align: middle;
+}
+.participant-hud .share-image-btn {
+  width: 100%;
+  min-height: 48px;
+  margin: 0.75rem 0;
+  font-family: var(--font-hud);
+}
+.participant-hud .invite-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+.participant-hud .invite-btn {
+  min-height: 48px;
+  justify-content: center;
+  text-align: center;
+}
+@media (max-width: 380px) {
+  .participant-hud .invite-row { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .participant-hud .badge-live::before { animation: none; }
+}

@@ -3059,3 +3059,8 @@ h1, .winner-names, .round-head h1 { overflow-wrap: anywhere; }
   color: inherit;
   font: inherit;
 }
+
+/* Recordatorio a los que faltan (Cesar, 2026-12-12): segunda fila de
+   botones en Publicar tabla, mismo alto que la primera. */
+.reminder-grid { margin-top: 0.5rem; }
+.reminder-grid .btn { min-height: 48px; justify-content: center; text-align: center; }

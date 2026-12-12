@@ -159,3 +159,34 @@ export async function syncRound(roundId: string): Promise<SyncResult> {
   if (updated > 0) invalidateAllRoundCaches()
   return { updated, newlyFinished, failedDates, nothingToSync: false }
 }
+
+/**
+ * Marcadores en vivo desde ESPN SIN escribir en la BD: trae el
+ * scoreboard de cada (liga, fecha) con partidos que ya empezaron y no
+ * han terminado, para el overlay de la Tabla en vivo. La persistencia
+ * del resultado oficial sigue siendo syncRound. Si ESPN falla en una
+ * fecha, esa fecha se salta (la Tabla conserva lo último visible).
+ */
+export async function fetchLiveOverlay(matches: Match[]): Promise<EspnParsedMatch[]> {
+  const wanted = new Map<string, Set<string>>()
+  for (const m of matches) {
+    if (!m.espn_event_id || m.status === 'finished') continue
+    const slug = espnSlugForLeague(leagueOf(m))
+    if (!slug) continue
+    const dates = wanted.get(slug) ?? new Set<string>()
+    dates.add(dateKeyForMatch(m.kickoff))
+    wanted.set(slug, dates)
+  }
+  const byEvent = new Map<string, EspnParsedMatch>()
+  for (const [slug, dates] of wanted) {
+    for (const date of dates) {
+      try {
+        const parsed = await fetchScoreboard(slug, date)
+        for (const p of parsed) byEvent.set(p.espn_event_id, p)
+      } catch {
+        // Sin red o ESPN caído: se conserva el marcador anterior.
+      }
+    }
+  }
+  return [...byEvent.values()]
+}
