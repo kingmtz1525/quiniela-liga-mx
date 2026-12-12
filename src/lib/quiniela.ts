@@ -486,6 +486,16 @@ export function latestRound(rounds: Round[]): Round | null {
   return latest
 }
 
+/**
+ * Jornada que abre Posiciones (Cesar, 2026-12-12): la ABIERTA más
+ * reciente; si no hay abiertas, la más reciente en general, para que la
+ * pestaña siga mostrando la última tabla; sin jornadas, null (la barra
+ * manda a Quinielas, que muestra el estado vacío).
+ */
+export function roundForPosiciones(rounds: Round[]): Round | null {
+  return latestRound(rounds.filter((r) => r.status === 'open')) ?? latestRound(rounds)
+}
+
 /** Pestaña inicial de la vista del participante según ?tab= (Jornada por defecto). */
 export function tabFromSearch(search: string): 'jornada' | 'tabla' | 'grupo' {
   try {

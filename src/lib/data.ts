@@ -97,8 +97,6 @@ export interface AddMatchesResult {
   added: number
   /** Elegidos que ya estaban en ESTA quiniela (no se duplican). */
   alreadyInRound: number
-  /** Elegidos que ya están en OTRA quiniela (no se mueven de ahí). */
-  inOtherRound: number
 }
 
 export async function addMatches(
@@ -124,40 +122,39 @@ export async function addMatches(
   // pronto se rechazan aquí (la UI ya los filtra para avisarle a Cesar
   // cuáles y por qué; esto es la segunda capa, por si llega uno inválido).
   const valid = parsed.filter((p) => canAddMatch(p.kickoff) && p.status === 'scheduled')
-  if (valid.length === 0) return { added: 0, alreadyInRound: 0, inOtherRound: 0 }
+  if (valid.length === 0) return { added: 0, alreadyInRound: 0 }
   // Auditoría 2026-12-12: antes esto era un upsert con
   // onConflict 'espn_event_id' (único GLOBAL, no por quiniela), así que
   // agregar el mismo partido de ESPN a una segunda quiniela MOVÍA la
   // fila a la nueva y la primera se quedaba sin ese partido (y sus
-  // pronósticos colgando de un partido ajeno). Ahora se revisa dónde
-  // vive ya cada partido: los que ya están en esta quiniela no se
-  // duplican y los de otra quiniela NO se tocan; solo se insertan los
-  // nuevos. (La corrección de raíz sería un único por
-  // (round_id, espn_event_id) en la base; eso pide migración y queda
-  // anotado como pendiente, no se hace aquí.)
+  // pronósticos colgando de un partido ajeno). La migración 0007
+  // (aprobada por Cesar el mismo día) cambia el único global por uno
+  // compuesto (round_id, espn_event_id): el mismo partido de ESPN puede
+  // vivir en varias quinielas, una fila por quiniela, sin robarse. Por
+  // eso la revisión de existentes se acota a ESTA quiniela: los que ya
+  // están aquí no se duplican (el único compuesto también lo impide en
+  // la base) y los que estén en otra quiniela se insertan aquí como
+  // fila propia, sin tocar la otra.
   const { data: existing, error: existingError } = await supabase
     .from('quiniela_matches')
-    .select('espn_event_id, round_id')
+    .select('espn_event_id')
+    .eq('round_id', roundId)
     .in(
       'espn_event_id',
       valid.map((p) => p.espn_event_id),
     )
   if (existingError) throw new Error(existingError.message)
-  const existingByEvent = new Map(
-    ((existing ?? []) as Array<{ espn_event_id: string; round_id: string }>).map((r) => [
-      r.espn_event_id,
-      r.round_id,
-    ]),
+  const existingHere = new Set(
+    ((existing ?? []) as Array<{ espn_event_id: string }>).map((r) => r.espn_event_id),
   )
-  const fresh = valid.filter((p) => !existingByEvent.has(p.espn_event_id))
-  const alreadyInRound = valid.filter((p) => existingByEvent.get(p.espn_event_id) === roundId).length
-  const inOtherRound = valid.length - fresh.length - alreadyInRound
-  if (fresh.length === 0) return { added: 0, alreadyInRound, inOtherRound }
+  const fresh = valid.filter((p) => !existingHere.has(p.espn_event_id))
+  const alreadyInRound = valid.length - fresh.length
+  if (fresh.length === 0) return { added: 0, alreadyInRound }
   const rows = fresh.map((p) => ({ ...p, round_id: roundId }))
   const { data, error } = await supabase.from('quiniela_matches').insert(rows).select('id')
   if (error) throw new Error(error.message)
   invalidateAllRoundCaches()
-  return { added: data?.length ?? 0, alreadyInRound, inOtherRound }
+  return { added: data?.length ?? 0, alreadyInRound }
 }
 
 /**

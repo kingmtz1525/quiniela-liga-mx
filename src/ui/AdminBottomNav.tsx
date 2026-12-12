@@ -2,9 +2,11 @@
 // y Perfil. Solo se muestra en las pantallas del admin; la vista del
 // participante (/q/<código>) conserva su propia barra
 // (Jornada/Tabla/Mi Quiniela) y el login no la muestra.
-// - Posiciones abre la Tabla de la jornada más reciente en MODO POSICIONES
-//   (?vista=admin&tab=tabla&nav=admin): la Tabla dentro del chrome del
-//   admin (appbar + esta barra), sin la franja "Vista de participante".
+// - Posiciones abre la Tabla de la jornada ABIERTA más reciente (Cesar,
+//   2026-12-12; sin abiertas, la más reciente en general) en MODO
+//   POSICIONES (?vista=admin&tab=tabla&nav=admin): la Tabla dentro del
+//   chrome del admin (appbar + esta barra), sin la franja "Vista de
+//   participante".
 //   Sin jornadas, va a la home, que muestra el estado vacío. Es un <a>
 //   indirecto con location.href porque /q/ es la rama pública de App
 //   (mismo patrón que "Ver como participante" en Home): el router del
@@ -13,7 +15,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { listRounds } from '../lib/data'
 import { takeAdminCache } from '../lib/cache'
-import { adminNavActiveId, latestRound } from '../lib/quiniela'
+import { adminNavActiveId, roundForPosiciones } from '../lib/quiniela'
 import { BallIcon, TrophyIcon, UserIcon } from '../ui/icons'
 
 export default function AdminBottomNav() {
@@ -25,12 +27,12 @@ export default function AdminBottomNav() {
     if (loadingTabla) return
     setLoadingTabla(true)
     try {
-      // Caché primero (precarga en segundo plano): la jornada más reciente
-      // suele estar ya en memoria y el salto es inmediato.
+      // Caché primero (precarga en segundo plano): las jornadas suelen
+      // estar ya en memoria y el salto es inmediato.
       const cached = takeAdminCache()
       const rounds = cached?.rounds ?? (await listRounds())
-      const latest = latestRound(rounds)
-      window.location.href = latest ? `/q/${latest.code}?vista=admin&tab=tabla&nav=admin` : '/'
+      const target = roundForPosiciones(rounds)
+      window.location.href = target ? `/q/${target.code}?vista=admin&tab=tabla&nav=admin` : '/'
     } catch {
       window.location.href = '/'
     } finally {

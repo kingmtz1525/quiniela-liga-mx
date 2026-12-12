@@ -141,41 +141,45 @@ describe('addMatches', () => {
     league: 'Liga MX',
   })
 
-  it('no mueve un partido que ya vive en otra quiniela', async () => {
-    const insert = vi.fn((_rows: Array<{ espn_event_id: string }>) => ({
-      select: async () => ({ data: [{ id: 'm-new' }], error: null }),
+  it('el mismo partido puede vivir en otra quiniela: aquí se inserta como fila propia', async () => {
+    // Migración 0007: el único es (round_id, espn_event_id), no global.
+    // La revisión de existentes se acota a esta quiniela: 'e-otra' ya
+    // vive en otra quiniela, pero eso ya no bloquea agregarlo aquí (ni
+    // se mueve de allá: es una fila nueva de esta quiniela).
+    const insert = vi.fn((_rows: Array<{ espn_event_id: string; round_id: string }>) => ({
+      select: async () => ({ data: [{ id: 'm-1' }, { id: 'm-2' }], error: null }),
+    }))
+    const eq = vi.fn((_col: string, _val: string) => ({
+      in: async () => ({
+        data: [{ espn_event_id: 'e-aqui' }],
+        error: null,
+      }),
     }))
     mockFrom
-      .mockReturnValueOnce({
-        select: () => ({
+      .mockReturnValueOnce({ select: () => ({ eq }) })
+      .mockReturnValueOnce({ insert })
+    const res = await addMatches('r1', [parsed('e-otra'), parsed('e-aqui'), parsed('e-nuevo')])
+    expect(eq).toHaveBeenCalledWith('round_id', 'r1')
+    expect(res).toEqual({ added: 2, alreadyInRound: 1 })
+    // Se insertan los que no están en ESTA quiniela, sin upsert.
+    const rows = insert.mock.calls[0][0]
+    expect(rows.map((r) => r.espn_event_id)).toEqual(['e-otra', 'e-nuevo'])
+    expect(rows.every((r) => r.round_id === 'r1')).toBe(true)
+  })
+
+  it('si todos ya están en esta quiniela, no inserta nada', async () => {
+    mockFrom.mockReturnValueOnce({
+      select: () => ({
+        eq: () => ({
           in: async () => ({
-            data: [
-              { espn_event_id: 'e-otra', round_id: 'r-otra' },
-              { espn_event_id: 'e-aqui', round_id: 'r1' },
-            ],
+            data: [{ espn_event_id: 'e-aqui' }],
             error: null,
           }),
         }),
-      })
-      .mockReturnValueOnce({ insert })
-    const res = await addMatches('r1', [parsed('e-otra'), parsed('e-aqui'), parsed('e-nuevo')])
-    expect(res).toEqual({ added: 1, alreadyInRound: 1, inOtherRound: 1 })
-    // Solo se inserta el nuevo; los existentes no se tocan (sin upsert).
-    const rows = insert.mock.calls[0][0]
-    expect(rows.map((r) => r.espn_event_id)).toEqual(['e-nuevo'])
-  })
-
-  it('si todos ya existen, no inserta nada', async () => {
-    mockFrom.mockReturnValueOnce({
-      select: () => ({
-        in: async () => ({
-          data: [{ espn_event_id: 'e-otra', round_id: 'r-otra' }],
-          error: null,
-        }),
       }),
     })
-    const res = await addMatches('r1', [parsed('e-otra')])
-    expect(res).toEqual({ added: 0, alreadyInRound: 0, inOtherRound: 1 })
+    const res = await addMatches('r1', [parsed('e-aqui')])
+    expect(res).toEqual({ added: 0, alreadyInRound: 1 })
     expect(mockFrom).toHaveBeenCalledTimes(1)
   })
 })

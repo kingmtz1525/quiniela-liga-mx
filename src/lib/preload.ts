@@ -1,8 +1,9 @@
 // Precarga en segundo plano (receta de rapidez del POS, 2026-12-09):
 // tras el primer pintado, en idle con requestIdleCallback (con fallback
 // a setTimeout), se precargan los datos más usados: la lista de
-// jornadas del admin y los datos de la jornada abierta más reciente
-// (partidos, participantes, pronósticos) para Posiciones / "Ver como
+// jornadas del admin y los datos de la jornada que abre Posiciones
+// (la abierta más reciente; sin abiertas, la más reciente en general):
+// partidos, participantes y pronósticos para Posiciones / "Ver como
 // participante". La caché en sí (sessionStorage, TTL 60 s, guardado e
 // invalidación tras escribir) vive en cache.ts; aquí solo se calienta.
 import {
@@ -19,7 +20,7 @@ import {
   takeAdminCache,
   takeRoundCache,
 } from './cache'
-import { latestRound } from './quiniela'
+import { roundForPosiciones } from './quiniela'
 
 export { takeAdminCache, takeRoundCache } from './cache'
 export type { AdminCacheData, RoundCacheData } from './cache'
@@ -72,15 +73,16 @@ export async function warmRoundCache(code: string): Promise<void> {
 
 /**
  * Precarga en segundo plano para el admin: lista de jornadas y, si hay
- * una jornada abierta, sus datos (la que abre Posiciones y "Ver como
- * participante"). No bloquea el primer pintado.
+ * alguna, los datos de la que abre Posiciones (la abierta más reciente;
+ * sin abiertas, la más reciente en general). No bloquea el primer
+ * pintado.
  */
 export function scheduleAdminPreload(): () => void {
   return scheduleIdle(() => {
     void warmAdminCache().then(() => {
       const cached = takeAdminCache()
-      const latest = cached ? latestRound(cached.rounds) : null
-      if (latest && latest.status === 'open') void warmRoundCache(latest.code)
+      const target = cached ? roundForPosiciones(cached.rounds) : null
+      if (target) void warmRoundCache(target.code)
     })
   })
 }

@@ -42,6 +42,7 @@ import {
   pointsForPick,
   potSummary,
   quinielaImageFileName,
+  roundForPosiciones,
   splitRoundsByStatus,
   tabFromSearch,
   teamInitials,
@@ -1058,6 +1059,53 @@ describe('latestRound: jornada más reciente para Posiciones/Tabla', () => {
 
   it('sin jornadas no hay destino', () => {
     expect(latestRound([])).toBeNull()
+  })
+})
+
+describe('roundForPosiciones: Posiciones va a la abierta más reciente', () => {
+  const round = (id: string, created_at: string, status: 'open' | 'closed'): Round => ({
+    id,
+    title: id,
+    code: 'ABC123',
+    status,
+    created_at,
+  })
+
+  it('con una abierta más nueva que la cerrada, va a la abierta', () => {
+    const rounds = [
+      round('cerrada-vieja', '2026-12-01T10:00:00.000Z', 'closed'),
+      round('abierta-nueva', '2026-12-09T10:00:00.000Z', 'open'),
+    ]
+    expect(roundForPosiciones(rounds)?.id).toBe('abierta-nueva')
+  })
+
+  it('aunque la cerrada sea la más reciente, va a la abierta', () => {
+    const rounds = [
+      round('abierta-vieja', '2026-12-01T10:00:00.000Z', 'open'),
+      round('cerrada-nueva', '2026-12-09T10:00:00.000Z', 'closed'),
+    ]
+    expect(roundForPosiciones(rounds)?.id).toBe('abierta-vieja')
+  })
+
+  it('entre varias abiertas elige la más reciente', () => {
+    const rounds = [
+      round('abierta-media', '2026-12-05T10:00:00.000Z', 'open'),
+      round('cerrada-nueva', '2026-12-09T10:00:00.000Z', 'closed'),
+      round('abierta-vieja', '2026-12-01T10:00:00.000Z', 'open'),
+    ]
+    expect(roundForPosiciones(rounds)?.id).toBe('abierta-media')
+  })
+
+  it('sin abiertas va a la más reciente en general (última tabla)', () => {
+    const rounds = [
+      round('cerrada-vieja', '2026-12-01T10:00:00.000Z', 'closed'),
+      round('cerrada-nueva', '2026-12-09T10:00:00.000Z', 'closed'),
+    ]
+    expect(roundForPosiciones(rounds)?.id).toBe('cerrada-nueva')
+  })
+
+  it('sin jornadas no hay destino (la barra manda a Quinielas)', () => {
+    expect(roundForPosiciones([])).toBeNull()
   })
 })
 

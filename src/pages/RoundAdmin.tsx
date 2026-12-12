@@ -320,12 +320,9 @@ export default function RoundAdmin() {
       const res = await addMatches(roundId, valid)
       const n = res.added
       const skippedText =
-        (res.alreadyInRound > 0
+        res.alreadyInRound > 0
           ? ` ${res.alreadyInRound} ya estaba${res.alreadyInRound === 1 ? '' : 'n'} en esta quiniela.`
-          : '') +
-        (res.inOtherRound > 0
-          ? ` ${res.inOtherRound} ya está${res.inOtherRound === 1 ? '' : 'n'} en otra quiniela y no se movió${res.inOtherRound === 1 ? '' : 'n'} de ahí.`
-          : '')
+          : ''
       const rejectedText =
         rejected.length > 0
           ? ` No se agregaron: ${rejected
