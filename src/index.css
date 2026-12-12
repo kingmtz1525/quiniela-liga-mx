@@ -2414,6 +2414,7 @@ code {
   height: 48px;
   min-height: 48px;
   padding: 0.45rem 0.6rem;
+  border-radius: 12px;
   font-size: 0.82rem;
   line-height: 1;
   white-space: nowrap;
@@ -2487,8 +2488,29 @@ code {
 .round-hud .versus-mid { padding-top: 0.85rem; }
 .round-hud .versus-vs { width: 40px; height: 40px; }
 .round-hud .match-card p.muted { margin: 0.2rem 0; }
-.round-hud .match-card .btn-row { margin-top: 0.5rem; }
-.round-hud .match-card .btn-row .btn { flex: 1; min-width: 0; min-height: 44px; padding: 0.45rem 0.6rem; font-size: 0.85rem; }
+/* Acciones del partido más ágiles en móvil: misma fila y mismo alto,
+   con menos relleno vertical, sin bajar de 40 px para seguir siendo
+   cómodas al tocar. Borrar conserva su icono y borde rojizo. */
+.round-hud .match-card .btn-row {
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
+}
+.round-hud .match-card .btn-row .btn {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  padding: 0.3rem 0.5rem;
+  gap: 0.35rem;
+  font-size: clamp(0.76rem, 3.6vw, 0.82rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+.round-hud .match-card .btn-row .btn-danger svg {
+  width: 16px;
+  height: 16px;
+}
 .round-hud .publish-card h2 { font-size: 1.05rem; }
 /* Publicar tabla: WhatsApp es la única acción principal y ocupa todo
    el ancho; Copiar/Ver texto quedan debajo en dos columnas simétricas,
