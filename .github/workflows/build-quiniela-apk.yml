@@ -38,19 +38,13 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Download app icon
-        run: |
-          mkdir -p resources
-          curl -fsSL https://quinielas-mx.pages.dev/pwa-512.png -o resources/icon.png
-          file resources/icon.png
-
       - name: Add Android platform
         run: npx cap add android
 
       - name: Set version code and name
         run: |
-          sed -i 's/versionCode [0-9]*/versionCode 10200/' android/app/build.gradle
-          sed -i 's/versionName "[^"]*"/versionName "1.2.0"/' android/app/build.gradle
+          sed -i 's/versionCode [0-9]*/versionCode 10300/' android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "1.3.0"/' android/app/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle
 
       - name: Sync web assets
@@ -95,16 +89,16 @@ jobs:
           AAPT=$(ls -d $ANDROID_HOME/build-tools/*/aapt | sort -V | tail -n 1)
           APK="$APK"
           "$AAPT" dump badging "$APK" | grep -E "^(package|application-label|launchable-activity)"
-          "$AAPT" dump badging "$APK" | grep -q "versionCode='10200'"
+          "$AAPT" dump badging "$APK" | grep -q "versionCode='10300'"
 
       - name: Publish APK as release
         run: |
-          TAG="quiniela-apk-v1.2.0"
+          TAG="quiniela-apk-v1.3.0"
           cp "$APK" Quinielas-MX.apk
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" Quinielas-MX.apk --clobber
           else
-            gh release create "$TAG" --title "Quinielas MX v1.2.0" --notes "APK instalable (WebView del sistema, no necesita abrir Chrome) de Quinielas MX. Carga el sitio en vivo https://quinielas-mx.pages.dev. Novedades v1.2.0: boton atras para regresar entre pantallas y doble pulsacion para salir; contenido a altura coherente bajo el divisor." Quinielas-MX.apk
+            gh release create "$TAG" --title "Quinielas MX v1.3.0" --notes "APK instalable (WebView del sistema, no necesita abrir Chrome) de Quinielas MX. Carga el sitio en vivo https://quinielas-mx.pages.dev. Novedades v1.3.0: nuevo logo Quinielas MX en la app y en el icono del cajon de aplicaciones." Quinielas-MX.apk
             fi
         env:
           GH_TOKEN: ${{ github.token }}
