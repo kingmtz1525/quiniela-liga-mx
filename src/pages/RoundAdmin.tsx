@@ -50,13 +50,12 @@ import {
   CopyIcon,
   EyeIcon,
   LinkIcon,
-  MessageCircleIcon,
   MinusIcon,
   PlusIcon,
   RefreshIcon,
   SearchIcon,
-  SendIcon,
   TrashIcon,
+  WhatsAppIcon,
 } from '../ui/icons'
 
 function formatKickoff(iso: string): string {
@@ -426,21 +425,17 @@ export default function RoundAdmin() {
     }
   }
 
-  // Prepara el texto para publicar (WhatsApp o copiar): la publicación
-  // automática quedó eliminada de esta pantalla (Cesar, 2026-12-09), así
-  // que "Publicar tabla" genera el texto y lo muestra listo para compartir.
-  function publish() {
+  // Botón único de publicación (Cesar, 2026-12-12): conserva todos los
+  // efectos de los dos botones anteriores. Genera el texto fresco, lo
+  // deja visible con su aviso, registra la publicación por WhatsApp y
+  // abre wa.me con ese mismo texto.
+  function shareWhatsApp() {
     if (!roundId) return
     const text = currentShareText(null)
     setShareText(text)
     setShowShareText(true)
     setNotice('Texto listo para publicar. Compártelo por WhatsApp o cópialo.')
-  }
-
-  function shareWhatsApp() {
-    const text = shareText || currentShareText(null)
-    setShareText(text)
-    void recordPublication(roundId ?? '', null, 'whatsapp', text)
+    void recordPublication(roundId, null, 'whatsapp', text)
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
   }
 
@@ -515,14 +510,14 @@ export default function RoundAdmin() {
           "Ver como participante" no va aquí: sigue disponible desde la
           hoja de opciones de la quiniela en Home (Cesar, 2026-12-09). */}
       <div className="round-actions">
-        <button type="button" className="btn btn-ghost" onClick={() => void copyLink()}>
+        <button type="button" className="btn btn-ghost round-action-copy" onClick={() => void copyLink()}>
           <LinkIcon size={18} />
-          Copiar link
+          <span>Copiar link</span>
         </button>
-        <EspnLogo />
-        <Button busy={syncBusy} onClick={() => void syncNow()}>
-          <RefreshIcon size={18} />
-          Sincronizar ESPN
+        <Button busy={syncBusy} className="round-action-sync" onClick={() => void syncNow()}>
+          <RefreshIcon size={17} />
+          <span className="round-action-sync-label">SINCRONIZAR ESPN</span>
+          <EspnLogo height={18} />
         </Button>
       </div>
       {error && <p className="bad">{error}</p>}
@@ -531,8 +526,7 @@ export default function RoundAdmin() {
       <div className="card import-card">
         <div className="org-head">
           <h2 style={{ margin: 0, flex: 1 }}>Agregar partidos</h2>
-          <EspnLogo height={20} />
-          <button type="button" className="btn btn-ghost" onClick={() => setImportOpen((v) => !v)}>
+          <button type="button" className="btn btn-ghost import-toggle" onClick={() => setImportOpen((v) => !v)}>
             {importOpen ? <MinusIcon size={18} /> : <PlusIcon size={18} />}
             {importOpen ? 'Ocultar' : 'Abrir'}
           </button>
@@ -816,16 +810,10 @@ export default function RoundAdmin() {
 
       <div className="card publish-card">
         <h2>Publicar tabla</h2>
-        <div className="btn-row">
-          <Button onClick={publish}>
-            <SendIcon size={18} />
-            Publicar tabla
-          </Button>
-          <button type="button" className="btn btn-primary" onClick={shareWhatsApp}>
-            <MessageCircleIcon size={18} />
-            WhatsApp
-          </button>
-        </div>
+        <button type="button" className="btn btn-primary publish-whatsapp" onClick={shareWhatsApp}>
+          <WhatsAppIcon size={20} />
+          <span>COMPARTIR EN WHATSAPP</span>
+        </button>
         <div className="publish-grid">
           <button type="button" className="btn btn-ghost" onClick={() => void copyText()}>
             <CopyIcon size={18} />

@@ -2220,9 +2220,9 @@ code {
   box-shadow: 0 0 12px rgb(0 229 255 / 0.18);
 }
 /* Botones principales (Sincronizar ESPN, Buscar partidos, Agregar
-   partido, Agregar seleccionados, Guardar resultado, Publicar tabla y
-   Compartir por WhatsApp): degradado verde neón con texto oscuro,
-   mayúsculas Montserrat y brillo. */
+   partido, Agregar seleccionados, Guardar resultado y Compartir en
+   WhatsApp): degradado verde neón con texto oscuro, mayúsculas
+   Montserrat y brillo. */
 .round-hud .btn-primary {
   background: linear-gradient(135deg, var(--hud-neon), #00C853);
   color: #04140a;
@@ -2397,11 +2397,75 @@ code {
 .round-hud .round-head { gap: 0.5rem; }
 .round-hud .round-head h1 { font-size: 1.25rem; }
 .round-hud .round-code { padding: 0.15rem 0.5rem; font-size: 0.8rem; }
-.round-hud .round-actions { gap: 0.4rem; margin-top: 0.5rem; }
-.round-hud .round-actions .btn { min-height: 44px; padding: 0.45rem 0.8rem; font-size: 0.85rem; }
+/* Barra superior de acciones: una sola fila, mismo alto, padding y
+   alineación vertical. El botón de sincronizar recibe un poco más de
+   ancho porque lleva icono, texto completo y el badge de ESPN dentro;
+   su etiqueta y badge se achican de forma fluida en pantallas angostas
+   para que nada se corte ni se encime. */
+.round-hud .round-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: stretch;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+.round-hud .round-actions .btn {
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.82rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.round-hud .round-actions .btn > svg { flex: 0 0 auto; }
+.round-hud .round-action-copy { gap: 0.4rem; }
+.round-hud .round-action-sync { gap: 0.35rem; letter-spacing: 0.02em; }
+.round-hud .round-action-sync-label { font-size: clamp(0.62rem, 2.9vw, 0.82rem); }
+.round-hud .round-action-sync .espn-logo {
+  width: 46px;
+  height: 18px;
+  object-fit: contain;
+}
+@media (max-width: 380px) {
+  .round-hud .round-actions {
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+    gap: 0.4rem;
+  }
+  .round-hud .round-actions .btn { padding: 0.45rem 0.5rem; }
+  .round-hud .round-actions .btn > svg { width: 16px; height: 16px; }
+  .round-hud .round-action-copy { font-size: 0.79rem; }
+  .round-hud .round-action-sync .espn-logo { width: 42px; height: 17px; }
+}
+@media (max-width: 330px) {
+  .round-hud .round-actions {
+    grid-template-columns: minmax(0, 0.76fr) minmax(0, 1.24fr);
+  }
+  .round-hud .round-actions .btn { padding: 0.45rem 0.42rem; }
+  .round-hud .round-actions .btn > svg { width: 13px; height: 13px; }
+  .round-hud .round-action-copy { gap: 0.3rem; font-size: 0.75rem; }
+  .round-hud .round-action-sync { gap: 0.25rem; letter-spacing: 0; }
+  .round-hud .round-action-sync-label { font-size: 0.58rem; }
+  .round-hud .round-action-sync .espn-logo { width: 32px; height: 16px; }
+}
+@media (min-width: 600px) {
+  .round-hud .round-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
 .round-hud .good, .round-hud .bad { margin: 0.5rem 0; }
-.round-hud .import-card .org-head { margin-bottom: 0.35rem; }
-.round-hud .import-card h2 { font-size: 1.05rem; }
+/* Cabecera limpia de AGREGAR PARTIDOS: título a la izquierda y toggle
+   Abrir/Ocultar a la derecha, sin logo intermedio. */
+.round-hud .import-card .org-head {
+  flex-wrap: nowrap;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+.round-hud .import-card h2 { font-size: 1.05rem; min-width: 0; }
+.round-hud .import-card .import-toggle {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  white-space: nowrap;
+}
 .round-hud .import-grid, .round-hud .manual-grid { gap: 0.5rem; }
 .round-hud .input { min-height: 44px; padding: 0.5rem 0.7rem; }
 .round-hud .league-select-btn { min-height: 44px; padding: 0.5rem 0.7rem; }
@@ -2426,10 +2490,45 @@ code {
 .round-hud .match-card .btn-row { margin-top: 0.5rem; }
 .round-hud .match-card .btn-row .btn { flex: 1; min-width: 0; min-height: 44px; padding: 0.45rem 0.6rem; font-size: 0.85rem; }
 .round-hud .publish-card h2 { font-size: 1.05rem; }
-.round-hud .publish-card .btn-row { margin-top: 0.5rem; }
-.round-hud .publish-card .btn-row .btn { flex: 1; min-width: 0; min-height: 44px; padding: 0.45rem 0.6rem; font-size: 0.85rem; }
-.round-hud .publish-card .publish-grid { margin-top: 0.4rem; gap: 0.4rem; }
-.round-hud .publish-card .publish-grid .btn { min-height: 44px; padding: 0.45rem 0.6rem; font-size: 0.85rem; }
+/* Publicar tabla: WhatsApp es la única acción principal y ocupa todo
+   el ancho; Copiar/Ver texto quedan debajo en dos columnas simétricas,
+   con el mismo alto, padding y borde. */
+.round-hud .publish-card .publish-whatsapp {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 0.5rem;
+  padding: 0.7rem 1rem;
+  font-size: 0.95rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.round-hud .publish-card .publish-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  margin-top: 0.5rem;
+  gap: 0.5rem;
+}
+.round-hud .publish-card .publish-grid .btn {
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.85rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .round-hud .publish-card .publish-whatsapp {
+    padding-inline: 0.65rem;
+    font-size: 0.86rem;
+    letter-spacing: 0.025em;
+  }
+  .round-hud .publish-card .publish-grid .btn {
+    padding-inline: 0.45rem;
+    font-size: 0.8rem;
+  }
+}
 /* Logos ESPN y de liga dentro de RoundAdmin (el componente devuelve null
    si la imagen no carga: no queda hueco). */
 .round-hud .espn-logo { align-self: center; border-radius: 4px; flex-shrink: 0; }
@@ -2777,12 +2876,11 @@ h1, .winner-names, .round-head h1 { overflow-wrap: anywhere; }
 }
 .team-logo-img { max-width: 100%; }
 
-/* Filas de botones compactas: que el texto envuelva centrado en
-   vez de aplastar al vecino. */
-.round-actions .btn { flex: 1 1 auto; min-width: 0; }
+/* Filas de botones compactas: que el texto no aplaste al vecino. La
+   barra superior de RoundAdmin usa su cuadrícula HUD de arriba. */
 .import-card .org-head h2 { min-width: 0; }
 .import-card .org-head .btn { margin-left: auto; flex-shrink: 0; }
-.match-card .btn-row .btn, .publish-card .btn-row .btn,
+.match-card .btn-row .btn,
 .publish-grid .btn { min-width: 0; }
 .home-tab { min-width: 0; padding-inline: 0.4rem; overflow-wrap: anywhere; }
 .bottom-nav-btn, .admin-nav-btn { min-width: 0; line-height: 1.15; }
