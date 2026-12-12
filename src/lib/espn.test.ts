@@ -179,4 +179,62 @@ describe('syncRound', () => {
     )
   })
 
+  it('regresión 2026-12-12: sincronizar un partido en vivo no guarda clock', async () => {
+    // ESPN trae el minuto (displayClock) y el parseo lo deja en
+    // `clock`, pero quiniela_matches no tiene esa columna: el update
+    // debe llevar solo columnas reales o PostgREST lo rechaza.
+    const update = vi.fn((_payload: Record<string, unknown>) => ({
+      eq: async () => ({ error: null }),
+    }))
+    mockFrom.mockReturnValue({
+      select: () => ({
+        eq: async () => ({
+          data: [
+            match({
+              id: 'm1',
+              league: 'Liga MX',
+              espn_event_id: '800001',
+              kickoff: '2026-12-12T20:00:00Z',
+            }),
+          ],
+          error: null,
+        }),
+      }),
+      update,
+    })
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        events: [
+          {
+            id: '800001',
+            date: '2026-12-12T20:00:00Z',
+            competitions: [
+              {
+                status: {
+                  displayClock: "67'",
+                  type: { state: 'in', completed: false },
+                },
+                competitors: [
+                  { homeAway: 'home', score: '1', team: { displayName: 'América' } },
+                  { homeAway: 'away', score: '0', team: { displayName: 'Chivas' } },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    })
+    const res = await syncRound('r1')
+    expect(res.updated).toBe(1)
+    const payload = update.mock.calls[0][0]
+    expect(payload).not.toHaveProperty('clock')
+    expect(payload).toEqual({
+      kickoff: '2026-12-12T20:00:00Z',
+      home_score: 1,
+      away_score: 0,
+      status: 'live',
+      result: null,
+    })
+  })
 })

@@ -10,6 +10,7 @@ import {
   generateRoundCode,
   isPaid,
   potSummary,
+  type EspnParsedMatch,
   type Match,
   type Participant,
   type Pick,
@@ -99,23 +100,36 @@ export interface AddMatchesResult {
   alreadyInRound: number
 }
 
+/**
+ * Fila lista para insertar en quiniela_matches, construida campo por
+ * campo con SOLO columnas reales de la tabla. Nunca esparcir el objeto
+ * parseado de ESPN: trae campos de memoria como `clock` (minuto en
+ * vivo del overlay) que no son columnas y PostgREST rechaza todo el
+ * insert ("Could not find the 'clock' column ... in the schema cache",
+ * bug 2026-12-12 al agregar un partido desde ESPN).
+ */
+export function buildMatchInsertRow(roundId: string, p: EspnParsedMatch) {
+  return {
+    round_id: roundId,
+    espn_event_id: p.espn_event_id,
+    home_team: p.home_team,
+    away_team: p.away_team,
+    home_short: p.home_short,
+    away_short: p.away_short,
+    home_logo_url: p.home_logo_url,
+    away_logo_url: p.away_logo_url,
+    kickoff: p.kickoff,
+    home_score: p.home_score,
+    away_score: p.away_score,
+    status: p.status,
+    result: p.result,
+    league: p.league,
+  }
+}
+
 export async function addMatches(
   roundId: string,
-  parsed: Array<{
-    espn_event_id: string
-    home_team: string
-    away_team: string
-    home_short: string | null
-    away_short: string | null
-    home_logo_url: string | null
-    away_logo_url: string | null
-    kickoff: string
-    home_score: number | null
-    away_score: number | null
-    status: 'scheduled' | 'live' | 'finished'
-    result: Pick | null
-    league: string
-  }>,
+  parsed: EspnParsedMatch[],
 ): Promise<AddMatchesResult> {
   // Regla de 24 horas (Cesar, 2026-12-06): solo partidos con al menos 24 h
   // para disputarse. Los que ya terminaron, están en juego o empiezan muy
@@ -150,7 +164,7 @@ export async function addMatches(
   const fresh = valid.filter((p) => !existingHere.has(p.espn_event_id))
   const alreadyInRound = valid.length - fresh.length
   if (fresh.length === 0) return { added: 0, alreadyInRound }
-  const rows = fresh.map((p) => ({ ...p, round_id: roundId }))
+  const rows = fresh.map((p) => buildMatchInsertRow(roundId, p))
   const { data, error } = await supabase.from('quiniela_matches').insert(rows).select('id')
   if (error) throw new Error(error.message)
   invalidateAllRoundCaches()

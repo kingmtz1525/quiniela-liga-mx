@@ -61,6 +61,22 @@ export function dateKeyForMatch(isoKickoff: string): string {
   return parts.replaceAll('-', '')
 }
 
+/**
+ * Actualización lista para quiniela_matches, campo por campo con SOLO
+ * columnas reales. El objeto de ESPN trae `clock` (minuto en vivo, solo
+ * overlay en memoria) y esparcirlo en el update rompería la
+ * sincronización igual que rompió el insert de addMatches (2026-12-12).
+ */
+export function buildEspnMatchUpdate(fresh: EspnParsedMatch) {
+  return {
+    kickoff: fresh.kickoff,
+    home_score: fresh.home_score,
+    away_score: fresh.away_score,
+    status: fresh.status,
+    result: fresh.result,
+  }
+}
+
 export interface SyncResult {
   updated: number
   newlyFinished: Match[]
@@ -141,13 +157,7 @@ export async function syncRound(roundId: string): Promise<SyncResult> {
     if (!changed) continue
     const { error: updateError } = await supabase
       .from('quiniela_matches')
-      .update({
-        kickoff: fresh.kickoff,
-        home_score: fresh.home_score,
-        away_score: fresh.away_score,
-        status: fresh.status,
-        result: fresh.result,
-      })
+      .update(buildEspnMatchUpdate(fresh))
       .eq('id', m.id)
     if (updateError) throw new Error(updateError.message)
     updated += 1

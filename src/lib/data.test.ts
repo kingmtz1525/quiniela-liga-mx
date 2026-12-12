@@ -25,7 +25,7 @@ import {
   takeAdminCache,
   takeRoundCache,
 } from './cache'
-import type { Round } from './quiniela'
+import type { EspnParsedMatch, Round } from './quiniela'
 
 const store = new Map<string, string>()
 const fakeStorage = {
@@ -138,6 +138,7 @@ describe('addMatches', () => {
     away_score: null,
     status: 'scheduled' as const,
     result: null,
+    clock: null,
     league: 'Liga MX',
   })
 
@@ -165,6 +166,52 @@ describe('addMatches', () => {
     const rows = insert.mock.calls[0][0]
     expect(rows.map((r) => r.espn_event_id)).toEqual(['e-otra', 'e-nuevo'])
     expect(rows.every((r) => r.round_id === 'r1')).toBe(true)
+  })
+
+  it('regresión 2026-12-12: el insert no lleva clock ni campos ajenos a la tabla', async () => {
+    // El objeto parseado de ESPN trae `clock` (minuto en vivo, solo
+    // overlay en memoria). Al esparcirlo en el insert, PostgREST
+    // rechazaba todo: "Could not find the 'clock' column of
+    // 'quiniela_matches' in the schema cache". El payload debe llevar
+    // SOLO columnas reales, aunque el objeto traiga campos extra.
+    const insert = vi.fn((_rows: Array<Record<string, unknown>>) => ({
+      select: async () => ({ data: [{ id: 'm-1' }], error: null }),
+    }))
+    mockFrom
+      .mockReturnValueOnce({
+        select: () => ({
+          eq: () => ({ in: async () => ({ data: [], error: null }) }),
+        }),
+      })
+      .mockReturnValueOnce({ insert })
+    const conClock = {
+      ...parsed('e-clock'),
+      clock: "67'",
+      provisional_points: 3,
+    } as EspnParsedMatch
+    const res = await addMatches('r1', [conClock])
+    expect(res).toEqual({ added: 1, alreadyInRound: 0 })
+    const row = insert.mock.calls[0][0][0]
+    expect(row).not.toHaveProperty('clock')
+    expect(row).not.toHaveProperty('provisional_points')
+    expect(Object.keys(row).sort()).toEqual(
+      [
+        'away_logo_url',
+        'away_score',
+        'away_short',
+        'away_team',
+        'espn_event_id',
+        'home_logo_url',
+        'home_score',
+        'home_short',
+        'home_team',
+        'kickoff',
+        'league',
+        'result',
+        'round_id',
+        'status',
+      ].sort(),
+    )
   })
 
   it('si todos ya están en esta quiniela, no inserta nada', async () => {
