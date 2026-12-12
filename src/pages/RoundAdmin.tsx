@@ -141,9 +141,12 @@ export default function RoundAdmin() {
   const [manualFormOpen, setManualFormOpen] = useState(false)
   const [manualOpen, setManualOpen] = useState<Record<string, boolean>>({})
   const [showShareText, setShowShareText] = useState(false)
+  // Partido con una escritura en curso (resultado a mano / borrar): un
+  // doble toque no la dispara dos veces.
+  const [matchBusyId, setMatchBusyId] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
-    if (!roundId) return
+    if (!roundId) return null
     try {
       const [r, m, p, k] = await Promise.all([
         loadRound(roundId),
@@ -155,8 +158,16 @@ export default function RoundAdmin() {
       setMatches(m)
       setParticipants(p)
       setPicks(k)
+      setError(null)
+      // Datos nuevos = texto para publicar viejo: se descarta para que
+      // WhatsApp/Copiar/Ver texto generen el texto con la tabla actual
+      // y no el de antes del último cambio (resultado a mano, borrado,
+      // sincronización). syncNow pone su texto DESPUÉS de refrescar.
+      setShareText('')
+      return { round: r, matches: m, participants: p, picks: k }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo cargar la quiniela.')
+      return null
     } finally {
       setLoading(false)
     }
@@ -171,7 +182,9 @@ export default function RoundAdmin() {
     if (!roundId) return
     syncRound(roundId)
       .then(async (res) => {
-        if (res.newlyFinished.length > 0) await refresh()
+        // Cualquier cambio (también marcador en vivo o kickoff
+        // reprogramado), no solo partidos recién terminados.
+        if (res.updated > 0) await refresh()
       })
       .catch(() => undefined)
   }, [roundId, refresh])
@@ -304,7 +317,15 @@ export default function RoundAdmin() {
     setError(null)
     setNotice(null)
     try {
-      const n = await addMatches(roundId, valid)
+      const res = await addMatches(roundId, valid)
+      const n = res.added
+      const skippedText =
+        (res.alreadyInRound > 0
+          ? ` ${res.alreadyInRound} ya estaba${res.alreadyInRound === 1 ? '' : 'n'} en esta quiniela.`
+          : '') +
+        (res.inOtherRound > 0
+          ? ` ${res.inOtherRound} ya está${res.inOtherRound === 1 ? '' : 'n'} en otra quiniela y no se movió${res.inOtherRound === 1 ? '' : 'n'} de ahí.`
+          : '')
       const rejectedText =
         rejected.length > 0
           ? ` No se agregaron: ${rejected
@@ -314,7 +335,7 @@ export default function RoundAdmin() {
               )
               .join('; ')}.`
           : ''
-      setNotice(`Se agregaron ${n} partidos a la quiniela.${rejectedText}`)
+      setNotice(`Se agregaron ${n} partidos a la quiniela.${skippedText}${rejectedText}`)
       setEspnEvents([])
       await refresh()
     } catch (e) {
@@ -331,12 +352,31 @@ export default function RoundAdmin() {
     setNotice(null)
     try {
       const res = await syncRound(roundId)
-      await refresh()
+      const fresh = await refresh()
       if (res.nothingToSync) {
         setNotice('Aún no hay partidos en esta quiniela para sincronizar.')
       } else if (res.newlyFinished.length > 0) {
         const last = res.newlyFinished[res.newlyFinished.length - 1]
-        const text = currentShareText(last)
+        // El texto se arma con los datos RECIÉN leídos: antes se usaba
+        // el estado anterior a la sincronización y la tabla publicada
+        // no incluía los puntos del partido que acababa de terminar.
+        const text =
+          fresh && fresh.round
+            ? buildMatchFinishedText(
+                fresh.round.title,
+                fresh.matches.find((m) => m.id === last.id) ?? last,
+                computeStandings(fresh.participants, fresh.matches, fresh.picks),
+                fresh.matches.length,
+                fresh.matches.filter((m) => m.status === 'finished').length,
+                computeWinner(
+                  fresh.participants,
+                  fresh.matches,
+                  fresh.picks,
+                  fresh.participants.filter(isPaid).length,
+                  fresh.participants.filter((x) => !isPaid(x)).length,
+                ),
+              )
+            : currentShareText(last)
         setShareText(text)
         setNotice(`Se actualizó: ${res.newlyFinished.length} partido(s) terminaron. Revisa el texto para publicar abajo.`)
       } else if (res.updated > 0) {
@@ -362,22 +402,30 @@ export default function RoundAdmin() {
       setError('Elige quién ganó (Local, Empate o Visita) y marca Partido terminado.')
       return
     }
+    if (matchBusyId) return
+    setMatchBusyId(matchId)
     try {
       await updateMatchResult(matchId, pick, finished)
       setNotice(finished ? 'Resultado guardado a mano.' : 'Resultado quitado: el partido vuelve a programado.')
       await refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo guardar el resultado.')
+    } finally {
+      setMatchBusyId(null)
     }
   }
 
   async function removeMatch(matchId: string) {
+    if (matchBusyId) return
     if (!window.confirm('¿Borrar este partido de la quiniela? También se borran sus pronósticos.')) return
+    setMatchBusyId(matchId)
     try {
       await deleteMatch(matchId)
       await refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo borrar el partido.')
+    } finally {
+      setMatchBusyId(null)
     }
   }
 
@@ -399,20 +447,30 @@ export default function RoundAdmin() {
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
   }
 
-  function copyText() {
+  async function copyText() {
     const text = shareText || currentShareText(null)
     setShareText(text)
-    void navigator.clipboard?.writeText(text).catch(() => undefined)
-    setNotice('Texto copiado. Pégalo en el grupo de WhatsApp.')
+    try {
+      await navigator.clipboard.writeText(text)
+      setNotice('Texto copiado. Pégalo en el grupo de WhatsApp.')
+    } catch {
+      setShowShareText(true)
+      setError('No se pudo copiar automático: el texto quedó visible abajo para copiarlo a mano.')
+    }
   }
 
   // Copia el link del participante (el diseño de referencia muestra
   // "Enlace listo para grupo · Copiar link" en vez de la URL en crudo,
   // que se partía en dos líneas en el celular).
-  function copyLink() {
+  async function copyLink() {
     if (!round) return
-    void navigator.clipboard?.writeText(`${window.location.origin}/q/${round.code}`).catch(() => undefined)
-    setNotice('Link copiado. Pégalo en el grupo.')
+    const url = `${window.location.origin}/q/${round.code}`
+    try {
+      await navigator.clipboard.writeText(url)
+      setNotice('Link copiado. Pégalo en el grupo.')
+    } catch {
+      setError(`No se pudo copiar automático. Copia este link a mano: ${url}`)
+    }
   }
 
   // Slug de ESPN de la liga elegida (se usa varias veces abajo).
@@ -420,8 +478,31 @@ export default function RoundAdmin() {
 
   // Esqueleto HUD en la primera carga (receta del POS, 2026-12-09): los
   // refetchs conservan lo visible y no muestran esqueleto.
-  if (loading && !round) return <PageSkeleton hero cards={3} />
-  if (!round) return <div className="page muted">No existe esta quiniela.</div>
+  if (loading && !round) return <PageSkeleton className="page round-hud" hero cards={3} />
+  if (!round) {
+    // Error de carga no es lo mismo que quiniela inexistente: antes
+    // ambos decían "No existe" y no había forma de reintentar.
+    if (error) {
+      return (
+        <div className="page">
+          <div className="card">
+            <h1>No se pudo cargar la quiniela</h1>
+            <p className="muted">{error}</p>
+            <Button
+              onClick={() => {
+                setError(null)
+                setLoading(true)
+                void refresh()
+              }}
+            >
+              Reintentar
+            </Button>
+          </div>
+        </div>
+      )
+    }
+    return <div className="page muted">No existe esta quiniela.</div>
+  }
 
   return (
     <div className="page round-hud">
@@ -437,7 +518,7 @@ export default function RoundAdmin() {
           "Ver como participante" no va aquí: sigue disponible desde la
           hoja de opciones de la quiniela en Home (Cesar, 2026-12-09). */}
       <div className="round-actions">
-        <button type="button" className="btn btn-ghost" onClick={copyLink}>
+        <button type="button" className="btn btn-ghost" onClick={() => void copyLink()}>
           <LinkIcon size={18} />
           Copiar link
         </button>
@@ -456,7 +537,7 @@ export default function RoundAdmin() {
           <EspnLogo height={20} />
           <button type="button" className="btn btn-ghost" onClick={() => setImportOpen((v) => !v)}>
             {importOpen ? <MinusIcon size={18} /> : <PlusIcon size={18} />}
-            {importOpen ? 'Ocultar' : 'Agregar partidos'}
+            {importOpen ? 'Ocultar' : 'Abrir'}
           </button>
         </div>
         {importOpen && (
@@ -675,7 +756,7 @@ export default function RoundAdmin() {
                 >
                   {manualIsOpen ? 'Ocultar resultado' : 'Resultado manual'}
                 </button>
-                <button type="button" className="btn btn-danger" onClick={() => void removeMatch(m.id)}>
+                <button type="button" className="btn btn-danger" disabled={matchBusyId === m.id} onClick={() => void removeMatch(m.id)}>
                   <TrashIcon size={18} />
                   Borrar partido
                 </button>
@@ -723,7 +804,7 @@ export default function RoundAdmin() {
                     <span>Partido terminado</span>
                   </label>
                   <div style={{ marginTop: '0.5rem' }}>
-                    <Button onClick={() => void saveManualResult(m.id)}>
+                    <Button busy={matchBusyId === m.id} onClick={() => void saveManualResult(m.id)}>
                       <CheckIcon size={18} />
                       Guardar resultado
                     </Button>
@@ -749,7 +830,7 @@ export default function RoundAdmin() {
           </button>
         </div>
         <div className="publish-grid">
-          <button type="button" className="btn btn-ghost" onClick={copyText}>
+          <button type="button" className="btn btn-ghost" onClick={() => void copyText()}>
             <CopyIcon size={18} />
             Copiar texto
           </button>

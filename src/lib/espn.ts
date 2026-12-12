@@ -7,6 +7,7 @@
 // Si ESPN falla o el navegador la bloquea, el admin puede poner el
 // resultado a mano en la página de la ronda.
 import { supabase } from './supabase'
+import { invalidateAllRoundCaches } from './cache'
 import {
   espnSlugForLeague,
   leagueNameForSlug,
@@ -129,15 +130,19 @@ export async function syncRound(roundId: string): Promise<SyncResult> {
     if (!m.espn_event_id) continue
     const fresh = byEvent.get(m.espn_event_id)
     if (!fresh) continue
+    // El kickoff también se sincroniza: si ESPN reprograma el partido,
+    // sin esto la quiniela seguía cerrando el pronóstico a la hora vieja.
     const changed =
       fresh.status !== m.status ||
       fresh.home_score !== m.home_score ||
       fresh.away_score !== m.away_score ||
-      fresh.result !== m.result
+      fresh.result !== m.result ||
+      new Date(fresh.kickoff).getTime() !== new Date(m.kickoff).getTime()
     if (!changed) continue
     const { error: updateError } = await supabase
       .from('quiniela_matches')
       .update({
+        kickoff: fresh.kickoff,
         home_score: fresh.home_score,
         away_score: fresh.away_score,
         status: fresh.status,
@@ -150,5 +155,7 @@ export async function syncRound(roundId: string): Promise<SyncResult> {
       newlyFinished.push({ ...m, ...fresh })
     }
   }
+  // Marcadores/estados nuevos: la Tabla cacheada ya no vale.
+  if (updated > 0) invalidateAllRoundCaches()
   return { updated, newlyFinished, failedDates, nothingToSync: false }
 }

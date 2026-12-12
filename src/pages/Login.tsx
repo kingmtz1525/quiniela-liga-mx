@@ -14,12 +14,19 @@ export default function Login() {
     e.preventDefault()
     setError(null)
     setBusy(true)
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    })
-    setBusy(false)
-    if (signInError) setError('No se pudo entrar. Revisa el correo y la contraseña.')
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      })
+      if (signInError) setError('No se pudo entrar. Revisa el correo y la contraseña.')
+    } catch {
+      // Un fallo de red lanzaba sin catch y el botón quedaba en
+      // "Guardando…" para siempre.
+      setError('No se pudo entrar. Revisa tu conexión e inténtalo de nuevo.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (

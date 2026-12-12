@@ -29,8 +29,8 @@ export function PaymentCard() {
       document.body.appendChild(ta)
       ta.select()
       try {
-        document.execCommand('copy')
-        setCopied(true)
+        // execCommand devuelve false si no copió: no anunciar éxito falso.
+        if (document.execCommand('copy')) setCopied(true)
       } catch {
         // Sin respaldo: el número se puede copiar a mano, está a la vista.
       }

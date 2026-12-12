@@ -14,6 +14,13 @@ import {
   warmAdminCache,
   warmRoundCache,
 } from './preload'
+import {
+  invalidateAdminCache,
+  invalidateAllRoundCaches,
+  invalidateRoundCache,
+  storeAdminCache,
+  storeRoundCache,
+} from './cache'
 import type { Round } from './quiniela'
 
 vi.mock('./data', () => ({
@@ -135,5 +142,54 @@ describe('caché de una jornada', () => {
     await warmRoundCache('NOPE12')
     expect(takeRoundCache('NOPE12')).toBeNull()
     expect(mockedLoadMatches).not.toHaveBeenCalled()
+  })
+})
+
+
+describe('invalidación de caché tras escribir (auditoría 2026-12-12)', () => {
+  it('storeAdminCache guarda datos frescos y renueva el TTL', () => {
+    storeAdminCache([round], new Map([['r1', 1]]))
+    vi.advanceTimersByTime(50_000)
+    // Una lectura fresca posterior reemplaza lo cacheado y renueva.
+    storeAdminCache([{ ...round, title: 'Nueva' }], new Map([['r1', 2]]))
+    vi.advanceTimersByTime(50_000)
+    const cached = takeAdminCache()
+    expect(cached?.rounds[0].title).toBe('Nueva')
+    expect(cached?.counts.get('r1')).toBe(2)
+  })
+
+  it('invalidateAdminCache borra la lista cacheada', () => {
+    storeAdminCache([round], new Map())
+    invalidateAdminCache()
+    expect(takeAdminCache()).toBeNull()
+  })
+
+  it('invalidateRoundCache borra solo esa jornada', () => {
+    const data = { round, matches: [], participants: [], picks: [] }
+    storeRoundCache('ABC123', data)
+    storeRoundCache('XYZ789', data)
+    invalidateRoundCache('abc123')
+    expect(takeRoundCache('ABC123')).toBeNull()
+    expect(takeRoundCache('XYZ789')).not.toBeNull()
+  })
+
+  it('invalidateAllRoundCaches borra todas las jornadas y no toca el admin', () => {
+    const data = { round, matches: [], participants: [], picks: [] }
+    storeRoundCache('ABC123', data)
+    storeRoundCache('XYZ789', data)
+    storeAdminCache([round], new Map())
+    invalidateAllRoundCaches()
+    expect(takeRoundCache('ABC123')).toBeNull()
+    expect(takeRoundCache('XYZ789')).toBeNull()
+    expect(takeAdminCache()).not.toBeNull()
+  })
+
+  it('tras invalidar, warm vuelve a pedir datos frescos', async () => {
+    mockedListRounds.mockResolvedValue([round])
+    mockedLoadCounts.mockResolvedValue(new Map())
+    await warmAdminCache()
+    invalidateAdminCache()
+    await warmAdminCache()
+    expect(mockedListRounds).toHaveBeenCalledTimes(2)
   })
 })

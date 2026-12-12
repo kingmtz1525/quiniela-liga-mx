@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   findOrCreateParticipant,
+  findParticipant,
   loadMatches,
   loadParticipants,
   loadPicks,
@@ -10,7 +11,7 @@ import {
   submitQuiniela,
 } from '../lib/data'
 import { syncRound } from '../lib/espn'
-import { takeRoundCache } from '../lib/preload'
+import { invalidateRoundCache, storeRoundCache, takeRoundCache } from '../lib/cache'
 import { downloadQuinielaImage } from '../lib/quinielaImage'
 import {
   ADMIN_FEE_MXN,
@@ -125,6 +126,9 @@ export default function QuinielaPage() {
   const navigate = useNavigate()
   const changeTab = useCallback(
     (next: Tab) => {
+      // Tocar la pestaña ya activa no apila otra entrada en el historial
+      // (antes el botón atrás "volvía" a la misma pestaña varias veces).
+      if (next === tab && !adminNavMode) return
       if (adminNavMode) {
         setTab('tabla')
         return
@@ -134,7 +138,7 @@ export default function QuinielaPage() {
       params.set('tab', next)
       navigate({ search: params.toString() })
     },
-    [adminNavMode, navigate],
+    [adminNavMode, navigate, tab],
   )
   // Atrás del navegador/gesto: al cambiar la URL (popstate) se vuelve a
   // la pestaña que dice ?tab=. navigate no dispara popstate al avanzar,
@@ -172,7 +176,11 @@ export default function QuinielaPage() {
     try {
       const r = await loadRoundByCode(code)
       setRound(r)
-      if (!r) return
+      if (!r) {
+        // La quiniela ya no existe (borrada): su caché tampoco.
+        invalidateRoundCache(code)
+        return
+      }
       const [m, p, k] = await Promise.all([
         loadMatches(r.id),
         loadParticipants(r.id),
@@ -181,6 +189,10 @@ export default function QuinielaPage() {
       setMatches(m)
       setParticipants(p)
       setPicks(k)
+      // La lectura fresca renueva la caché (antes conservaba los datos
+      // de la precarga todo el TTL aunque ya hubiera frescos).
+      storeRoundCache(code, { round: r, matches: m, participants: p, picks: k })
+      setError(null)
     } catch (e) {
       // Con datos en pantalla (caché), el error no vacía nada: solo si no
       // había nada que mostrar se informa.
@@ -205,8 +217,15 @@ export default function QuinielaPage() {
     const saved = window.localStorage.getItem(storageKey)
     if (saved) {
       setName(saved)
-      findOrCreateParticipant(round.id, saved)
-        .then(setMe)
+      // Solo BUSCAR, no crear: el nombre guardado ya se registró en esta
+      // quiniela; crear aquí metía un participante (pago pendiente) con
+      // solo abrir la pantalla — también en Posiciones / Ver como
+      // participante y en quinielas cerradas. Si ya no existe, el pase
+      // de registro sigue ahí con el nombre puesto.
+      findParticipant(round.id, saved)
+        .then((person) => {
+          if (person) setMe(person)
+        })
         .catch(() => undefined)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -266,11 +285,21 @@ export default function QuinielaPage() {
   }, [participants, picks])
 
   async function enter() {
-    if (!round || !name.trim()) return
+    if (!round || !name.trim() || saving) return
     setSaving(true)
     setError(null)
     try {
-      const person = await findOrCreateParticipant(round.id, name)
+      // Quiniela cerrada: solo se recupera una participación existente;
+      // no se crean participantes nuevos (quedarían como pago pendiente
+      // en una quiniela que ya no se puede jugar).
+      const person =
+        round.status === 'open'
+          ? await findOrCreateParticipant(round.id, name)
+          : await findParticipant(round.id, name)
+      if (!person) {
+        setNotice('Esta quiniela ya está cerrada y ese nombre no participó en ella.')
+        return
+      }
       setMe(person)
       window.localStorage.setItem(storageKey, person.name)
       await refresh()
@@ -319,7 +348,11 @@ export default function QuinielaPage() {
   }
 
   async function submit() {
-    if (!round || !me) return
+    if (!round || !me || saving) return
+    if (round.status !== 'open') {
+      setNotice('Esta quiniela ya está cerrada.')
+      return
+    }
     if (draftCount === 0) {
       setNotice('Elige al menos un pronóstico antes de enviar.')
       return
@@ -351,7 +384,17 @@ export default function QuinielaPage() {
       setMe(updated)
       setParticipants((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
       setSubmitted(true)
-      setNotice(null)
+      // Pronósticos elegidos en partidos que ya empezaron y nunca se
+      // guardaron: no cuentan, y hay que decirlo (la tarjeta de
+      // confirmación muestra el borrador completo).
+      const unsavedStarted = matches.filter(
+        (m) => draft.has(m.id) && !myPicks.has(m.id) && !canPick(m),
+      ).length
+      setNotice(
+        unsavedStarted > 0
+          ? `Ojo: ${unsavedStarted} pronóstico${unsavedStarted === 1 ? '' : 's'} de partidos que ya empezaron no se guardó${unsavedStarted === 1 ? '' : 'n'} y no cuenta${unsavedStarted === 1 ? '' : 'n'}.`
+          : null,
+      )
       // Tras enviar, llevar la pantalla justo al recordatorio de pago
       // (Cesar, 2026-12-08); si el pago ya está confirmado no hay
       // recordatorio y se vuelve a la tarjeta de confirmación.
@@ -440,6 +483,28 @@ export default function QuinielaPage() {
 
   if (loading && !round) return <PageSkeleton className={rootClass} hero cards={2} />
   if (!round) {
+    // Error de carga (sin internet, servidor caído) NO es lo mismo que
+    // link equivocado: antes ambos decían "no encontrada" y la pantalla
+    // quedaba muerta, sin forma de reintentar.
+    if (error) {
+      return (
+        <div className={rootClass}>
+          <div className="card">
+            <h1>No se pudo cargar la quiniela</h1>
+            <p className="muted">Revisa tu conexión e inténtalo de nuevo.</p>
+            <Button
+              onClick={() => {
+                setError(null)
+                setLoading(true)
+                void refresh()
+              }}
+            >
+              Reintentar
+            </Button>
+          </div>
+        </div>
+      )
+    }
     return (
       <div className={rootClass}>
         <div className="card">
@@ -1155,7 +1220,11 @@ export default function QuinielaPage() {
           <button
             type="button"
             className="btn btn-primary submit-bar-btn"
-            disabled={saving || draftCount === 0 || (!dirty && hasSavedPicks)}
+            // Sin el candado (!dirty && hasSavedPicks) de antes: si el
+            // envío guardó los pronósticos pero falló al bloquear
+            // (submitQuiniela), el botón quedaba deshabilitado para
+            // siempre y no había forma de reintentar el envío.
+            disabled={saving || draftCount === 0}
             onClick={() => void submit()}
           >
             {saving ? 'Enviando…' : hasSavedPicks ? 'Actualizar quiniela' : 'Enviar quiniela'}

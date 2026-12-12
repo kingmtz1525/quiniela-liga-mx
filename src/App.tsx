@@ -66,7 +66,9 @@ function AdminChrome({ session, children }: { session: Session; children: ReactN
     countSubmittedQuinielas()
       .then(setSubmittedCount)
       .catch(() => undefined)
-  }, [location.pathname])
+    // También al abrir el menú: confirmar un pago no cambia la ruta y
+    // el contador quedaba viejo hasta navegar a otra pantalla.
+  }, [location.pathname, drawerOpen])
 
   // Al navegar se cierra el menú; con Escape también.
   useEffect(() => {
@@ -215,10 +217,18 @@ export default function App() {
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      setReady(true)
-    })
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        setSession(data.session)
+        setReady(true)
+      })
+      .catch(() => {
+        // Sin esto, un fallo al leer la sesión dejaba el esqueleto para
+        // siempre: mejor caer al login, que sí tiene salida.
+        setSession(null)
+        setReady(true)
+      })
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next)
     })

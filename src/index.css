@@ -32,10 +32,9 @@
   --err: #ef4444;
   --err-text: #f87171;
   --err-soft: rgb(239 68 68 / 0.08);
-  --ok: #00E676;
   --radius: 14px;
   --radius-sm: 12px;
-  --bottom-nav-h: 62px;
+  --bottom-nav-h: 64px;
   /* Espacio superior seguro bajo la barra de estado/notificaciones
      (Cesar, 2026-12-08): con viewport-fit=cover la página se extiende
      bajo la barra y en Android env(safe-area-inset-top) reporta 0 (no
@@ -133,8 +132,6 @@ code {
 .good { color: var(--accent-text); }
 .bad { color: var(--err-text); }
 .stack { display: grid; gap: 0.75rem; }
-/* Números alineados (horarios, fechas, puntos, montos). */
-.num { font-variant-numeric: tabular-nums; }
 /* Icono en línea dentro de un texto o botón. */
 .inline-icon { display: inline-flex; vertical-align: -0.18em; }
 
@@ -150,7 +147,6 @@ code {
      appbar es sticky, así que este relleno protege su contenido también
      al desplazar la página. */
   padding: calc(var(--safe-top) + 0.55rem) 0.9rem 0.55rem;
-  background: var(--bg-2);
   border-bottom: 1px solid var(--line);
   max-width: 760px;
   margin: 0 auto;
@@ -166,8 +162,6 @@ code {
   right: 0;
   bottom: -1px;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--cyan) 18%, var(--accent) 50%, var(--gold) 82%, transparent);
-  opacity: 0.55;
   pointer-events: none;
 }
 /* Marco nítido con acento cian/dorado (Cesar, 2026-12-08): el logo del
@@ -182,14 +176,9 @@ code {
   border-radius: 12px;
   background: var(--cyan-soft);
   border: 1px solid rgb(0 229 255 / 0.65);
-  box-shadow:
-    0 0 0 1px rgb(226 185 59 / 0.28),
-    0 0 16px rgb(0 229 255 / 0.22),
-    inset 0 0 10px rgb(0 229 255 / 0.12);
   flex-shrink: 0;
 }
 .appbar-title {
-  font-family: var(--font-display);
   font-weight: 700;
   /* El título completo sin cortarse con puntos suspensivos (Cesar,
      2026-12-08): escala con el ancho de la pantalla y el header se
@@ -560,8 +549,6 @@ code {
     inset 0 0 10px rgb(0 229 255 / 0.12);
   flex-shrink: 0;
 }
-.drawer-foot-mark .ligamx-mark,
-.drawer-foot-mark .ligamx-mark-fallback { opacity: 1; }
 .drawer-foot span {
   font-family: var(--font-hud);
   font-size: 0.85rem;
@@ -584,16 +571,8 @@ code {
   box-shadow: 0 0 12px rgb(0 229 255 / 0.35);
 }
 
-.ligamx-mark { object-fit: contain; display: block; }
 /* Marca QUINIELAS MX (SVG propio): nítida a cualquier tamaño. */
 .quinielas-mx-mark { display: block; flex-shrink: 0; }
-.ligamx-mark-fallback {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: var(--cyan-text);
-}
 
 /* Bottom navigation (pantalla del participante): pulgar, 3 pestañas. */
 .bottom-nav {
@@ -780,7 +759,7 @@ code {
   color-scheme: dark;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.input::placeholder { color: #6b7c92; }
+.input::placeholder { color: #8499b3; }
 .input:focus {
   outline: none;
   border-color: var(--accent);
@@ -1432,19 +1411,6 @@ code {
   color: #04140a;
   border: 2px solid var(--bg);
 }
-
-/* ---- Tablas ---- */
-.table { width: 100%; border-collapse: collapse; }
-.table th, .table td { padding: 0.55rem 0.4rem; text-align: left; border-bottom: 1px solid var(--line); }
-.table th {
-  color: var(--muted);
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-family: var(--font-display);
-  font-weight: 700;
-}
-.row-me { background: var(--accent-soft); }
 
 .check-row {
   display: flex;
@@ -2702,3 +2668,276 @@ code {
   opacity: 0.92;
 }
 .admin-nav-btn[aria-busy="true"] { opacity: 0.6; }
+
+/* ============================================================
+   AUDITORÍA VISUAL 2026-12-12 — ajustes solo CSS (sin paleta ni
+   tipografía nuevas: se alinean pantallas rezagadas a la HUD
+   #0D131C / #162130 / #19D27B / #00E5FF, Montserrat + Inter).
+   ============================================================ */
+
+/* Doble relleno lateral: .content (0.9rem) envolvía a .page (0.9rem)
+   y en 360px las tarjetas quedaban en ~302px. .page ya trae su
+   relleno; .content solo centra. El panel HUD queda a todo ancho
+   en móvil (sin esquinas redondeadas flotando) y enmarcado en
+   pantallas anchas. */
+.content { padding: 0; }
+body { overflow-x: clip; }
+.app, .login-wrap { min-height: 100dvh; }
+@media (max-width: 760px) {
+  .home-hud, .round-hud, .participant-hud { border-radius: 0; }
+}
+
+/* Foco visible de teclado en todo lo tocable (antes solo algunos
+   botones fantasma HUD lo mostraban). :where() no pisa los focos
+   propios con sombra de inputs/selectores. */
+:where(button, a, [role="tab"], [role="option"], label.check-row):focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.btn { max-width: 100%; text-align: center; }
+.btn svg, .bottom-nav-icon, .admin-nav-icon { flex-shrink: 0; }
+.btn:disabled { opacity: 0.55; }
+
+/* Objetivos táctiles >= 44px (antes: volver ~38, Salir 38-40,
+   cerrar 40, menú 38 en móvil, salir del drawer 30, días 40). */
+.link { display: inline-flex; align-items: center; min-height: 44px; }
+.appbar-menu { width: 44px; height: 44px; }
+.appbar-exit { min-height: 44px; }
+.drawer-exit { min-height: 44px; padding: 0.35rem 0.75rem; }
+.sheet-close, .drawer-head .drawer-close { width: 44px; height: 44px; min-height: 44px; }
+.admin-preview-btn { min-height: 44px; }
+.date-picker-day { min-height: 44px; }
+.check-row { min-height: 44px; align-items: center; }
+.check-row input { margin-top: 0; flex-shrink: 0; }
+.check-row > span { min-width: 0; overflow-wrap: anywhere; }
+.check-row:has(input:disabled) { opacity: 0.65; }
+@media (max-width: 480px) {
+  .appbar-menu { width: 44px; height: 44px; }
+  .appbar-exit { min-height: 44px; }
+}
+
+/* Drawer y hoja de opciones: con pantalla baja o título largo el
+   pie/acciones quedaban fuera sin poder desplazar. */
+.drawer { overflow-y: auto; overscroll-behavior: contain; }
+.sheet {
+  max-height: calc(100dvh - var(--safe-top) - 0.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Desplegables en media columna (Liga/Fecha en RoundAdmin): el
+   menú heredaba ~130px y el calendario quedaba en celdas de ~16px.
+   Ahora abren a ancho útil sin salirse de la pantalla. */
+.league-select-menu { width: max(100%, min(320px, calc(100vw - 1.8rem))); }
+.date-picker-menu {
+  left: auto;
+  right: 0;
+  width: min(320px, calc(100vw - 1.8rem));
+}
+.date-picker-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.date-picker-day--other { opacity: 0.55; }
+.import-grid .field-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Formularios en fila (Crear quiniela / pase de jugador): en móvil
+   el botón caía debajo a ancho parcial; ahora columna completa. */
+@media (max-width: 560px) {
+  .row-form { flex-direction: column; align-items: stretch; }
+  .row-form .field { flex: none; }
+  .row-form .btn { width: 100%; }
+  .create-submit { display: block; }
+}
+
+/* Tarjetas dentro de .stack: el margen de .card + el gap daban
+   24px entre filas; el gap ya separa. */
+.stack > .card { margin-top: 0; margin-bottom: 0; }
+.round-summary .winner-banner { margin: 0 0 0.75rem; box-shadow: none; }
+
+/* Nombres y títulos largos: nunca desbordar la tarjeta. */
+h1, .winner-names, .round-head h1 { overflow-wrap: anywhere; }
+.create-card-head h1 { min-width: 0; }
+.create-badge { white-space: normal; text-align: center; }
+.standings-name { min-width: 0; }
+.my-line > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.my-line > span:last-child { flex-shrink: 0; text-align: right; }
+.confirm-line > strong { flex-shrink: 0; }
+.share-preview {
+  overflow-wrap: anywhere;
+  max-height: 50dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.team-logo-img { max-width: 100%; }
+
+/* Filas de botones compactas: que el texto envuelva centrado en
+   vez de aplastar al vecino. */
+.round-actions .btn { flex: 1 1 auto; min-width: 0; }
+.import-card .org-head h2 { min-width: 0; }
+.import-card .org-head .btn { margin-left: auto; flex-shrink: 0; }
+.match-card .btn-row .btn, .publish-card .btn-row .btn,
+.publish-grid .btn { min-width: 0; }
+.home-tab { min-width: 0; padding-inline: 0.4rem; overflow-wrap: anywhere; }
+.bottom-nav-btn, .admin-nav-btn { min-width: 0; line-height: 1.15; }
+
+/* Toast de atrás: por encima de la barra inferior y de la barra
+   de envío, sin salirse en pantallas angostas. */
+.back-toast {
+  bottom: calc(var(--bottom-nav-h) + 5.5rem + env(safe-area-inset-bottom));
+  max-width: calc(100vw - 2rem);
+  white-space: normal;
+  text-align: center;
+}
+.home-hud #quinielas { scroll-margin-top: calc(var(--safe-top) + 4.5rem); }
+
+/* Medalla de bronce: texto oscuro (blanco sobre #cd7f32 = 3.1:1). */
+.rank-3 { color: #201304; }
+
+/* Esqueletos: barras azul noche sobre tarjeta pizarra (antes
+   #162130 sobre #162130 en participante: invisibles) y altura más
+   cercana a la tarjeta real para que no salte el contenido. */
+.skel { height: 16px; background: #0D131C; }
+.skel-card { min-height: 124px; justify-content: center; }
+.skel-square { width: 56px; height: 56px; }
+.page > .skel-card, .page > .skel-hero {
+  background: #162130;
+  border-color: rgb(0 229 255 / 0.22);
+}
+
+/* Pantallas admin sin HUD (Pagos, Registradas, Perfil): mismo
+   panel, tarjetas y botones que Quinielas/RoundAdmin. */
+.admin-shell .page:not(.home-hud):not(.round-hud):not(.participant-hud) {
+  --hud-bg: #0D131C;
+  --hud-surface: #162130;
+  --hud-neon: #19D27B;
+  --hud-cyan: #00E5FF;
+  --font-hud: 'Montserrat', 'Inter', system-ui, sans-serif;
+  background:
+    radial-gradient(120% 30% at 50% 0%, rgb(0 229 255 / 0.08), transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='56' viewBox='0 0 48 56'%3E%3Cpath d='M24 8L41 18V38L24 48L7 38V18Z' fill='none' stroke='rgba(0,229,255,0.05)'/%3E%3C/svg%3E") 0 0 / 48px 56px repeat,
+    var(--hud-bg);
+  border-radius: 18px;
+}
+@media (max-width: 760px) {
+  .admin-shell .page:not(.home-hud):not(.round-hud):not(.participant-hud) { border-radius: 0; }
+}
+.admin-shell .page:not(.home-hud):not(.round-hud):not(.participant-hud) h1,
+.admin-shell .page:not(.home-hud):not(.round-hud):not(.participant-hud) h2 {
+  font-family: var(--font-hud);
+}
+.admin-shell .page:not(.home-hud):not(.round-hud):not(.participant-hud) h2::before {
+  background: linear-gradient(180deg, var(--hud-neon), var(--hud-cyan));
+  box-shadow: 0 0 8px rgb(25 210 123 / 0.50);
+}
+.admin-shell .page:not(.home-hud):not(.round-hud):not(.participant-hud) .card {
+  background: var(--hud-surface);
+  border-color: rgb(0 229 255 / 0.22);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 8px 24px rgb(0 0 0 / 0.35),
+    0 0 18px rgb(0 229 255 / 0.05);
+}
+.admin-shell .page:not(.home-hud):not(.round-hud):not(.participant-hud) .btn-primary {
+  background: linear-gradient(135deg, var(--hud-neon), #00C853);
+  color: #04140a;
+  font-family: var(--font-hud);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  box-shadow: 0 6px 22px rgb(25 210 123 / 0.45), 0 0 18px rgb(25 210 123 / 0.25);
+}
+.admin-shell .page:not(.home-hud):not(.round-hud):not(.participant-hud) .btn-ghost {
+  background: rgb(22 33 48 / 0.85);
+  border-color: rgb(0 229 255 / 0.30);
+}
+.admin-shell .page:not(.home-hud):not(.round-hud):not(.participant-hud) .back-link {
+  font-family: var(--font-hud);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--cyan-text);
+}
+.admin-shell .page:not(.home-hud):not(.round-hud):not(.participant-hud) code {
+  background: rgb(0 229 255 / 0.10);
+  color: var(--cyan-text);
+}
+.admin-shell .page:not(.home-hud):not(.round-hud):not(.participant-hud) .org-badge-sent {
+  background: rgb(25 210 123 / 0.14);
+  color: var(--hud-neon);
+}
+.admin-shell .page:not(.home-hud):not(.round-hud):not(.participant-hud) .standings-points {
+  color: var(--hud-neon);
+  font-family: var(--font-hud);
+}
+
+/* Login en la misma HUD (antes tarjeta del tema viejo). */
+.login-wrap {
+  background:
+    radial-gradient(120% 40% at 50% 0%, rgb(0 229 255 / 0.08), transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='56' viewBox='0 0 48 56'%3E%3Cpath d='M24 8L41 18V38L24 48L7 38V18Z' fill='none' stroke='rgba(0,229,255,0.05)'/%3E%3C/svg%3E") 0 0 / 48px 56px repeat,
+    #0D131C;
+}
+.login-card {
+  background: #162130;
+  border-color: rgb(0 229 255 / 0.25);
+  margin: 0;
+}
+.login-title { font-family: 'Montserrat', 'Inter', system-ui, sans-serif; }
+.login-card .field-label {
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cyan-text);
+  text-align: left;
+}
+.login-card .input { background: #0D131C; border-color: rgb(0 229 255 / 0.30); }
+.login-card .input:focus {
+  border-color: #19D27B;
+  box-shadow: 0 0 0 3px rgb(25 210 123 / 0.20), 0 0 18px rgb(25 210 123 / 0.18);
+}
+.login-card .btn { width: 100%; }
+.login-card .btn-primary {
+  background: linear-gradient(135deg, #19D27B, #00C853);
+  color: #04140a;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  box-shadow: 0 6px 22px rgb(25 210 123 / 0.45), 0 0 18px rgb(25 210 123 / 0.25);
+}
+
+/* La transición final de fluidez pisaba color/fondo/borde de
+   botones y pestañas; se restituyen sin perder transform. */
+.card, .quiniela-row, .match-card, .match-card-visual, .home-tab,
+.bottom-nav-btn, .admin-nav-btn, .drawer-link, .pick-btn,
+.participant-chip, .leader-row, .pot-card, .btn {
+  transition:
+    transform 0.15s ease, opacity 0.15s ease,
+    background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, box-shadow 0.15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer { animation: none; }
+  .progress-fill { transition: none; }
+}
+
+/* Botón de cabecera en Quinielas registradas (auditoría 2026-12-12):
+   antes estilos en línea; ahora clase con objetivo táctil ≥44px. */
+.org-head-btn {
+  width: 100%;
+  min-height: 44px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}

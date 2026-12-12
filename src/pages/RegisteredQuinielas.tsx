@@ -47,6 +47,7 @@ export default function RegisteredQuinielas() {
   const refresh = useCallback(async () => {
     try {
       setItems(await loadSubmittedQuinielas())
+      setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudieron cargar las quinielas registradas.')
     } finally {
@@ -96,17 +97,7 @@ export default function RegisteredQuinielas() {
               <div key={p.id} className="card">
                 <button
                   type="button"
-                  className="org-head"
-                  style={{
-                    width: '100%',
-                    background: 'none',
-                    border: 'none',
-                    padding: 0,
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    color: 'inherit',
-                    font: 'inherit',
-                  }}
+                  className="org-head org-head-btn"
                   onClick={() => setOpenId(open ? null : p.id)}
                   aria-expanded={open}
                 >

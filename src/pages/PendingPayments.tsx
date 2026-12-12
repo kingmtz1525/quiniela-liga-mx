@@ -39,6 +39,7 @@ export default function PendingPayments() {
       const [p, c] = await Promise.all([loadPendingPayments(), loadConfirmedPayments()])
       setPending(p)
       setConfirmed(c)
+      setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudieron cargar los pagos.')
     } finally {

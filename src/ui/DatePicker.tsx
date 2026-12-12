@@ -16,6 +16,7 @@ import {
   WEEKDAY_LABELS,
 } from '../lib/dates'
 import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon } from './icons'
+import { registerOverlayCloser } from '../lib/backButton'
 
 export function DatePicker({
   value,
@@ -63,6 +64,12 @@ export function DatePicker({
     setOpen(false)
     buttonRef.current?.focus()
   }
+
+  // Botón atrás de Android (APK): cierra el calendario antes de volver.
+  useEffect(() => {
+    if (!open) return
+    return registerOverlayCloser(() => setOpen(false))
+  }, [open ])
 
   // Cierra al tocar fuera o con Escape (mismo patrón que LeagueSelect).
   useEffect(() => {

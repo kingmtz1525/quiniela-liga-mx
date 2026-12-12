@@ -132,4 +132,51 @@ describe('syncRound', () => {
       'https://site.api.espn.com/apis/site/v2/sports/soccer/mex.1/scoreboard?dates=20261212',
     )
   })
+  it('si ESPN reprograma el inicio, sincroniza el kickoff nuevo', async () => {
+    const update = vi.fn(() => ({ eq: async () => ({ error: null }) }))
+    mockFrom.mockReturnValue({
+      select: () => ({
+        eq: async () => ({
+          data: [
+            match({
+              id: 'm1',
+              league: 'Liga MX',
+              espn_event_id: '800001',
+              kickoff: '2026-12-12T20:00:00Z',
+              home_score: 0,
+              away_score: 0,
+            }),
+          ],
+          error: null,
+        }),
+      }),
+      update,
+    })
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        events: [
+          {
+            id: '800001',
+            date: '2026-12-13T20:00:00Z',
+            competitions: [
+              {
+                status: { type: { state: 'pre', completed: false } },
+                competitors: [
+                  { homeAway: 'home', score: '0', team: { displayName: 'América' } },
+                  { homeAway: 'away', score: '0', team: { displayName: 'Chivas' } },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    })
+    const res = await syncRound('r1')
+    expect(res.updated).toBe(1)
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ kickoff: '2026-12-13T20:00:00Z' }),
+    )
+  })
+
 })

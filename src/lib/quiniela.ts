@@ -350,7 +350,7 @@ export const ORGANIZER_WHATSAPP_DISPLAY = '775 200 38 41'
 export const PAYMENT_CARD_NUMBER = '4152314562574478'
 export const PAYMENT_CARD_BANK = 'BBVA'
 
-/** Número de tarjeta en grupos de 4 para mostrarlo: "4152 3145 6257 4478". */
+/** Número de tarjeta en grupos de 4 para mostrarlo: "XXXX XXXX XXXX XXXX". */
 export function formatCardNumber(digits: string): string {
   return digits.replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ')
 }

@@ -12,7 +12,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { listRounds } from '../lib/data'
-import { takeAdminCache } from '../lib/preload'
+import { takeAdminCache } from '../lib/cache'
 import { adminNavActiveId, latestRound } from '../lib/quiniela'
 import { BallIcon, TrophyIcon, UserIcon } from '../ui/icons'
 

@@ -2,6 +2,7 @@
 // de amigos y el link es la puerta: los participantes no tienen cuenta,
 // solo su nombre. El admin (Cesar) entra con su correo y contraseña.
 import { supabase } from './supabase'
+import { invalidateAdminCache, invalidateAllRoundCaches } from './cache'
 import {
   addMatchRejectionReason,
   buildManualResult,
@@ -27,23 +28,38 @@ export async function listRounds(): Promise<Round[]> {
 }
 
 export async function createRound(title: string): Promise<Round> {
-  const { data, error } = await supabase
-    .from('quiniela_rounds')
-    .insert({ title: title.trim(), code: generateRoundCode(), status: 'open' })
-    .select()
-    .single()
-  if (error) throw new Error(error.message)
-  return data as Round
+  // El código es aleatorio (6 caracteres): si choca con el de otra
+  // quiniela, se reintenta con otro código en vez de fallarle a Cesar
+  // con el error crudo de la base.
+  let lastError: Error | null = null
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const { data, error } = await supabase
+      .from('quiniela_rounds')
+      .insert({ title: title.trim(), code: generateRoundCode(), status: 'open' })
+      .select()
+      .single()
+    if (!error) {
+      invalidateAdminCache()
+      return data as Round
+    }
+    lastError = new Error(error.message)
+    if (!/duplicate|unique/i.test(error.message)) break
+  }
+  throw lastError ?? new Error('No se pudo crear la quiniela.')
 }
 
 export async function setRoundStatus(roundId: string, status: 'open' | 'closed'): Promise<void> {
   const { error } = await supabase.from('quiniela_rounds').update({ status }).eq('id', roundId)
   if (error) throw new Error(error.message)
+  invalidateAdminCache()
+  invalidateAllRoundCaches()
 }
 
 export async function deleteRound(roundId: string): Promise<void> {
   const { error } = await supabase.from('quiniela_rounds').delete().eq('id', roundId)
   if (error) throw new Error(error.message)
+  invalidateAdminCache()
+  invalidateAllRoundCaches()
 }
 
 export async function loadRoundByCode(code: string): Promise<Round | null> {
@@ -76,6 +92,15 @@ export async function loadMatches(roundId: string): Promise<Match[]> {
   return (data ?? []) as Match[]
 }
 
+export interface AddMatchesResult {
+  /** Partidos nuevos insertados en esta quiniela. */
+  added: number
+  /** Elegidos que ya estaban en ESTA quiniela (no se duplican). */
+  alreadyInRound: number
+  /** Elegidos que ya están en OTRA quiniela (no se mueven de ahí). */
+  inOtherRound: number
+}
+
 export async function addMatches(
   roundId: string,
   parsed: Array<{
@@ -93,20 +118,46 @@ export async function addMatches(
     result: Pick | null
     league: string
   }>,
-): Promise<number> {
+): Promise<AddMatchesResult> {
   // Regla de 24 horas (Cesar, 2026-12-06): solo partidos con al menos 24 h
   // para disputarse. Los que ya terminaron, están en juego o empiezan muy
   // pronto se rechazan aquí (la UI ya los filtra para avisarle a Cesar
   // cuáles y por qué; esto es la segunda capa, por si llega uno inválido).
   const valid = parsed.filter((p) => canAddMatch(p.kickoff) && p.status === 'scheduled')
-  if (valid.length === 0) return 0
-  const rows = valid.map((p) => ({ ...p, round_id: roundId }))
-  const { data, error } = await supabase
+  if (valid.length === 0) return { added: 0, alreadyInRound: 0, inOtherRound: 0 }
+  // Auditoría 2026-12-12: antes esto era un upsert con
+  // onConflict 'espn_event_id' (único GLOBAL, no por quiniela), así que
+  // agregar el mismo partido de ESPN a una segunda quiniela MOVÍA la
+  // fila a la nueva y la primera se quedaba sin ese partido (y sus
+  // pronósticos colgando de un partido ajeno). Ahora se revisa dónde
+  // vive ya cada partido: los que ya están en esta quiniela no se
+  // duplican y los de otra quiniela NO se tocan; solo se insertan los
+  // nuevos. (La corrección de raíz sería un único por
+  // (round_id, espn_event_id) en la base; eso pide migración y queda
+  // anotado como pendiente, no se hace aquí.)
+  const { data: existing, error: existingError } = await supabase
     .from('quiniela_matches')
-    .upsert(rows, { onConflict: 'espn_event_id' })
-    .select('id')
+    .select('espn_event_id, round_id')
+    .in(
+      'espn_event_id',
+      valid.map((p) => p.espn_event_id),
+    )
+  if (existingError) throw new Error(existingError.message)
+  const existingByEvent = new Map(
+    ((existing ?? []) as Array<{ espn_event_id: string; round_id: string }>).map((r) => [
+      r.espn_event_id,
+      r.round_id,
+    ]),
+  )
+  const fresh = valid.filter((p) => !existingByEvent.has(p.espn_event_id))
+  const alreadyInRound = valid.filter((p) => existingByEvent.get(p.espn_event_id) === roundId).length
+  const inOtherRound = valid.length - fresh.length - alreadyInRound
+  if (fresh.length === 0) return { added: 0, alreadyInRound, inOtherRound }
+  const rows = fresh.map((p) => ({ ...p, round_id: roundId }))
+  const { data, error } = await supabase.from('quiniela_matches').insert(rows).select('id')
   if (error) throw new Error(error.message)
-  return data?.length ?? 0
+  invalidateAllRoundCaches()
+  return { added: data?.length ?? 0, alreadyInRound, inOtherRound }
 }
 
 /**
@@ -145,6 +196,7 @@ export async function addManualMatch(
     .select()
     .single()
   if (error) throw new Error(error.message)
+  invalidateAllRoundCaches()
   return data as Match
 }
 
@@ -165,11 +217,13 @@ export async function updateMatchResult(
     .update(buildManualResult(result, finished))
     .eq('id', matchId)
   if (error) throw new Error(error.message)
+  invalidateAllRoundCaches()
 }
 
 export async function deleteMatch(matchId: string): Promise<void> {
   const { error } = await supabase.from('quiniela_matches').delete().eq('id', matchId)
   if (error) throw new Error(error.message)
+  invalidateAllRoundCaches()
 }
 
 export async function loadParticipants(roundId: string): Promise<Participant[]> {
@@ -195,19 +249,44 @@ export async function loadPicks(roundId: string): Promise<PickRow[]> {
   return (data ?? []) as PickRow[]
 }
 
+/**
+ * Escapa los comodines de ILIKE (% y _) y la diagonal: sin esto, un
+ * nombre como "A%" o "Lu_s" buscaba por patrón y podía recuperar (o
+ * chocar con) la quiniela de otra persona.
+ */
+function escapeIlike(value: string): string {
+  return value.replace(/[\\%_]/g, (c) => `\\${c}`)
+}
+
+/** Busca al participante por nombre (sin distinguir mayúsculas); null si no existe. */
+export async function findParticipant(
+  roundId: string,
+  name: string,
+): Promise<Participant | null> {
+  const clean = name.trim()
+  if (!clean) return null
+  // limit(1) y no maybeSingle: si por un duplicado viejo hubiera dos
+  // filas con el mismo nombre, maybeSingle devuelve error y el flujo
+  // creaba una tercera; con limit se recupera la primera y ya.
+  const { data, error } = await supabase
+    .from('quiniela_participants')
+    .select('*')
+    .eq('round_id', roundId)
+    .ilike('name', escapeIlike(clean))
+    .limit(1)
+  if (error) throw new Error(error.message)
+  const rows = (data ?? []) as Participant[]
+  return rows[0] ?? null
+}
+
 /** Busca al participante por nombre (sin distinguir mayúsculas) o lo crea. */
 export async function findOrCreateParticipant(
   roundId: string,
   name: string,
 ): Promise<Participant> {
   const clean = name.trim()
-  const { data: existing } = await supabase
-    .from('quiniela_participants')
-    .select('*')
-    .eq('round_id', roundId)
-    .ilike('name', clean)
-    .maybeSingle()
-  if (existing) return existing as Participant
+  const existing = await findParticipant(roundId, clean)
+  if (existing) return existing
   const { data, error } = await supabase
     .from('quiniela_participants')
     .insert({ round_id: roundId, name: clean })
@@ -215,15 +294,13 @@ export async function findOrCreateParticipant(
     .single()
   if (error) {
     // Otro dispositivo lo creó al mismo tiempo: reintentar la lectura.
-    const { data: retry } = await supabase
-      .from('quiniela_participants')
-      .select('*')
-      .eq('round_id', roundId)
-      .ilike('name', clean)
-      .maybeSingle()
-    if (retry) return retry as Participant
+    const retry = await findParticipant(roundId, clean)
+    if (retry) return retry
     throw new Error(error.message)
   }
+  // Participante nuevo: cambian el conteo del admin y la Tabla/bote.
+  invalidateAdminCache()
+  invalidateAllRoundCaches()
   return data as Participant
 }
 
@@ -232,6 +309,7 @@ export async function savePick(participantId: string, matchId: string, pick: Pic
     .from('quiniela_picks')
     .upsert({ participant_id: participantId, match_id: matchId, pick }, { onConflict: 'participant_id,match_id' })
   if (error) throw new Error(error.message)
+  invalidateAllRoundCaches()
 }
 
 /**
@@ -250,6 +328,7 @@ export async function submitQuiniela(participantId: string): Promise<Participant
     .select()
     .single()
   if (error) throw new Error(error.message)
+  invalidateAllRoundCaches()
   return data as Participant
 }
 
@@ -264,6 +343,8 @@ export async function confirmPayment(participantId: string): Promise<Participant
     participant_id: participantId,
   })
   if (error) throw new Error(error.message)
+  // El bote y el distintivo de pago de la Tabla/Posiciones cambian.
+  invalidateAllRoundCaches()
   return data as Participant
 }
 

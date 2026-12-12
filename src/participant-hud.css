@@ -178,7 +178,7 @@
   background: rgb(0 229 255 / 0.08);
 }
 .participant-hud .pay-reminder > svg { color: var(--hud-cyan); }
-@keyframes pay-reminder-pulse {
+@keyframes hud-pay-reminder-pulse {
   0%, 100% {
     border-color: rgb(0 229 255 / 0.55);
     box-shadow: 0 0 0 rgb(0 0 0 / 0);
@@ -188,7 +188,7 @@
     box-shadow: 0 0 20px rgb(25 210 123 / 0.28);
   }
 }
-@keyframes pay-reminder-icon {
+@keyframes hud-pay-reminder-icon {
   0%, 100% { color: var(--hud-cyan); }
   50% { color: var(--hud-neon); }
 }
@@ -266,7 +266,7 @@
   color: var(--hud-neon);
 }
 .participant-hud .badge-live::before { background: var(--hud-neon); }
-@keyframes live-pulse {
+@keyframes hud-live-pulse {
   0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgb(25 210 123 / 0.5); }
   50% { opacity: 0.6; box-shadow: 0 0 0 5px rgb(25 210 123 / 0); }
 }
@@ -472,4 +472,116 @@
   .participant-hud .group-stat-value { font-size: 1.05rem; }
   .participant-hud .rules-list { gap: 0.5rem; }
   .participant-hud .rules-list li { padding: 0.55rem 0.65rem; }
+}
+
+/* ============================================================
+   AUDITORÍA VISUAL 2026-12-12 — participante (solo CSS).
+   ============================================================ */
+
+/* Keyframes con nombre propio: antes redefinían los globales
+   (pay-reminder-*, live-pulse) y el pulso HUD se filtraba a
+   cualquier pantalla que usara esos nombres. */
+.participant-hud .pay-reminder { animation-name: hud-pay-reminder-pulse; }
+.participant-hud .pay-reminder > svg { animation-name: hud-pay-reminder-icon; }
+.participant-hud .badge-live::before { animation-name: hud-live-pulse; }
+
+/* Héroe y títulos con nombre largo de quiniela/participante. */
+.participant-hud .quiniela-hero h1,
+.participant-hud .confirm-title,
+.participant-hud .player-pass h2,
+.participant-hud .winner-names { overflow-wrap: anywhere; }
+.participant-hud .hero-trust-item { white-space: normal; }
+.participant-hud .badge-code { overflow-wrap: anywhere; }
+.participant-hud .badge-locked { flex-shrink: 0; }
+
+/* Franja "Vista de participante": en 360px la etiqueta y el botón
+   largo se aplastaban; ahora envuelven y el botón mide 44px. */
+.participant-hud .admin-preview-bar { flex-wrap: wrap; }
+.participant-hud .admin-preview-label { flex: 1 1 9rem; }
+.participant-hud .admin-preview-btn { flex: 1 1 auto; }
+
+/* Saludo (me-card): el texto no tenía min-width y un nombre largo
+   empujaba el botón fuera; en móvil el botón va a todo ancho. */
+.participant-hud .me-card > div { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .participant-hud .me-card .btn { flex: 1 1 100%; }
+}
+
+/* Tabla: nombre + insignia "Pago pendiente" en una sola línea
+   dejaba el nombre en 2-3 letras. La insignia baja de línea. */
+.participant-hud .leader-name-row { flex-wrap: wrap; row-gap: 0.25rem; }
+.participant-hud .leader-badges { flex-wrap: wrap; }
+.participant-hud .leader-badges .badge { font-size: 0.72rem; padding: 0.12rem 0.45rem; }
+.participant-hud .leader-who .avatar { flex-shrink: 0; }
+@media (max-width: 400px) {
+  .participant-hud .leader-row { gap: 0.5rem; }
+  .participant-hud .leader-points { font-size: 1.3rem; }
+}
+
+/* Mi Quiniela: chips y datos del grupo con nombres/títulos largos
+   (antes chip sin tope y valor con ellipsis). */
+.participant-hud .participant-chip { max-width: 100%; overflow-wrap: anywhere; }
+.participant-hud .participant-chip .avatar { flex-shrink: 0; }
+.participant-hud .group-stat-value {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.participant-hud .group-stat code { overflow-wrap: anywhere; }
+.participant-hud .rules-list li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+
+/* Premio: cifra fluida que no se sale con montos grandes. */
+.participant-hud .pot-amount {
+  font-size: clamp(2rem, 11vw, 2.4rem);
+  overflow-wrap: anywhere;
+}
+
+/* Tarjeta de pago: la proporción fija aplastaba el contenido en
+   pantallas angostas y el número quedaba justo; alto libre en
+   móvil, número fluido y copiar a todo ancho de la tarjeta. */
+@media (max-width: 560px) {
+  .participant-hud .payment-card { aspect-ratio: auto; min-height: 11.5rem; }
+}
+.participant-hud .payment-card-number {
+  font-size: clamp(0.95rem, 5.2vw, 1.3rem);
+  letter-spacing: 0.03em;
+}
+.participant-hud .payment-copy-btn { width: 100%; max-width: 420px; }
+
+/* Partido: liga larga con ellipsis, botones Local/Empate/Visita
+   con relleno propio para que escudo + texto quepan en 360px. */
+.participant-hud .match-league { min-width: 0; max-width: 55%; }
+.participant-hud .match-league .muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.participant-hud .pick-btn { padding: 0.4rem 0.25rem; gap: 0.3rem; min-width: 0; }
+.participant-hud .pick-btn > span { overflow-wrap: anywhere; }
+.participant-hud .confirm-teams > span { overflow-wrap: anywhere; }
+.participant-hud .empty-billboard > div { min-width: 0; }
+.participant-hud .progress-text { flex-wrap: wrap; }
+.participant-hud .progress-text .muted { text-align: right; }
+
+/* Avisos de pago y recordatorio: texto que envuelve sin empujar. */
+.participant-hud .pay-reminder p { min-width: 0; overflow-wrap: anywhere; }
+.participant-hud .pay-reminder, .participant-hud .confirm-card { scroll-margin-top: 1rem; }
+.participant-hud .payment-notice { flex-wrap: wrap; }
+.participant-hud .payment-notice .btn { margin-left: auto; }
+.participant-hud .another-entry-btn { max-width: 100%; white-space: normal; }
+
+/* Barra de envío: el resumen se recorta con ellipsis y el botón
+   envuelve centrado en vez de salirse. */
+.participant-hud .submit-bar-info strong,
+.participant-hud .submit-bar-info .muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.participant-hud .submit-bar-btn {
+  padding-inline: 0.8rem;
+  white-space: normal;
+  line-height: 1.15;
 }

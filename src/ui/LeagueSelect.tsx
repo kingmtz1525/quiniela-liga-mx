@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { LEAGUES, leagueLogoUrl } from '../lib/quiniela'
 import { BallIcon, CheckIcon, ChevronDownIcon } from './icons'
+import { registerOverlayCloser } from '../lib/backButton'
 
 /** Logo compacto de una liga (ESPN); balón de respaldo si no hay logo
  * ("Otra") o si la imagen no carga. */
@@ -57,6 +58,12 @@ export function LeagueSelect({
   const buttonRef = useRef<HTMLButtonElement>(null)
 
   const selectedIndex = LEAGUES.findIndex((l) => l.name === value)
+
+  // Botón atrás de Android (APK): cierra el menú antes de volver.
+  useEffect(() => {
+    if (!open) return
+    return registerOverlayCloser(() => setOpen(false))
+  }, [open ])
 
   // Cierra al tocar fuera o con Escape.
   useEffect(() => {

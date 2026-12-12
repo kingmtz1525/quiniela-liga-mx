@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { registerOverlayCloser } from '../lib/backButton'
 import { createRound, deleteRound, listRounds, loadParticipantCounts, setRoundStatus } from '../lib/data'
-import { takeAdminCache } from '../lib/preload'
+import { storeAdminCache, takeAdminCache } from '../lib/cache'
 import { splitRoundsByStatus, type Round } from '../lib/quiniela'
 import { Button, Field } from '../ui/ui'
 import { PageSkeleton } from '../ui/Skeleton'
@@ -32,8 +32,7 @@ export default function Home() {
   // desde la caché precargada en segundo plano (App) y revalida sin
   // vaciar lo visible. Sin caché, primer pintado con esqueleto.
   const [rounds, setRounds] = useState<Round[]>(() => takeAdminCache()?.rounds ?? [])
-  // Nº de participantes por quiniela (antes vivía en Mis Grupos, pantalla
-  // eliminada 2026-12-09: la lista única es esta).
+  // Nº de participantes por quiniela, en la misma fila de la lista.
   const [participantCounts, setParticipantCounts] = useState<Map<string, number>>(
     () => takeAdminCache()?.counts ?? new Map(),
   )
@@ -46,6 +45,9 @@ export default function Home() {
   // Pestañas Activas/Historial (Cesar, 2026-12-09): filtran la lista por
   // el estado real de cada jornada; por defecto Activas.
   const [listTab, setListTab] = useState<'open' | 'closed'>('open')
+  // Una acción de la hoja a la vez (cerrar/reabrir/borrar): sin esto un
+  // doble toque disparaba la escritura dos veces.
+  const [sheetBusy, setSheetBusy] = useState(false)
   const { open: openRounds, closed: closedRounds } = splitRoundsByStatus(rounds)
   const visibleRounds = listTab === 'open' ? openRounds : closedRounds
 
@@ -62,6 +64,10 @@ export default function Home() {
       const [r, c] = await Promise.all([listRounds(), loadParticipantCounts()])
       setRounds(r)
       setParticipantCounts(c)
+      // La lectura fresca renueva la caché (antes la caché conservaba
+      // los datos de la precarga todo el TTL aunque ya hubiera frescos).
+      storeAdminCache(r, c)
+      setError(null)
     } catch (e) {
       // Con datos en pantalla (caché), el error no vacía nada ni se
       // muestra como pantalla en blanco: solo si no había nada que mostrar.
@@ -107,34 +113,52 @@ export default function Home() {
   }
 
   async function toggleStatus(round: Round) {
+    if (sheetBusy) return
+    setSheetBusy(true)
     try {
       await setRoundStatus(round.id, round.status === 'open' ? 'closed' : 'open')
       await refresh()
       setMenuRound(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo cambiar el estado.')
+    } finally {
+      setSheetBusy(false)
     }
   }
 
   async function remove(round: Round) {
+    if (sheetBusy) return
     if (!window.confirm(`¿Borrar la quiniela "${round.title}" con todos sus partidos y pronósticos?`)) return
+    setSheetBusy(true)
     try {
       await deleteRound(round.id)
       await refresh()
       setMenuRound(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo borrar la quiniela.')
+    } finally {
+      setSheetBusy(false)
     }
   }
 
-  function copyLink(round: Round) {
+  async function copyLink(round: Round) {
     const url = `${window.location.origin}/q/${round.code}`
-    void navigator.clipboard?.writeText(url).catch(() => undefined)
-    alert(`Link copiado:\n${url}\n\nCompártelo por WhatsApp con el grupo.`)
+    // Antes se anunciaba "Link copiado" aunque el portapapeles hubiera
+    // fallado (o no existiera): ahora el aviso dice la verdad y el link
+    // se muestra igual para copiarlo a mano.
+    const copied = await navigator.clipboard
+      .writeText(url)
+      .then(() => true)
+      .catch(() => false)
+    alert(
+      copied
+        ? `Link copiado:\n${url}\n\nCompártelo por WhatsApp con el grupo.`
+        : `No se pudo copiar automático. Copia este link a mano:\n${url}`,
+    )
     setMenuRound(null)
   }
 
-  if (loading && rounds.length === 0) return <PageSkeleton cards={3} />
+  if (loading && rounds.length === 0) return <PageSkeleton className="page home-hud" cards={3} />
 
   return (
     <div className="page home-hud">
@@ -295,11 +319,11 @@ export default function Home() {
                 <EyeIcon size={18} />
                 Ver como participante
               </a>
-              <button type="button" className="btn btn-ghost sheet-action-gold" onClick={() => copyLink(menuRound)}>
+              <button type="button" className="btn btn-ghost sheet-action-gold" onClick={() => void copyLink(menuRound)}>
                 <LinkIcon size={18} />
                 Copiar link
               </button>
-              <button type="button" className="btn btn-ghost sheet-action-amber" onClick={() => void toggleStatus(menuRound)}>
+              <button type="button" className="btn btn-ghost sheet-action-amber" disabled={sheetBusy} onClick={() => void toggleStatus(menuRound)}>
                 {menuRound.status === 'open' ? (
                   <>
                     <LockIcon size={18} />
@@ -316,7 +340,7 @@ export default function Home() {
             {/* Zona peligrosa: la acción destructiva va separada de las
                 normales, con su propio bloque y en rojo. */}
             <div className="danger-zone">
-              <button type="button" className="btn btn-danger sheet-delete" onClick={() => void remove(menuRound)}>
+              <button type="button" className="btn btn-danger sheet-delete" disabled={sheetBusy} onClick={() => void remove(menuRound)}>
                 <TrashIcon size={18} />
                 Borrar quiniela
               </button>
