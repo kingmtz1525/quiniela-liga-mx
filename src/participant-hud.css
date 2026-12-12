@@ -107,11 +107,8 @@
   background: linear-gradient(90deg, var(--hud-cyan), var(--hud-neon) 55%, var(--hud-cyan));
 }
 .participant-hud .quiniela-hero-mark {
-  background: var(--hud-bg);
-  border-color: rgb(0 229 255 / 0.55);
-  box-shadow:
-    0 0 0 1px rgb(25 210 123 / 0.40),
-    0 0 18px rgb(25 210 123 / 0.25);
+  background: transparent;
+  box-shadow: 0 0 22px rgb(25 210 123 / 0.35);
 }
 .participant-hud .badge-open {
   background: rgb(25 210 123 / 0.14);
@@ -446,14 +443,17 @@
     margin-top: 0.25rem;
   }
   .participant-hud .quiniela-hero--compact .quiniela-hero-top { gap: 0.6rem; }
+  /* Escudo presente también en móvil compacto (Cesar, 2026-12-12): 76 px
+     junto al título, sin empujar los pronósticos (el bloque de texto ya
+     mide parecido de alto). */
   .participant-hud .quiniela-hero--compact .quiniela-hero-mark {
-    width: 44px;
-    height: 44px;
-    border-radius: 11px;
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
   }
-  .participant-hud .quiniela-hero--compact .quiniela-hero-mark svg {
-    width: 36px;
-    height: 36px;
+  .participant-hud .quiniela-hero--compact .quiniela-hero-mark img {
+    width: 76px;
+    height: 76px;
   }
   .participant-hud .quiniela-hero--compact h1 { font-size: 1.2rem; }
   .participant-hud .quiniela-hero--compact .quiniela-hero-text p {

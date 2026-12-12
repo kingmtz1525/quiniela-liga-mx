@@ -315,7 +315,7 @@ export const QuinielaCard = forwardRef<HTMLDivElement, QuinielaCardProps>(
 
         <div style={{ position: 'relative', zIndex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: px(10), marginBottom: px(4) }}>
-            <QuinielasMxMark size={px(40)} />
+            <QuinielasMxMark size={px(56)} />
             <div>
               <div
                 style={{

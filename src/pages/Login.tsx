@@ -33,7 +33,7 @@ export default function Login() {
     <div className="login-wrap">
       <div className="card login-card">
         <div className="login-mark">
-          <QuinielasMxMark size={56} />
+          <QuinielasMxMark size={96} />
         </div>
         <h1 className="login-title">QUINIELAS MX</h1>
         <p className="muted login-sub">Solo el admin entra aquí. Los participantes usan el link de la quiniela.</p>

@@ -11,15 +11,10 @@ import sharp from 'sharp';
 const ROOT = process.cwd();
 const ICON_SRC = path.join(ROOT, 'resources', 'icon.png');
 const RES = path.join(ROOT, 'android', 'app', 'src', 'main', 'res');
-const BG = { r: 10, g: 14, b: 23, alpha: 1 }; // #0A0E17, fondo obsidiana de la app
+const BG = { r: 13, g: 19, b: 28, alpha: 1 }; // #0D131C, fondo HUD de la app
 
 // Densidades Android: factor respecto a mdpi.
 const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
-
-const circleSvg = (size) =>
-  Buffer.from(
-    `<svg width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}"/></svg>`,
-  );
 
 async function main() {
   if (!existsSync(ICON_SRC)) {
@@ -35,23 +30,73 @@ async function main() {
     const dir = path.join(RES, `mipmap-${density}`);
     await mkdir(dir, { recursive: true });
     const launcherSize = 48 * factor;
-    await sharp(icon).resize(launcherSize, launcherSize).png().toFile(path.join(dir, 'ic_launcher.png'));
-    await sharp(icon)
-      .resize(launcherSize, launcherSize)
-      .composite([{ input: circleSvg(launcherSize), blend: 'dest-in' }])
+    // Legacy: escudo casi completo con un pequeño margen sobre el fondo
+    // HUD, para que el anillo verde no se corte (Cesar, 2026-12-12).
+    const legacyShield = Math.round(launcherSize * 0.94);
+    const legacyBg = await sharp({
+      create: { width: launcherSize, height: launcherSize, channels: 4, background: BG },
+    })
+      .png()
+      .toBuffer();
+    const legacyLogo = await sharp(icon).resize(legacyShield, legacyShield).png().toBuffer();
+    await sharp(legacyBg)
+      .composite([
+        {
+          input: legacyLogo,
+          left: Math.round((launcherSize - legacyShield) / 2),
+          top: Math.round((launcherSize - legacyShield) / 2),
+        },
+      ])
+      .png()
+      .toFile(path.join(dir, 'ic_launcher.png'));
+    // Round: escudo completo con esquinas transparentes.
+    const roundShield = Math.round(launcherSize * 0.98);
+    const roundCanvas = await sharp({
+      create: { width: launcherSize, height: launcherSize, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+    })
+      .png()
+      .toBuffer();
+    const roundLogo = await sharp(icon).resize(roundShield, roundShield).png().toBuffer();
+    await sharp(roundCanvas)
+      .composite([
+        {
+          input: roundLogo,
+          left: Math.round((launcherSize - roundShield) / 2),
+          top: Math.round((launcherSize - roundShield) / 2),
+        },
+      ])
       .png()
       .toFile(path.join(dir, 'ic_launcher_round.png'));
+    // Adaptativo: el escudo COMPLETO dentro de la zona segura (~70% del
+    // lienzo de 108dp, centrado, fondo transparente) para que ninguna
+    // máscara del cajón de aplicaciones (círculo, squircle) lo recorte.
     const foregroundSize = 108 * factor;
-    await sharp(icon).resize(foregroundSize, foregroundSize).png().toFile(path.join(dir, 'ic_launcher_foreground.png'));
+    const fgShield = Math.round(foregroundSize * 0.7);
+    const fgCanvas = await sharp({
+      create: { width: foregroundSize, height: foregroundSize, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+    })
+      .png()
+      .toBuffer();
+    const fgLogo = await sharp(icon).resize(fgShield, fgShield).png().toBuffer();
+    await sharp(fgCanvas)
+      .composite([
+        {
+          input: fgLogo,
+          left: Math.round((foregroundSize - fgShield) / 2),
+          top: Math.round((foregroundSize - fgShield) / 2),
+        },
+      ])
+      .png()
+      .toFile(path.join(dir, 'ic_launcher_foreground.png'));
     console.log(`mipmap-${density}: launcher ${launcherSize}px, foreground ${foregroundSize}px`);
   }
 
-  // Fondo del icono adaptable: obsidiana en vez del blanco por defecto.
+  // Fondo del icono adaptable: HUD oscuro en vez del blanco por defecto.
   const valuesDir = path.join(RES, 'values');
   await mkdir(valuesDir, { recursive: true });
   await writeFile(
     path.join(valuesDir, 'ic_launcher_background.xml'),
-    `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0A0E17</color>\n</resources>\n`,
+    `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0D131C</color>\n</resources>\n`,
   );
 
   // Splash: reescribe cada splash.png que generó `cap add android` con el

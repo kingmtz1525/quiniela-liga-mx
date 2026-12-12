@@ -541,7 +541,7 @@ export default function QuinielaPage() {
       <header className={adminPreview ? 'quiniela-hero' : 'quiniela-hero quiniela-hero--compact'}>
         <div className="quiniela-hero-top">
           <div className="quiniela-hero-mark">
-            <QuinielasMxMark size={48} />
+            <QuinielasMxMark size={84} />
           </div>
           <div className="quiniela-hero-text">
             <h1>{round.title}</h1>

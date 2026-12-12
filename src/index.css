@@ -1501,19 +1501,17 @@ code {
 }
 .quiniela-hero h1 { margin: 0; font-size: 1.5rem; }
 .quiniela-hero p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.9rem; }
-/* Emblema con marco iluminado en cian/dorado. */
+/* Escudo QUINIELAS MX con presencia de marca (Cesar, 2026-12-12): grande
+   y claro donde los jugadores llenan su quiniela, con brillo neón. */
 .quiniela-hero-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  background: var(--card-2);
-  border: 1px solid rgb(0 229 255 / 0.5);
-  box-shadow:
-    0 0 0 1px rgb(226 185 59 / 0.35),
-    0 0 18px rgb(0 229 255 / 0.22);
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 22px rgb(25 210 123 / 0.35);
   flex-shrink: 0;
 }
 /* Insignias compactas del hero: estado real de la quiniela + código. */
