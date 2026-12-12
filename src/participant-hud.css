@@ -639,3 +639,128 @@
 @media (prefers-reduced-motion: reduce) {
   .participant-hud .badge-live::before { animation: none; }
 }
+
+/* App instalable para invitados (Cesar, 2026-12-12): aviso discreto bajo
+   el héroe y entrada /jugar de la app instalada del jugador. */
+.participant-hud .install-app-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  border-color: rgb(25 210 123 / 0.45);
+  background:
+    linear-gradient(135deg, rgb(25 210 123 / 0.12), rgb(22 33 48 / 0.95) 58%, rgb(0 229 255 / 0.07));
+}
+.participant-hud .install-app-mark {
+  line-height: 0;
+  filter: drop-shadow(0 0 12px rgb(25 210 123 / 0.40));
+}
+.participant-hud .install-app-text {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+.participant-hud .install-app-text strong {
+  font-family: var(--font-hud);
+  letter-spacing: 0.02em;
+}
+.participant-hud .install-app-text p {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+.participant-hud .install-app-btn {
+  min-height: 44px;
+  justify-content: center;
+}
+.participant-hud .install-app-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 1px solid rgb(0 229 255 / 0.25);
+  border-radius: 10px;
+  background: rgb(13 19 28 / 0.55);
+  color: var(--muted);
+  cursor: pointer;
+}
+.participant-hud .install-app-close:hover,
+.participant-hud .install-app-close:focus-visible {
+  border-color: rgb(0 229 255 / 0.65);
+  color: var(--ink);
+  outline: none;
+}
+@media (max-width: 430px) {
+  .participant-hud .install-app-btn {
+    order: 4;
+    flex: 1 1 100%;
+    margin-left: 3.55rem;
+    width: calc(100% - 3.55rem);
+  }
+}
+
+.participant-hud.player-home {
+  min-height: 100dvh;
+}
+.participant-hud .player-home-card {
+  max-width: 520px;
+  margin: clamp(1rem, 7vh, 4rem) auto 0.75rem;
+  padding: 1.4rem 1.1rem 1.2rem;
+  text-align: center;
+  border-top: 2px solid var(--hud-neon);
+  background:
+    radial-gradient(circle at 50% 42%, transparent 92px, rgb(0 229 255 / 0.08) 93px, rgb(0 229 255 / 0.08) 94px, transparent 95px),
+    linear-gradient(135deg, rgb(25 210 123 / 0.14), rgb(22 33 48 / 0.95) 55%, rgb(0 229 255 / 0.08));
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 8px 24px rgb(0 0 0 / 0.35),
+    0 0 24px rgb(25 210 123 / 0.12);
+}
+.participant-hud .player-home-mark {
+  display: inline-block;
+  line-height: 0;
+  filter: drop-shadow(0 0 24px rgb(25 210 123 / 0.45));
+}
+.participant-hud .player-home-card .player-pass-kicker {
+  justify-content: center;
+  margin-top: 0.85rem;
+}
+.participant-hud .player-home-card h1 {
+  margin: 0.25rem 0 0;
+  font-size: clamp(1.8rem, 8vw, 2.5rem);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.participant-hud .player-home-intro {
+  max-width: 42ch;
+  margin: 0.55rem auto 1.1rem;
+  line-height: 1.45;
+}
+.participant-hud .player-home-form {
+  display: grid;
+  gap: 0.75rem;
+  text-align: left;
+}
+.participant-hud .player-home-code {
+  min-height: 54px;
+  font-family: var(--font-hud);
+  font-size: 1.15rem;
+  letter-spacing: 0.22em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.participant-hud .player-home-enter {
+  width: 100%;
+  min-height: 52px;
+  justify-content: center;
+}
+.participant-hud .player-home-saved {
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+  margin-top: 0.75rem;
+}

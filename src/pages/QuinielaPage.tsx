@@ -51,7 +51,13 @@ import {
   type PickRow,
   type Round,
 } from '../lib/quiniela'
+import {
+  clearSavedPlayerCode,
+  savePlayerCode,
+  setPlayerManifest,
+} from '../lib/playerInstall'
 import { Button, Field } from '../ui/ui'
+import { InstallAppPrompt } from '../ui/InstallAppPrompt'
 import { PageSkeleton } from '../ui/Skeleton'
 import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
 import { QuinielasMxMark } from '../ui/QuinielasMxMark'
@@ -119,6 +125,15 @@ export default function QuinielaPage() {
   // ni la barra Jornada/Tabla/Mi Quiniela. Se calcula aquí arriba porque
   // los estados de carga y de "no encontrada" también usan la clase raíz.
   const adminNavMode = isAdminNavMode(window.location.search)
+  // Vista de participante desde el admin (?vista=admin): franja compacta
+  // arriba con el botón para volver a administrar. El link público normal
+  // (/q/<código>) no la muestra. En modo Posiciones no hay franja: la
+  // pantalla ya vive dentro del chrome del admin.
+  const adminPreview = isAdminPreview(window.location.search) && !adminNavMode
+  // Invitado de verdad (link público): solo a él se le ofrece instalar la
+  // app de jugador y se le recuerda su última quiniela. Cesar en "Ver
+  // como participante" o Posiciones no cuenta como invitado.
+  const publicParticipant = !adminPreview && !adminNavMode
   // En modo Posiciones la página vive bajo el appbar del admin (que ya trae
   // su propio safe-top): sin .page--safe, que lo contaría dos veces.
   const rootClass = adminNavMode
@@ -228,6 +243,35 @@ export default function QuinielaPage() {
   useEffect(() => {
     void refresh()
   }, [refresh])
+
+  // App instalable para invitados (2026-12-12): en la vista pública se
+  // enlaza el manifest de jugador (start_url /jugar) para que al instalar
+  // desde aquí quede la app del jugador, no la del admin. Al salir de
+  // esta pantalla se restaura el manifest original. En "Ver como
+  // participante" y Posiciones no se toca: eso es Cesar.
+  useEffect(() => {
+    if (!publicParticipant) return
+    setPlayerManifest(true)
+    return () => setPlayerManifest(false)
+  }, [publicParticipant])
+
+  // Última quiniela del jugador: al abrir una quiniela válida en la vista
+  // pública se guarda su código; el icono instalado abre /jugar y de ahí
+  // regresa directo a esta quiniela.
+  useEffect(() => {
+    if (publicParticipant && round?.code) {
+      savePlayerCode(window.localStorage, round.code)
+    }
+  }, [publicParticipant, round?.code])
+
+  // Si la quiniela guardada ya no existe, se olvida el código para que el
+  // icono no regrese siempre a una pantalla de "no encontrada" (con error
+  // de carga no se borra: puede ser solo falta de internet).
+  useEffect(() => {
+    if (publicParticipant && !loading && !round && !error && code) {
+      clearSavedPlayerCode(window.localStorage, code)
+    }
+  }, [publicParticipant, loading, round, error, code])
 
   // Al abrir, sincronizar resultados con ESPN y recordar el nombre guardado.
   useEffect(() => {
@@ -665,6 +709,11 @@ export default function QuinielaPage() {
         <div className="card">
           <h1>Quiniela no encontrada</h1>
           <p className="muted">Revisa que el link esté completo o pídele a Cesar que te lo vuelva a mandar.</p>
+          {publicParticipant && (
+            <a className="btn btn-ghost" href="/jugar?cambiar=1">
+              Entrar con otro código
+            </a>
+          )}
         </div>
       </div>
     )
@@ -693,13 +742,6 @@ export default function QuinielaPage() {
   )
   const showSubmitBar =
     me !== null && round.status === 'open' && tab === 'jornada' && !locked && !adminNavMode
-  // Vista de participante desde el admin (?vista=admin): franja compacta
-  // arriba con el botón para volver a administrar. El link público normal
-  // (/q/<código>) no la muestra. Se ve en las tres pestañas porque vive
-  // fuera de los condicionales de pestaña. En modo Posiciones no hay
-  // franja: la pantalla ya vive dentro del chrome del admin.
-  const adminPreview = isAdminPreview(window.location.search) && !adminNavMode
-
   return (
     <div className={rootClass}>
       {adminPreview && (
@@ -741,6 +783,8 @@ export default function QuinielaPage() {
           </span>
         </div>
       </header>
+
+      {publicParticipant && <InstallAppPrompt />}
 
       {error && <p className="bad">{error}</p>}
       {notice && <p className="good">{notice}</p>}

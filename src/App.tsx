@@ -14,6 +14,7 @@ import RoundAdmin from './pages/RoundAdmin'
 import PendingPayments from './pages/PendingPayments'
 import RegisteredQuinielas from './pages/RegisteredQuinielas'
 import QuinielaPage from './pages/QuinielaPage'
+import PlayerHome from './pages/PlayerHome'
 import AdminBottomNav from './ui/AdminBottomNav'
 import { PageSkeleton } from './ui/Skeleton'
 import { QuinielasMxMark } from './ui/QuinielasMxMark'
@@ -256,6 +257,26 @@ export default function App() {
     url.searchParams.delete('nav')
     window.location.replace(url.toString())
   }, [ready, session])
+
+  // Entrada de la app instalada del jugador (/jugar): pública, sin login;
+  // manda a la última quiniela visitada o pide el código. Nunca cae al
+  // acceso de administrador.
+  const isPlayerHome =
+    window.location.pathname === '/jugar' || window.location.pathname.startsWith('/jugar/')
+  if (isPlayerHome) {
+    return (
+      <BrowserRouter>
+        <div className="app">
+          <main className="content">
+            <Routes>
+              <Route path="/jugar" element={<PlayerHome />} />
+              <Route path="*" element={<PlayerHome />} />
+            </Routes>
+          </main>
+        </div>
+      </BrowserRouter>
+    )
+  }
 
   // El link de la quiniela (/q/<código>) es público: no pide login.
   const isPublicQuiniela = window.location.pathname.startsWith('/q/')
