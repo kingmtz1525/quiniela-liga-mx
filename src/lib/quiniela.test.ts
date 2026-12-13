@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ADD_MATCH_DEADLINE_MINUTES,
   ADMIN_FEE_MXN,
   addMatchRejectionReason,
   adminNavActiveId,
@@ -37,7 +38,6 @@ import {
   espnSlugForLeague,
   matchFinalText,
   missingParticipants,
-  MIN_HOURS_BEFORE_KICKOFF,
   confirmedParticipants,
   ORGANIZER_WHATSAPP,
   ORGANIZER_WHATSAPP_DISPLAY,
@@ -276,61 +276,79 @@ describe('canPick: bloqueo tras el inicio del partido', () => {
   })
 })
 
-describe('canAddMatch: solo partidos con al menos 24 horas para disputarse', () => {
-  const now = new Date('2026-12-06T19:00:00Z')
+describe('canAddMatch: hasta 30 minutos antes del primer partido de la quiniela', () => {
+  const now = new Date('2026-12-12T18:00:00Z')
 
-  it('la regla es de 24 horas', () => {
-    expect(MIN_HOURS_BEFORE_KICKOFF).toBe(24)
+  it('el límite es de 30 minutos', () => {
+    expect(ADD_MATCH_DEADLINE_MINUTES).toBe(30)
   })
-  it('rechaza un inicio en el pasado', () => {
-    expect(canAddMatch('2026-12-06T18:00:00Z', now)).toBe(false)
+  it('quiniela vacía: rechaza un inicio en 29 minutos', () => {
+    expect(canAddMatch('2026-12-12T18:29:00Z', [], now)).toBe(false)
   })
-  it('rechaza un inicio en 1 hora', () => {
-    expect(canAddMatch('2026-12-06T20:00:00Z', now)).toBe(false)
+  it('quiniela vacía: permite un inicio en exactamente 30 minutos (límite incluido)', () => {
+    expect(canAddMatch('2026-12-12T18:30:00Z', [], now)).toBe(true)
   })
-  it('rechaza un inicio en 23 horas', () => {
-    expect(canAddMatch('2026-12-07T18:00:00Z', now)).toBe(false)
+  it('quiniela vacía: permite un inicio en 31 minutos', () => {
+    expect(canAddMatch('2026-12-12T18:31:00Z', [], now)).toBe(true)
   })
-  it('permite un inicio en exactamente 24 horas (límite incluido)', () => {
-    expect(canAddMatch('2026-12-07T19:00:00Z', now)).toBe(true)
+  it('quiniela vacía: rechaza un inicio en el pasado', () => {
+    expect(canAddMatch('2026-12-12T17:00:00Z', [], now)).toBe(false)
   })
-  it('permite un inicio en 25 horas', () => {
-    expect(canAddMatch('2026-12-07T20:00:00Z', now)).toBe(true)
+  it('con un partido mañana, hoy sí se puede agregar otro', () => {
+    expect(canAddMatch('2026-12-12T20:00:00Z', ['2026-12-13T19:00:00Z'], now)).toBe(true)
   })
-  it('permite un inicio en 3 días', () => {
-    expect(canAddMatch('2026-12-09T19:00:00Z', now)).toBe(true)
+  it('faltando 20 minutos para el primer partido, ya no se agrega aunque el nuevo sea mañana', () => {
+    expect(canAddMatch('2026-12-13T19:00:00Z', ['2026-12-12T18:20:00Z'], now)).toBe(false)
+  })
+  it('faltando 31 minutos para el primer partido, todavía se puede agregar', () => {
+    expect(canAddMatch('2026-12-13T19:00:00Z', ['2026-12-12T18:31:00Z'], now)).toBe(true)
+  })
+  it('agregar un partido más temprano que el existente, pero a más de 30 minutos', () => {
+    expect(canAddMatch('2026-12-12T19:00:00Z', ['2026-12-12T21:00:00Z'], now)).toBe(true)
+  })
+  it('agregar un partido más temprano que el existente, a menos de 30 minutos: no', () => {
+    expect(canAddMatch('2026-12-12T18:20:00Z', ['2026-12-12T21:00:00Z'], now)).toBe(false)
   })
   it('rechaza una fecha inválida', () => {
-    expect(canAddMatch('no-es-una-fecha', now)).toBe(false)
+    expect(canAddMatch('no-es-una-fecha', [], now)).toBe(false)
   })
 })
 
 describe('addMatchRejectionReason: el motivo en palabras simples', () => {
-  const now = new Date('2026-12-06T19:00:00Z')
+  const now = new Date('2026-12-12T18:00:00Z')
 
   it('partido terminado', () => {
-    expect(addMatchRejectionReason('2026-12-06T18:00:00Z', 'finished', now)).toBe(
+    expect(addMatchRejectionReason('2026-12-12T16:00:00Z', 'finished', [], now)).toBe(
       'Este partido ya terminó.',
     )
   })
   it('partido en juego', () => {
-    expect(addMatchRejectionReason('2026-12-06T18:30:00Z', 'live', now)).toBe(
+    expect(addMatchRejectionReason('2026-12-12T17:30:00Z', 'live', [], now)).toBe(
       'Este partido ya está en juego.',
     )
   })
   it('inicio en el pasado (aún programado)', () => {
-    expect(addMatchRejectionReason('2026-12-06T18:00:00Z', 'scheduled', now)).toBe(
+    expect(addMatchRejectionReason('2026-12-12T17:00:00Z', 'scheduled', [], now)).toBe(
       'Este partido ya empezó.',
     )
   })
-  it('empieza en menos de 24 horas', () => {
-    expect(addMatchRejectionReason('2026-12-07T10:00:00Z', 'scheduled', now)).toBe(
-      'Este partido empieza en menos de 24 horas.',
+  it('quiniela vacía y empieza en menos de 30 minutos', () => {
+    expect(addMatchRejectionReason('2026-12-12T18:20:00Z', 'scheduled', [], now)).toBe(
+      'Este partido empieza en menos de 30 minutos.',
+    )
+  })
+  it('ya pasó el límite: el primer partido empieza en 20 minutos', () => {
+    expect(
+      addMatchRejectionReason('2026-12-13T19:00:00Z', 'scheduled', ['2026-12-12T18:20:00Z'], now),
+    ).toBe(
+      'Ya no se pueden agregar partidos: solo hasta 30 minutos antes del primer partido de la quiniela.',
     )
   })
   it('válido: sin motivo', () => {
-    expect(addMatchRejectionReason('2026-12-07T19:00:00Z', 'scheduled', now)).toBe('')
-    expect(addMatchRejectionReason('2026-12-09T19:00:00Z', 'scheduled', now)).toBe('')
+    expect(addMatchRejectionReason('2026-12-12T18:31:00Z', 'scheduled', [], now)).toBe('')
+    expect(
+      addMatchRejectionReason('2026-12-12T20:00:00Z', 'scheduled', ['2026-12-13T19:00:00Z'], now),
+    ).toBe('')
   })
 })
 

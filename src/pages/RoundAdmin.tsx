@@ -13,6 +13,7 @@ import {
 } from '../lib/data'
 import { syncRound, fetchScoreboard } from '../lib/espn'
 import {
+  ADD_MATCH_DEADLINE_MINUTES,
   ADMIN_FEE_MXN,
   addMatchRejectionReason,
   buildMatchFinishedText,
@@ -27,7 +28,6 @@ import {
   leagueOf,
   matchFinalText,
   missingParticipants,
-  MIN_HOURS_BEFORE_KICKOFF,
   PICK_LABEL,
   potSummary,
   roundShareUrl,
@@ -84,12 +84,12 @@ function localInputValue(d: Date): string {
 }
 
 /**
- * Valor inicial de la fecha/hora manual: ahora + 24 h redondeado a la
- * siguiente hora en punto, para que siempre cumpla la regla de 24 horas
- * (el valor viejo, hoy a las 20:00, casi siempre quedaba en menos de 24 h).
+ * Valor inicial de la fecha/hora manual: dentro de una hora, redondeado
+ * a la siguiente hora en punto, para que siempre cumpla la regla de
+ * agregar (30 minutos antes del primer partido) sin quedar muy lejos.
  */
 function defaultManualKickoff(): string {
-  const d = new Date(Date.now() + MIN_HOURS_BEFORE_KICKOFF * 60 * 60 * 1000)
+  const d = new Date(Date.now() + 60 * 60 * 1000)
   d.setMinutes(0, 0, 0)
   d.setHours(d.getHours() + 1)
   return localInputValue(d)
@@ -118,13 +118,14 @@ export default function RoundAdmin() {
   const [manualHome, setManualHome] = useState('')
   const [manualAway, setManualAway] = useState('')
   const [manualKickoff, setManualKickoff] = useState(() => defaultManualKickoff())
-  // Mínimo del campo de fecha/hora (regla de 24 h): se calcula una vez al
-  // abrir la pantalla (en el inicializador, no en el render, para no
-  // llamar a Date.now() durante el render). La validación al agregar es
-  // la que manda y usa la hora actual, así que si la pantalla lleva horas
-  // abierta el mínimo puede quedar viejo sin romper nada.
+  // Mínimo del campo de fecha/hora (regla de agregar: 30 minutos antes
+  // del primer partido): se calcula una vez al abrir la pantalla (en el
+  // inicializador, no en el render, para no llamar a Date.now() durante
+  // el render). La validación al agregar es la que manda y usa la hora
+  // actual, así que si la pantalla lleva horas abierta el mínimo puede
+  // quedar viejo sin romper nada.
   const [manualMinKickoff] = useState(() =>
-    localInputValue(new Date(Date.now() + MIN_HOURS_BEFORE_KICKOFF * 60 * 60 * 1000)),
+    localInputValue(new Date(Date.now() + ADD_MATCH_DEADLINE_MINUTES * 60 * 1000)),
   )
   const [manualBusy, setManualBusy] = useState(false)
   const [syncBusy, setSyncBusy] = useState(false)
@@ -207,6 +208,10 @@ export default function RoundAdmin() {
     [participants, matches, picks],
   )
   const finishedCount = matches.filter((m) => m.status === 'finished').length
+  // Inicios de los partidos que ya están en la quiniela: la regla para
+  // agregar (hasta 30 minutos antes del primer partido) se evalúa contra
+  // ellos en la búsqueda, la importación y la captura a mano.
+  const existingKickoffs = matches.map((m) => m.kickoff)
   // El bote solo cuenta los pagos confirmados; los pendientes se informan aparte.
   const paidCount = useMemo(() => participants.filter(isPaid).length, [participants])
   const pot = useMemo(
@@ -246,15 +251,20 @@ export default function RoundAdmin() {
     try {
       const events = await fetchScoreboard(slug, importDate)
       setEspnEvents(events)
-      // Solo se preseleccionan los que cumplen la regla de 24 horas: los
-      // demás quedan visibles pero deshabilitados, con su motivo.
+      // Solo se preseleccionan los que cumplen la regla de agregar (hasta
+      // 30 minutos antes del primer partido): los demás quedan visibles
+      // pero deshabilitados, con su motivo.
       setSelectedEvents(
-        new Set(events.filter((e) => canAddMatch(e.kickoff) && e.status === 'scheduled').map((e) => e.espn_event_id)),
+        new Set(
+          events
+            .filter((e) => canAddMatch(e.kickoff, existingKickoffs) && e.status === 'scheduled')
+            .map((e) => e.espn_event_id),
+        ),
       )
       if (events.length === 0) {
         setNotice('ESPN no trae partidos para esa fecha.')
-      } else if (!events.some((e) => canAddMatch(e.kickoff) && e.status === 'scheduled')) {
-        setNotice('Ningún partido de esa fecha se puede agregar: todos ya empezaron, terminaron o empiezan en menos de 24 horas.')
+      } else if (!events.some((e) => canAddMatch(e.kickoff, existingKickoffs) && e.status === 'scheduled')) {
+        setNotice('Ningún partido de esa fecha se puede agregar: todos ya empezaron, terminaron o ya pasó el límite para agregar (30 minutos antes del primer partido de la quiniela).')
       }
     } catch {
       setError('No se pudo consultar ESPN en este momento. Puedes agregar el resultado a mano.')
@@ -271,10 +281,14 @@ export default function RoundAdmin() {
       setError('Pon los dos equipos y la fecha y hora del partido.')
       return
     }
-    // Regla de 24 horas (Cesar, 2026-12-06): el partido debe empezar al
-    // menos 24 horas después de ahora. La fecha manual viene en hora
+    // Regla para agregar (Cesar, 2026-12-12): hasta 30 minutos antes del
+    // primer partido de la quiniela. La fecha manual viene en hora
     // local; se convierte a ISO (UTC) antes de comparar.
-    const reason = addMatchRejectionReason(new Date(manualKickoff).toISOString(), 'scheduled')
+    const reason = addMatchRejectionReason(
+      new Date(manualKickoff).toISOString(),
+      'scheduled',
+      existingKickoffs,
+    )
     if (reason) {
       setError(reason)
       return
@@ -304,16 +318,21 @@ export default function RoundAdmin() {
     if (!roundId) return
     const chosen = espnEvents.filter((e) => selectedEvents.has(e.espn_event_id))
     if (chosen.length === 0) return
-    // Regla de 24 horas (Cesar, 2026-12-06): los elegidos que no la
-    // cumplen se rechazan y se le dice a Cesar cuáles y por qué; los
-    // demás sí se agregan.
-    const valid = chosen.filter((e) => canAddMatch(e.kickoff) && e.status === 'scheduled')
-    const rejected = chosen.filter((e) => !canAddMatch(e.kickoff) || e.status !== 'scheduled')
+    // Regla para agregar (Cesar, 2026-12-12): hasta 30 minutos antes del
+    // primer partido de la quiniela; los elegidos que no la cumplen se
+    // rechazan y se le dice a Cesar cuáles y por qué; los demás sí se
+    // agregan.
+    const valid = chosen.filter(
+      (e) => canAddMatch(e.kickoff, existingKickoffs) && e.status === 'scheduled',
+    )
+    const rejected = chosen.filter(
+      (e) => !canAddMatch(e.kickoff, existingKickoffs) || e.status !== 'scheduled',
+    )
     if (valid.length === 0) {
       setError(
         rejected.length === 1
-          ? addMatchRejectionReason(rejected[0].kickoff, rejected[0].status)
-          : 'Ninguno de los partidos elegidos se puede agregar: todos ya empezaron, terminaron o empiezan en menos de 24 horas.',
+          ? addMatchRejectionReason(rejected[0].kickoff, rejected[0].status, existingKickoffs)
+          : 'Ninguno de los partidos elegidos se puede agregar: todos ya empezaron, terminaron o ya pasó el límite para agregar (30 minutos antes del primer partido de la quiniela).',
       )
       return
     }
@@ -332,7 +351,7 @@ export default function RoundAdmin() {
           ? ` No se agregaron: ${rejected
               .map(
                 (e) =>
-                  `${e.home_team} vs ${e.away_team} (${addMatchRejectionReason(e.kickoff, e.status)})`,
+                  `${e.home_team} vs ${e.away_team} (${addMatchRejectionReason(e.kickoff, e.status, existingKickoffs)})`,
               )
               .join('; ')}.`
           : ''
@@ -621,11 +640,11 @@ export default function RoundAdmin() {
                   <div className="stack" style={{ marginTop: '0.5rem' }}>
                     {espnEvents.map((e) => {
                       const already = matches.some((m) => m.espn_event_id === e.espn_event_id)
-                      // Regla de 24 horas: los partidos que ya terminaron,
-                      // están en juego o empiezan en menos de 24 horas no
-                      // se pueden elegir; se muestra el motivo en palabras
-                      // simples.
-                      const reason = addMatchRejectionReason(e.kickoff, e.status)
+                      // Regla para agregar: los partidos que ya
+                      // terminaron, están en juego o ya pasaron el límite
+                      // (30 minutos antes del primer partido) no se pueden
+                      // elegir; se muestra el motivo en palabras simples.
+                      const reason = addMatchRejectionReason(e.kickoff, e.status, existingKickoffs)
                       return (
                         <label key={e.espn_event_id} className="check-row">
                           <input

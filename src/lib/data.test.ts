@@ -150,11 +150,9 @@ describe('addMatches', () => {
     const insert = vi.fn((_rows: Array<{ espn_event_id: string; round_id: string }>) => ({
       select: async () => ({ data: [{ id: 'm-1' }, { id: 'm-2' }], error: null }),
     }))
-    const eq = vi.fn((_col: string, _val: string) => ({
-      in: async () => ({
-        data: [{ espn_event_id: 'e-aqui' }],
-        error: null,
-      }),
+    const eq = vi.fn(async (_col: string, _val: string) => ({
+      data: [{ espn_event_id: 'e-aqui', kickoff: future }],
+      error: null,
     }))
     mockFrom
       .mockReturnValueOnce({ select: () => ({ eq }) })
@@ -180,7 +178,7 @@ describe('addMatches', () => {
     mockFrom
       .mockReturnValueOnce({
         select: () => ({
-          eq: () => ({ in: async () => ({ data: [], error: null }) }),
+          eq: async () => ({ data: [], error: null }),
         }),
       })
       .mockReturnValueOnce({ insert })
@@ -217,11 +215,9 @@ describe('addMatches', () => {
   it('si todos ya están en esta quiniela, no inserta nada', async () => {
     mockFrom.mockReturnValueOnce({
       select: () => ({
-        eq: () => ({
-          in: async () => ({
-            data: [{ espn_event_id: 'e-aqui' }],
-            error: null,
-          }),
+        eq: async () => ({
+          data: [{ espn_event_id: 'e-aqui', kickoff: future }],
+          error: null,
         }),
       }),
     })

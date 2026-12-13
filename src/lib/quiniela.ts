@@ -284,34 +284,53 @@ export function canPick(match: Match, now: Date = new Date()): boolean {
   return new Date(match.kickoff).getTime() > now.getTime()
 }
 
-// ---- Regla de 24 horas para agregar partidos (Cesar, 2026-12-06 ~22:40 CST) ----
-// No se pueden agregar partidos ya terminados o en proceso: solo partidos
-// con MÍNIMO 24 horas antes de disputarse. La comparación es en epoch
-// (milisegundos UTC), así no importa la zona horaria: los inicios de ESPN
-// traen su zona y la fecha manual la pone Cesar en su hora local, pero
-// ambos se convierten a un instante absoluto antes de comparar. El límite
-// es incluido: un inicio exactamente 24 horas en el futuro sí se puede
-// agregar. Los partidos que ya existen en las quinielas no se tocan: la
-// regla es solo para agregar nuevos.
+// ---- Regla para agregar partidos: hasta 30 minutos antes del primero ----
+// (Cesar, 2026-12-12 ~17:57 CST; sustituye la regla de 24 horas del
+// 2026-12-06.) Se pueden agregar partidos hasta 30 minutos antes de que
+// comience el PRIMER partido de la quiniela. La fecha límite es el inicio
+// más temprano entre los partidos que ya están en la quiniela y el que se
+// quiere agregar, menos 30 minutos; se permite si la hora actual es menor
+// o igual a esa fecha límite. Así, en una quiniela vacía el partido
+// agregado sería el primero y debe empezar en 30 minutos o más, y tampoco
+// se puede meter un partido más temprano que los existentes si ya está a
+// menos de 30 minutos. Los partidos terminados o en juego nunca se pueden
+// agregar. La comparación es en epoch (milisegundos UTC), así no importa
+// la zona horaria. Los partidos que ya existen no se tocan: la regla es
+// solo para agregar nuevos.
 
-/** Horas mínimas entre ahora y el inicio para poder agregar un partido. */
-export const MIN_HOURS_BEFORE_KICKOFF = 24
+/** Minutos antes del primer partido hasta los que se pueden agregar partidos. */
+export const ADD_MATCH_DEADLINE_MINUTES = 30
 
-/** ¿Se puede agregar un partido que empieza en este instante? Solo si falta al menos 24 h. */
-export function canAddMatch(kickoff: string, now: Date = new Date()): boolean {
+/**
+ * ¿Se puede agregar un partido que empieza en este instante, dados los
+ * inicios de los partidos que ya están en la quiniela? Solo hasta 30
+ * minutos antes del primero de todos (existentes y el nuevo).
+ */
+export function canAddMatch(
+  kickoff: string,
+  existingKickoffs: string[] = [],
+  now: Date = new Date(),
+): boolean {
   const kickoffMs = new Date(kickoff).getTime()
   if (!Number.isFinite(kickoffMs)) return false
-  return kickoffMs - now.getTime() >= MIN_HOURS_BEFORE_KICKOFF * 60 * 60 * 1000
+  const firstMs = Math.min(
+    kickoffMs,
+    ...existingKickoffs
+      .map((k) => new Date(k).getTime())
+      .filter((ms) => Number.isFinite(ms)),
+  )
+  return now.getTime() <= firstMs - ADD_MATCH_DEADLINE_MINUTES * 60 * 1000
 }
 
 /**
  * Por qué un partido NO se puede agregar, en palabras simples ('' si sí se
  * puede). El estado sirve para distinguir un partido terminado o en juego
- * de uno que solo empieza muy pronto.
+ * de uno que ya pasó el límite de 30 minutos antes del primer partido.
  */
 export function addMatchRejectionReason(
   kickoff: string,
   status: MatchStatus = 'scheduled',
+  existingKickoffs: string[] = [],
   now: Date = new Date(),
 ): string {
   if (status === 'finished') return 'Este partido ya terminó.'
@@ -319,7 +338,18 @@ export function addMatchRejectionReason(
   const kickoffMs = new Date(kickoff).getTime()
   if (!Number.isFinite(kickoffMs)) return 'La fecha del partido no es válida.'
   if (kickoffMs <= now.getTime()) return 'Este partido ya empezó.'
-  if (!canAddMatch(kickoff, now)) return 'Este partido empieza en menos de 24 horas.'
+  if (!canAddMatch(kickoff, existingKickoffs, now)) {
+    const earliestExistingMs = Math.min(
+      ...existingKickoffs
+        .map((k) => new Date(k).getTime())
+        .filter((ms) => Number.isFinite(ms)),
+      Number.POSITIVE_INFINITY,
+    )
+    if (kickoffMs <= earliestExistingMs) {
+      return 'Este partido empieza en menos de 30 minutos.'
+    }
+    return 'Ya no se pueden agregar partidos: solo hasta 30 minutos antes del primer partido de la quiniela.'
+  }
   return ''
 }
 

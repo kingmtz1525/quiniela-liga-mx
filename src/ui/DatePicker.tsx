@@ -2,7 +2,7 @@
 // (Cesar, 2026-12-09): reemplaza al <input type="date"> nativo en
 // AGREGAR PARTIDOS. Escribe EXACTAMENTE el mismo valor ('YYYY-MM-DD',
 // hora local) en el mismo estado que usaba el input: la lógica de
-// búsqueda en ESPN y la regla de 24 h no cambian. La lógica pura de
+// búsqueda en ESPN y la regla para agregar no cambian. La lógica pura de
 // fechas vive en ../lib/dates (testeada).
 import { useEffect, useRef, useState } from 'react'
 import {

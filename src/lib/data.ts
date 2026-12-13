@@ -131,12 +131,7 @@ export async function addMatches(
   roundId: string,
   parsed: EspnParsedMatch[],
 ): Promise<AddMatchesResult> {
-  // Regla de 24 horas (Cesar, 2026-12-06): solo partidos con al menos 24 h
-  // para disputarse. Los que ya terminaron, están en juego o empiezan muy
-  // pronto se rechazan aquí (la UI ya los filtra para avisarle a Cesar
-  // cuáles y por qué; esto es la segunda capa, por si llega uno inválido).
-  const valid = parsed.filter((p) => canAddMatch(p.kickoff) && p.status === 'scheduled')
-  if (valid.length === 0) return { added: 0, alreadyInRound: 0 }
+  if (parsed.length === 0) return { added: 0, alreadyInRound: 0 }
   // Auditoría 2026-12-12: antes esto era un upsert con
   // onConflict 'espn_event_id' (único GLOBAL, no por quiniela), así que
   // agregar el mismo partido de ESPN a una segunda quiniela MOVÍA la
@@ -148,18 +143,29 @@ export async function addMatches(
   // eso la revisión de existentes se acota a ESTA quiniela: los que ya
   // están aquí no se duplican (el único compuesto también lo impide en
   // la base) y los que estén en otra quiniela se insertan aquí como
-  // fila propia, sin tocar la otra.
+  // fila propia, sin tocar la otra. Se traen también los inicios de los
+  // partidos que ya están, para la regla de agregar (ver abajo).
   const { data: existing, error: existingError } = await supabase
     .from('quiniela_matches')
-    .select('espn_event_id')
+    .select('espn_event_id, kickoff')
     .eq('round_id', roundId)
-    .in(
-      'espn_event_id',
-      valid.map((p) => p.espn_event_id),
-    )
   if (existingError) throw new Error(existingError.message)
+  const existingRows = (existing ?? []) as Array<{
+    espn_event_id: string | null
+    kickoff: string
+  }>
+  // Regla para agregar (Cesar, 2026-12-12): hasta 30 minutos antes del
+  // primer partido de la quiniela. Los terminados, en juego o fuera de
+  // ese límite se rechazan aquí (la UI ya los filtra para avisarle a
+  // Cesar cuáles y por qué; esto es la segunda capa, por si llega uno
+  // inválido).
+  const existingKickoffs = existingRows.map((r) => r.kickoff)
+  const valid = parsed.filter(
+    (p) => canAddMatch(p.kickoff, existingKickoffs) && p.status === 'scheduled',
+  )
+  if (valid.length === 0) return { added: 0, alreadyInRound: 0 }
   const existingHere = new Set(
-    ((existing ?? []) as Array<{ espn_event_id: string }>).map((r) => r.espn_event_id),
+    existingRows.map((r) => r.espn_event_id).filter((id): id is string => id !== null),
   )
   const fresh = valid.filter((p) => !existingHere.has(p.espn_event_id))
   const alreadyInRound = valid.length - fresh.length
@@ -181,10 +187,18 @@ export async function addManualMatch(
   roundId: string,
   input: { home_team: string; away_team: string; kickoff: string; league: string },
 ): Promise<Match> {
-  // Regla de 24 horas (Cesar, 2026-12-06): el partido debe empezar al
-  // menos 24 horas después de ahora; si no, se rechaza con el motivo en
+  // Regla para agregar (Cesar, 2026-12-12): hasta 30 minutos antes del
+  // primer partido de la quiniela; si no, se rechaza con el motivo en
   // palabras simples (la UI también lo valida antes de llamar aquí).
-  const reason = addMatchRejectionReason(input.kickoff, 'scheduled')
+  const { data: existing, error: existingError } = await supabase
+    .from('quiniela_matches')
+    .select('kickoff')
+    .eq('round_id', roundId)
+  if (existingError) throw new Error(existingError.message)
+  const existingKickoffs = ((existing ?? []) as Array<{ kickoff: string }>).map(
+    (r) => r.kickoff,
+  )
+  const reason = addMatchRejectionReason(input.kickoff, 'scheduled', existingKickoffs)
   if (reason) throw new Error(reason)
   const { data, error } = await supabase
     .from('quiniela_matches')
