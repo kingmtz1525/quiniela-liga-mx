@@ -2549,6 +2549,25 @@ code {
     font-size: 0.8rem;
   }
 }
+/* Fila del recordatorio (Cesar, 2026-12-14): "Recordar a los que
+   faltan" no cabía en media tarjeta con nowrap y se salía del botón.
+   Solo esta fila permite partir el texto en dos líneas centradas, con
+   fuente fluida e icono un poco menor; ambos botones quedan al mismo
+   alto (stretch) y con el mismo padding y borde que la fila de arriba. */
+.round-hud .publish-card .reminder-grid .btn {
+  height: auto;
+  min-height: 48px;
+  padding: 0.45rem 0.5rem;
+  font-size: clamp(0.78rem, 3.6vw, 0.85rem);
+  line-height: 1.15;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+}
+.round-hud .publish-card .reminder-grid .btn svg {
+  width: 16px;
+  height: 16px;
+}
 /* Logos ESPN y de liga dentro de RoundAdmin (el componente devuelve null
    si la imagen no carga: no queda hueco). */
 .round-hud .espn-logo { align-self: center; border-radius: 4px; flex-shrink: 0; }
