@@ -9,7 +9,7 @@ const { mockFrom, mockSupabase } = vi.hoisted(() => {
 
 vi.mock('./supabase', () => ({ supabase: mockSupabase }))
 
-import { espnDateParam, fetchScoreboard, syncRound } from './espn'
+import { espnDateParam, fetchDayMatchesAllLeagues, fetchScoreboard, syncRound } from './espn'
 import type { Match } from './quiniela'
 
 function match(partial: Partial<Match> & { id: string }): Match {
@@ -236,5 +236,73 @@ describe('syncRound', () => {
       status: 'live',
       result: null,
     })
+  })
+})
+
+describe('fetchDayMatchesAllLeagues: partidos del día en todas las ligas', () => {
+  const payloadWithEvent = (id: string) => ({
+    events: [
+      {
+        id,
+        date: '2026-12-19T20:00:00Z',
+        competitions: [
+          {
+            status: { type: { state: 'pre', completed: false } },
+            competitors: [
+              { homeAway: 'home', team: { displayName: 'Local', abbreviation: 'LOC' } },
+              { homeAway: 'away', team: { displayName: 'Visita', abbreviation: 'VIS' } },
+            ],
+          },
+        ],
+      },
+    ],
+  })
+
+  it('consulta las 7 ligas con ESPN para la fecha y junta los partidos con su liga', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      const slug = url.split('/soccer/')[1].split('/')[0]
+      return { ok: true, json: async () => payloadWithEvent(`ev-${slug}`) }
+    })
+    const { events, failedLeagues } = await fetchDayMatchesAllLeagues('2026-12-19')
+    expect(fetchMock).toHaveBeenCalledTimes(7)
+    for (const slug of ['mex.1', 'esp.1', 'eng.1', 'ita.1', 'ger.1', 'fra.1', 'usa.1']) {
+      expect(fetchMock).toHaveBeenCalledWith(
+        `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=20261219`,
+      )
+    }
+    expect(failedLeagues).toEqual([])
+    expect(events).toHaveLength(7)
+    expect(events.map((e) => e.league)).toEqual([
+      'Liga MX',
+      'LaLiga',
+      'Premier League',
+      'Serie A',
+      'Bundesliga',
+      'Ligue 1',
+      'MLS',
+    ])
+  })
+
+  it('si una liga falla, las demás siguen y se avisa cuál no cargó', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/ita.1/')) return { ok: false, status: 500, json: async () => ({}) }
+      const slug = url.split('/soccer/')[1].split('/')[0]
+      return { ok: true, json: async () => payloadWithEvent(`ev-${slug}`) }
+    })
+    const { events, failedLeagues } = await fetchDayMatchesAllLeagues('2026-12-19')
+    expect(failedLeagues).toEqual(['Serie A'])
+    expect(events).toHaveLength(6)
+    expect(events.some((e) => e.league === 'Serie A')).toBe(false)
+  })
+
+  it('un día sin partidos en ninguna liga devuelve vacío, sin fallas', async () => {
+    const { events, failedLeagues } = await fetchDayMatchesAllLeagues('2026-12-19')
+    expect(events).toEqual([])
+    expect(failedLeagues).toEqual([])
+  })
+
+  it('solo falla todo si ninguna liga responde', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) })
+    await expect(fetchDayMatchesAllLeagues('2026-12-19')).rejects.toThrow('ESPN no respondió')
   })
 })

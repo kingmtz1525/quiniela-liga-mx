@@ -9,6 +9,7 @@
 import { supabase } from './supabase'
 import { invalidateAllRoundCaches } from './cache'
 import {
+  LEAGUES,
   espnSlugForLeague,
   leagueNameForSlug,
   leagueOf,
@@ -47,6 +48,39 @@ export async function fetchScoreboard(leagueSlug: string, date?: string): Promis
   if (!res.ok) throw new Error('ESPN no respondió')
   const payload: unknown = await res.json()
   return parseEspnScoreboard(payload, leagueNameForSlug(leagueSlug))
+}
+
+export interface DayMatchesResult {
+  /** Partidos de ese día en todas las ligas que sí cargaron. */
+  events: EspnParsedMatch[]
+  /** Nombres de las ligas que ESPN no pudo cargar (las demás sí). */
+  failedLeagues: string[]
+}
+
+/**
+ * Partidos del día en TODAS las ligas con ESPN (Cesar, 2026-12-16):
+ * consulta en paralelo el scoreboard de cada liga soportada para la
+ * fecha elegida ("Otra" no tiene ESPN y no entra). Si una liga falla,
+ * las demás siguen y se devuelve cuáles no cargaron para avisarle a
+ * Cesar; solo falla todo si ninguna liga responde.
+ */
+export async function fetchDayMatchesAllLeagues(date: string): Promise<DayMatchesResult> {
+  const leagues = LEAGUES.filter(
+    (l): l is { name: string; espnSlug: string } => l.espnSlug !== null,
+  )
+  const settled = await Promise.allSettled(
+    leagues.map((l) => fetchScoreboard(l.espnSlug, date)),
+  )
+  const events: EspnParsedMatch[] = []
+  const failedLeagues: string[] = []
+  settled.forEach((result, i) => {
+    if (result.status === 'fulfilled') events.push(...result.value)
+    else failedLeagues.push(leagues[i].name)
+  })
+  if (failedLeagues.length === leagues.length) {
+    throw new Error('ESPN no respondió')
+  }
+  return { events, failedLeagues }
 }
 
 /** Fecha YYYYMMDD en la zona de México, para pedirle a ESPN el día del partido. */

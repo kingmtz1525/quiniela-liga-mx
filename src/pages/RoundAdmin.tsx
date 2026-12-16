@@ -11,7 +11,16 @@ import {
   recordPublication,
   updateMatchResult,
 } from '../lib/data'
-import { syncRound, fetchScoreboard } from '../lib/espn'
+import { syncRound, fetchScoreboard, fetchDayMatchesAllLeagues } from '../lib/espn'
+import {
+  addableDayMatchIds,
+  dayMatchBlockReason,
+  defaultDaySelection,
+  groupMatchesByLeague,
+  selectedDayMatchCount,
+  setAllDaySelection,
+  type DayMatchContext,
+} from '../lib/dayMatches'
 import {
   ADD_MATCH_DEADLINE_MINUTES,
   ADMIN_FEE_MXN,
@@ -109,6 +118,15 @@ export default function RoundAdmin() {
   const [espnEvents, setEspnEvents] = useState<EspnParsedMatch[]>([])
   const [selectedEvents, setSelectedEvents] = useState<Set<string>>(new Set())
   const [importBusy, setImportBusy] = useState(false)
+  // Partidos del día en todas las ligas (Cesar, 2026-12-16): misma fecha
+  // elegida arriba, todas las ligas con ESPN de una vez, agrupados por
+  // liga y marcados por defecto los que sí se pueden agregar. null =
+  // todavía no se busca.
+  const [dayEvents, setDayEvents] = useState<EspnParsedMatch[] | null>(null)
+  const [daySelected, setDaySelected] = useState<Set<string>>(new Set())
+  const [dayFailedLeagues, setDayFailedLeagues] = useState<string[]>([])
+  const [dayBusy, setDayBusy] = useState(false)
+  const [dayAddBusy, setDayAddBusy] = useState(false)
   // Liga de los partidos a agregar (Cesar, 2026-12-06): Liga MX, LaLiga,
   // Premier League, Serie A, Bundesliga, Ligue 1, MLS u Otra. Vale para la
   // importación de ESPN y para la captura manual.
@@ -212,6 +230,15 @@ export default function RoundAdmin() {
   // agregar (hasta 30 minutos antes del primer partido) se evalúa contra
   // ellos en la búsqueda, la importación y la captura a mano.
   const existingKickoffs = matches.map((m) => m.kickoff)
+  // Contexto para validar los partidos del día: los que ya están en la
+  // quiniela salen deshabilitados con su motivo, igual que los que ya
+  // empezaron/terminaron o rompen la regla de los 30 minutos.
+  const dayCtx: DayMatchContext = {
+    existingEventIds: new Set(
+      matches.map((m) => m.espn_event_id).filter((id): id is string => id !== null),
+    ),
+    existingKickoffs,
+  }
   // El bote solo cuenta los pagos confirmados; los pendientes se informan aparte.
   const paidCount = useMemo(() => participants.filter(isPaid).length, [participants])
   const pot = useMemo(
@@ -314,14 +341,18 @@ export default function RoundAdmin() {
     }
   }
 
-  async function importSelected() {
-    if (!roundId) return
-    const chosen = espnEvents.filter((e) => selectedEvents.has(e.espn_event_id))
-    if (chosen.length === 0) return
-    // Regla para agregar (Cesar, 2026-12-12): hasta 30 minutos antes del
-    // primer partido de la quiniela; los elegidos que no la cumplen se
-    // rechazan y se le dice a Cesar cuáles y por qué; los demás sí se
-    // agregan.
+  // Guarda en lote los partidos elegidos (de una liga o del día en
+  // todas las ligas): misma validación y mismo resumen de resultado.
+  // Regla para agregar (Cesar, 2026-12-12): hasta 30 minutos antes del
+  // primer partido de la quiniela; los elegidos que no la cumplen se
+  // rechazan y se le dice a Cesar cuáles y por qué; los demás sí se
+  // agregan. Cada partido conserva su liga al guardarse.
+  async function addChosenEvents(
+    chosen: EspnParsedMatch[],
+    setBusy: (busy: boolean) => void,
+    onDone: () => void,
+  ) {
+    if (!roundId || chosen.length === 0) return
     const valid = chosen.filter(
       (e) => canAddMatch(e.kickoff, existingKickoffs) && e.status === 'scheduled',
     )
@@ -336,7 +367,7 @@ export default function RoundAdmin() {
       )
       return
     }
-    setImportBusy(true)
+    setBusy(true)
     setError(null)
     setNotice(null)
     try {
@@ -356,13 +387,60 @@ export default function RoundAdmin() {
               .join('; ')}.`
           : ''
       setNotice(`Se agregaron ${n} partidos a la quiniela.${skippedText}${rejectedText}`)
-      setEspnEvents([])
+      onDone()
       await refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudieron agregar los partidos.')
     } finally {
-      setImportBusy(false)
+      setBusy(false)
     }
+  }
+
+  async function importSelected() {
+    if (importBusy) return
+    const chosen = espnEvents.filter((e) => selectedEvents.has(e.espn_event_id))
+    await addChosenEvents(chosen, setImportBusy, () => setEspnEvents([]))
+  }
+
+  // Partidos del día en todas las ligas (Cesar, 2026-12-16): misma fecha
+  // elegida arriba, consultas en paralelo a cada liga con ESPN. Si una
+  // liga falla, las demás siguen y se avisa cuáles no cargaron. Por
+  // defecto quedan marcados todos los que sí se pueden agregar.
+  async function searchDayMatches() {
+    if (dayBusy || dayAddBusy) return
+    setDayBusy(true)
+    setError(null)
+    setNotice(null)
+    try {
+      const { events, failedLeagues } = await fetchDayMatchesAllLeagues(importDate)
+      setDayEvents(events)
+      setDayFailedLeagues(failedLeagues)
+      setDaySelected(defaultDaySelection(events, dayCtx))
+      if (events.length === 0 && failedLeagues.length === 0) {
+        setNotice('Ese día no hay partidos en ninguna liga.')
+      } else if (
+        events.length > 0 &&
+        addableDayMatchIds(events, dayCtx).length === 0
+      ) {
+        setNotice('Ningún partido de ese día se puede agregar: todos ya están en la quiniela, ya empezaron, terminaron o ya pasó el límite para agregar (30 minutos antes del primer partido de la quiniela).')
+      }
+    } catch {
+      setDayEvents(null)
+      setDayFailedLeagues([])
+      setError('No se pudo consultar ESPN en este momento. Puedes agregar el partido a mano.')
+    } finally {
+      setDayBusy(false)
+    }
+  }
+
+  async function importDaySelected() {
+    if (dayBusy || dayAddBusy || !dayEvents) return
+    const chosen = dayEvents.filter((e) => daySelected.has(e.espn_event_id))
+    await addChosenEvents(chosen, setDayAddBusy, () => {
+      setDayEvents(null)
+      setDaySelected(new Set())
+      setDayFailedLeagues([])
+    })
   }
 
   async function syncNow() {
@@ -543,6 +621,16 @@ export default function RoundAdmin() {
   // Slug de ESPN de la liga elegida (se usa varias veces abajo).
   const importSlug = espnSlugForLeague(importLeague)
 
+  // Al cambiar la fecha, los partidos del día ya traídos son de otro
+  // día: se descartan para no agregar partidos de una fecha distinta a
+  // la que se ve.
+  function changeImportDate(value: string) {
+    setImportDate(value)
+    setDayEvents(null)
+    setDaySelected(new Set())
+    setDayFailedLeagues([])
+  }
+
   // Esqueleto HUD en la primera carga (receta del POS, 2026-12-09): los
   // refetchs conservan lo visible y no muestran esqueleto.
   if (loading && !round) return <PageSkeleton className="page round-hud" hero cards={3} />
@@ -624,7 +712,7 @@ export default function RoundAdmin() {
               </div>
               {importSlug ? (
                 <Field label={`Fecha (${importLeague})`}>
-                  <DatePicker value={importDate} onChange={setImportDate} label={`Fecha (${importLeague})`} />
+                  <DatePicker value={importDate} onChange={changeImportDate} label={`Fecha (${importLeague})`} />
                 </Field>
               ) : null}
             </div>
@@ -679,6 +767,140 @@ export default function RoundAdmin() {
                 La liga “Otra” no está en ESPN: agrega el partido a mano abajo.
               </p>
             )}
+            {/* Partidos del día en todas las ligas (Cesar, 2026-12-16):
+                misma fecha elegida arriba, todas las ligas con ESPN de
+                una vez para armar una quiniela mixta sin buscar 1 por 1.
+                La búsqueda por liga de arriba queda como está. */}
+            <div className="day-matches">
+              <h3 className="day-matches-title">Partidos del día · todas las ligas</h3>
+              <p className="muted small day-matches-hint">
+                Trae los partidos de la fecha elegida en Liga MX, LaLiga, Premier League,
+                Serie A, Bundesliga, Ligue 1 y MLS, y marca de una vez los que quieras.
+              </p>
+              {!importSlug && (
+                <Field label="Fecha">
+                  <DatePicker value={importDate} onChange={changeImportDate} label="Fecha" />
+                </Field>
+              )}
+              <Button busy={dayBusy} className="btn-block" onClick={() => void searchDayMatches()}>
+                <SearchIcon size={18} />
+                Buscar partidos del día
+              </Button>
+              {dayBusy && (
+                <div className="stack day-matches-skel" aria-hidden="true">
+                  <div className="skel" />
+                  <div className="skel" />
+                  <div className="skel" />
+                </div>
+              )}
+              {!dayBusy && dayFailedLeagues.length > 0 && (
+                <p className="day-matches-failed">
+                  No cargaron: {dayFailedLeagues.join(', ')}. Las demás ligas sí; puedes
+                  volver a buscar para reintentar.
+                </p>
+              )}
+              {!dayBusy && dayEvents !== null && dayEvents.length === 0 && (
+                <p className="muted small">
+                  {dayFailedLeagues.length > 0
+                    ? 'No se encontraron partidos ese día en las ligas que sí cargaron.'
+                    : 'Ese día no hay partidos en ninguna liga.'}
+                </p>
+              )}
+              {!dayBusy && dayEvents !== null && dayEvents.length > 0 && (
+                <div className="stack day-matches-results">
+                  <div className="day-matches-toolbar">
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => setDaySelected(setAllDaySelection(dayEvents, dayCtx, true))}
+                    >
+                      Marcar todos
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => setDaySelected(setAllDaySelection(dayEvents, dayCtx, false))}
+                    >
+                      Quitar todos
+                    </button>
+                    <span className="day-matches-count">
+                      {selectedDayMatchCount(dayEvents, daySelected)} seleccionado
+                      {selectedDayMatchCount(dayEvents, daySelected) === 1 ? '' : 's'} de{' '}
+                      {addableDayMatchIds(dayEvents, dayCtx).length} que se pueden agregar
+                    </span>
+                  </div>
+                  {groupMatchesByLeague(dayEvents).map((group) => (
+                    <div key={group.league} className="day-matches-group">
+                      <h4 className="day-matches-league">
+                        <LeagueLogoMark league={group.league} size={20} />
+                        <span>{group.league}</span>
+                        <span className="muted small">
+                          {group.matches.length} partido{group.matches.length === 1 ? '' : 's'}
+                        </span>
+                      </h4>
+                      <div className="stack day-matches-list">
+                        {group.matches.map((e) => {
+                          const reason = dayMatchBlockReason(e, dayCtx)
+                          return (
+                            <label key={e.espn_event_id} className="check-row day-match-row">
+                              <input
+                                type="checkbox"
+                                disabled={reason !== ''}
+                                checked={daySelected.has(e.espn_event_id)}
+                                onChange={(ev) => {
+                                  const next = new Set(daySelected)
+                                  if (ev.target.checked) next.add(e.espn_event_id)
+                                  else next.delete(e.espn_event_id)
+                                  setDaySelected(next)
+                                }}
+                              />
+                              <span className="day-match-main">
+                                <span className="day-match-teams">
+                                  <TeamLogo
+                                    name={e.home_team}
+                                    short={e.home_short}
+                                    logoUrl={e.home_logo_url}
+                                    size={24}
+                                  />
+                                  <span>
+                                    {e.home_team} vs {e.away_team}
+                                  </span>
+                                  <TeamLogo
+                                    name={e.away_team}
+                                    short={e.away_short}
+                                    logoUrl={e.away_logo_url}
+                                    size={24}
+                                  />
+                                </span>
+                                <span className="muted small">
+                                  {formatKickoff(e.kickoff)} ·{' '}
+                                  {e.status === 'finished'
+                                    ? `Final: ${e.home_score ?? 0} - ${e.away_score ?? 0}`
+                                    : e.status === 'live'
+                                      ? `EN VIVO: ${e.home_score ?? 0} - ${e.away_score ?? 0}${e.clock ? ` · ${e.clock}` : ''}`
+                                      : 'Programado'}
+                                </span>
+                                {reason && (
+                                  <span className="muted small">No se puede agregar: {reason}</span>
+                                )}
+                              </span>
+                            </label>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                  <Button
+                    busy={dayAddBusy}
+                    disabled={selectedDayMatchCount(dayEvents, daySelected) === 0}
+                    onClick={() => void importDaySelected()}
+                  >
+                    <PlusIcon size={18} />
+                    Agregar seleccionados ({selectedDayMatchCount(dayEvents, daySelected)})
+                  </Button>
+                </div>
+              )}
+            </div>
             {/* Formulario a mano colapsable: solo se ve el botón hasta que
                 se despliega. */}
             <button

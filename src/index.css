@@ -3083,3 +3083,81 @@ h1, .winner-names, .round-head h1 { overflow-wrap: anywhere; }
    botones en Publicar tabla, mismo alto que la primera. */
 .reminder-grid { margin-top: 0.5rem; }
 .reminder-grid .btn { min-height: 48px; justify-content: center; text-align: center; }
+
+/* Partidos del día · todas las ligas (Cesar, 2026-12-16): sección en
+   Agregar partidos, agrupada por liga con marcar/quitar todos. Misma
+   HUD de RoundAdmin; objetivos táctiles ≥44 px y sin texto cortado. */
+.round-hud .day-matches {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgb(0 229 255 / 0.22);
+}
+.round-hud .day-matches-title {
+  margin: 0;
+  font-family: var(--font-hud);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cyan-text);
+  overflow-wrap: anywhere;
+}
+.round-hud .day-matches-hint { margin: 0.35rem 0 0.6rem; }
+.round-hud .day-matches .field { margin-bottom: 0.6rem; }
+.round-hud .day-matches-skel { margin-top: 0.6rem; gap: 0.5rem; }
+.round-hud .day-matches-skel .skel { height: 44px; border-radius: 10px; }
+.round-hud .day-matches-failed {
+  margin: 0.6rem 0 0;
+  color: #ffd166;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.round-hud .day-matches-results { margin-top: 0.6rem; gap: 0.75rem; }
+.round-hud .day-matches-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.round-hud .day-matches-toolbar .btn {
+  flex: 1 1 8rem;
+  min-height: 44px;
+  justify-content: center;
+  white-space: normal;
+  text-align: center;
+}
+.round-hud .day-matches-count {
+  flex: 1 1 100%;
+  font-size: 0.9rem;
+  color: var(--cyan-text);
+  font-variant-numeric: tabular-nums;
+}
+.round-hud .day-matches-league {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 0 0.45rem;
+  font-family: var(--font-hud);
+  font-size: 0.9rem;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+}
+.round-hud .day-matches-list { gap: 0.45rem; }
+.round-hud .day-match-row { min-height: 44px; }
+.round-hud .day-match-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  flex: 1;
+}
+.round-hud .day-match-teams {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.round-hud .day-match-teams .team-logo-img,
+.round-hud .day-match-teams .logo-fallback { flex-shrink: 0; }
