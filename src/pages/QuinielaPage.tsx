@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
-  findOrCreateParticipant,
+  registerParticipant,
   findParticipant,
   loadMatches,
   loadParticipants,
@@ -424,12 +424,13 @@ export default function QuinielaPage() {
     setSaving(true)
     setError(null)
     try {
-      // Quiniela cerrada: solo se recupera una participación existente;
-      // no se crean participantes nuevos (quedarían como pago pendiente
-      // en una quiniela que ya no se puede jugar).
+      // Quiniela abierta: registro con nombre único; si el nombre ya
+      // está registrado, registerParticipant rechaza con el aviso de
+      // usar otro nombre (Cesar, 2026-12-25). Quiniela cerrada: solo
+      // se recupera una participación existente para ver resultados.
       const person =
         round.status === 'open'
-          ? await findOrCreateParticipant(round.id, name)
+          ? await registerParticipant(round.id, name)
           : await findParticipant(round.id, name)
       if (!person) {
         setNotice('Esta quiniela ya está cerrada y ese nombre no participó en ella.')
@@ -448,8 +449,8 @@ export default function QuinielaPage() {
   // Olvidar la identidad local (mismo reseteo que "Cambiar de nombre"):
   // la quiniela ya enviada sigue en la BD y en la Tabla; solo se borra el
   // nombre guardado en este teléfono para poder registrar otra quiniela
-  // con otro nombre. Si luego se escribe el mismo nombre, enter() la
-  // recupera con findOrCreateParticipant.
+  // con otro nombre. El mismo nombre ya no se puede registrar otra vez
+  // (nombres únicos, Cesar 2026-12-25).
   function resetIdentity() {
     setMe(null)
     setName('')
@@ -642,8 +643,8 @@ export default function QuinielaPage() {
       </p>
       <h2>¿Cómo te llamas?</h2>
       <p className="muted">
-        Pon tu nombre para guardar tus pronósticos; si ya participaste antes, usa el mismo
-        para recuperar tu quiniela.
+        Pon tu nombre para guardar tus pronósticos. Cada nombre solo se puede registrar una
+        vez en esta quiniela.
       </p>
       <div className="row-form">
         <Field label="Tu nombre">
@@ -651,7 +652,10 @@ export default function QuinielaPage() {
             type="text"
             className="input"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value)
+              setError(null)
+            }}
             placeholder="Ej. Cesar"
             maxLength={40}
             onKeyDown={(e) => {

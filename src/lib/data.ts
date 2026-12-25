@@ -3,6 +3,7 @@
 // solo su nombre. El admin (Cesar) entra con su correo y contraseña.
 import { supabase } from './supabase'
 import { invalidateAdminCache, invalidateAllRoundCaches } from './cache'
+import { isNameTaken, NAME_TAKEN_MESSAGE } from './names'
 import {
   addMatchRejectionReason,
   buildManualResult,
@@ -304,23 +305,37 @@ export async function findParticipant(
   return rows[0] ?? null
 }
 
-/** Busca al participante por nombre (sin distinguir mayúsculas) o lo crea. */
-export async function findOrCreateParticipant(
+/**
+ * Registra un participante nuevo. Nombres únicos por quiniela (Cesar,
+ * 2026-12-25): si el nombre ya está registrado (ignorando mayúsculas,
+ * acentos y espacios) se rechaza con aviso de usar otro nombre; no se
+ * recupera la participación ajena ni se crea un duplicado. La
+ * recuperación en el mismo teléfono sigue siendo automática por el
+ * nombre guardado localmente, sin pasar por este registro.
+ */
+export async function registerParticipant(
   roundId: string,
   name: string,
 ): Promise<Participant> {
-  const clean = name.trim()
-  const existing = await findParticipant(roundId, clean)
-  if (existing) return existing
+  const clean = name.trim().replace(/\s+/g, ' ')
+  const { data: rows, error: listError } = await supabase
+    .from('quiniela_participants')
+    .select('name')
+    .eq('round_id', roundId)
+  if (listError) throw new Error(listError.message)
+  const existingNames = ((rows ?? []) as { name: string }[]).map((row) => row.name)
+  if (isNameTaken(clean, existingNames)) {
+    throw new Error(NAME_TAKEN_MESSAGE)
+  }
   const { data, error } = await supabase
     .from('quiniela_participants')
     .insert({ round_id: roundId, name: clean })
     .select()
     .single()
   if (error) {
-    // Otro dispositivo lo creó al mismo tiempo: reintentar la lectura.
-    const retry = await findParticipant(roundId, clean)
-    if (retry) return retry
+    // Índice único (migración 0010): otro teléfono registró el mismo
+    // nombre al mismo tiempo.
+    if (error.code === '23505') throw new Error(NAME_TAKEN_MESSAGE)
     throw new Error(error.message)
   }
   // Participante nuevo: cambian el conteo del admin y la Tabla/bote.
