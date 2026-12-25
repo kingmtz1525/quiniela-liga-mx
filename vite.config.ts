@@ -30,6 +30,8 @@ export default defineConfig({
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [],
+        // Aviso al jugador cuando Cesar confirma su pago (Web Push).
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

@@ -27,6 +27,7 @@
 // usuario con sesión; el secreto compartido de arriba es la llave.
 
 interface ParticipantRecord {
+  id?: string | null;
   name?: string | null;
   round_id?: string | null;
   submitted_at?: string | null;
@@ -153,6 +154,227 @@ async function deletePushToken(
   ).catch(() => undefined);
 }
 
+// ---------------------------------------------------------------------
+// Aviso al jugador cuando Cesar confirma su pago (2026-12-25): Web Push
+// (VAPID + aes128gcm, RFC 8291/8188) a las suscripciones guardadas en
+// quiniela_push_subscriptions (migración 0009). La llave pública VAPID
+// es la misma de src/lib/webPush.ts; la privada vive en el secreto
+// VAPID_PRIVATE_KEY (solo el valor "d" en base64url).
+// ---------------------------------------------------------------------
+
+const VAPID_PUBLIC_KEY =
+  "BFsr5SukvEUHuhz2Wt77pv23FWUO4hY2oO8a1eT6HKvt20dW68MN6gfAr4GcKrIsENft72abC0swii3HrBN2PGc";
+const VAPID_SUBJECT = "mailto:cesar.1525.mtz@gmail.com";
+
+// Misma decisión que src/lib/webPush.ts (shouldNotifyPaymentConfirmed).
+function shouldNotifyPaymentConfirmed(event: WebhookEvent): boolean {
+  if (event.table && event.table !== "quiniela_participants") return false;
+  if (event.type !== "UPDATE") return false;
+  if (!event.record?.id) return false;
+  return (
+    event.record.payment_status === "confirmado" &&
+    event.old_record?.payment_status === "pendiente"
+  );
+}
+
+function base64UrlDecode(text: string): Uint8Array {
+  const padding = "=".repeat((4 - (text.length % 4)) % 4);
+  const base64 = (text + padding).replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+}
+
+function concatBytes(...parts: Uint8Array[]): Uint8Array {
+  const total = parts.reduce((sum, part) => sum + part.length, 0);
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+  return out;
+}
+
+async function hkdf(
+  salt: Uint8Array,
+  ikm: Uint8Array,
+  info: Uint8Array,
+  length: number,
+): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "HKDF", hash: "SHA-256", salt, info },
+    key,
+    length * 8,
+  );
+  return new Uint8Array(bits);
+}
+
+async function vapidJwt(endpoint: string, privateD: string): Promise<string> {
+  const publicBytes = base64UrlDecode(VAPID_PUBLIC_KEY);
+  const jwk = {
+    kty: "EC",
+    crv: "P-256",
+    x: base64UrlEncode(publicBytes.slice(1, 33)),
+    y: base64UrlEncode(publicBytes.slice(33, 65)),
+    d: privateD,
+  };
+  const key = await crypto.subtle.importKey(
+    "jwk",
+    jwk,
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["sign"],
+  );
+  const header = base64UrlEncodeText(JSON.stringify({ typ: "JWT", alg: "ES256" }));
+  const claims = base64UrlEncodeText(
+    JSON.stringify({
+      aud: new URL(endpoint).origin,
+      exp: Math.floor(Date.now() / 1000) + 12 * 3600,
+      sub: VAPID_SUBJECT,
+    }),
+  );
+  const unsigned = `${header}.${claims}`;
+  const signature = await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" },
+    key,
+    new TextEncoder().encode(unsigned),
+  );
+  return `${unsigned}.${base64UrlEncode(new Uint8Array(signature))}`;
+}
+
+interface PushSubscriptionRow {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+async function encryptWebPushPayload(
+  subscription: PushSubscriptionRow,
+  payload: string,
+): Promise<Uint8Array> {
+  const uaPublic = base64UrlDecode(subscription.p256dh);
+  const authSecret = base64UrlDecode(subscription.auth);
+  const ephemeral = await crypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" },
+    true,
+    ["deriveBits"],
+  );
+  const asPublic = new Uint8Array(
+    await crypto.subtle.exportKey("raw", ephemeral.publicKey),
+  );
+  const uaKey = await crypto.subtle.importKey(
+    "raw",
+    uaPublic,
+    { name: "ECDH", namedCurve: "P-256" },
+    false,
+    [],
+  );
+  const ecdhSecret = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: "ECDH", public: uaKey },
+      ephemeral.privateKey,
+      256,
+    ),
+  );
+  const keyInfo = concatBytes(
+    new TextEncoder().encode("WebPush: info"),
+    new Uint8Array([0]),
+    uaPublic,
+    asPublic,
+  );
+  const ikm = await hkdf(authSecret, ecdhSecret, keyInfo, 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(
+    salt,
+    ikm,
+    concatBytes(new TextEncoder().encode("Content-Encoding: aes128gcm"), new Uint8Array([0])),
+    16,
+  );
+  const nonce = await hkdf(
+    salt,
+    ikm,
+    concatBytes(new TextEncoder().encode("Content-Encoding: nonce"), new Uint8Array([0])),
+    12,
+  );
+  const aesKey = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const plaintext = concatBytes(new TextEncoder().encode(payload), new Uint8Array([2]));
+  const ciphertext = new Uint8Array(
+    await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aesKey, plaintext),
+  );
+  const recordSize = new Uint8Array([0, 0, 16, 0]); // 4096
+  return concatBytes(salt, recordSize, new Uint8Array([asPublic.length]), asPublic, ciphertext);
+}
+
+async function notifyPaymentConfirmed(
+  event: WebhookEvent,
+  supabaseUrl: string,
+  serviceRoleKey: string,
+): Promise<Response> {
+  const privateD = Deno.env.get("VAPID_PRIVATE_KEY");
+  if (!privateD) return json({ error: "Falta VAPID_PRIVATE_KEY" }, 500);
+
+  const participantId = event.record?.id as string;
+  const subsResponse = await fetch(
+    `${supabaseUrl}/rest/v1/quiniela_push_subscriptions?select=endpoint,p256dh,auth&participant_id=eq.${participantId}`,
+    { headers: supabaseRestHeaders(serviceRoleKey) },
+  );
+  if (!subsResponse.ok) {
+    throw new Error(`No se pudieron leer las suscripciones (${subsResponse.status})`);
+  }
+  const subscriptions = (await subsResponse.json()) as PushSubscriptionRow[];
+  if (subscriptions.length === 0) {
+    return json({ notified: false, reason: "El jugador no activó el aviso" });
+  }
+
+  let roundCode: string | null = null;
+  if (event.record?.round_id) {
+    const roundResponse = await fetch(
+      `${supabaseUrl}/rest/v1/quiniela_rounds?select=code&id=eq.${event.record.round_id}`,
+      { headers: supabaseRestHeaders(serviceRoleKey) },
+    );
+    if (roundResponse.ok) {
+      const rounds = (await roundResponse.json()) as { code?: string }[];
+      roundCode = rounds[0]?.code ?? null;
+    }
+  }
+
+  const payload = JSON.stringify({
+    title: "Pago confirmado",
+    body: "Cesar confirmó tu pago. Tu quiniela ya cuenta por el premio.",
+    url: roundCode ? `/q/${roundCode}` : "/",
+  });
+
+  let sent = 0;
+  let removed = 0;
+  for (const subscription of subscriptions) {
+    const body = await encryptWebPushPayload(subscription, payload);
+    const jwt = await vapidJwt(subscription.endpoint, privateD);
+    const response = await fetch(subscription.endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: `vapid t=${jwt}, k=${VAPID_PUBLIC_KEY}`,
+        "Content-Encoding": "aes128gcm",
+        "Content-Type": "application/octet-stream",
+        TTL: "86400",
+        Urgency: "high",
+      },
+      body,
+    });
+    if (response.ok) {
+      sent += 1;
+      continue;
+    }
+    if (response.status === 404 || response.status === 410) {
+      await fetch(
+        `${supabaseUrl}/rest/v1/quiniela_push_subscriptions?endpoint=eq.${encodeURIComponent(subscription.endpoint)}`,
+        { method: "DELETE", headers: supabaseRestHeaders(serviceRoleKey) },
+      ).catch(() => undefined);
+      removed += 1;
+    }
+  }
+  return json({ notified: sent > 0, sent, removed, subscriptions: subscriptions.length });
+}
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -175,12 +397,28 @@ Deno.serve(async (request) => {
     return json({ error: "JSON inválido" }, 400);
   }
 
-  if (!shouldNotifySubmission(event)) {
-    return json({ notified: false, reason: "No es un envío nuevo con pago pendiente" });
-  }
-
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+  // Pago confirmado -> aviso Web Push al jugador.
+  if (shouldNotifyPaymentConfirmed(event)) {
+    if (!supabaseUrl || !serviceRoleKey) {
+      return json({ error: "Faltan secretos de la función" }, 500);
+    }
+    try {
+      return await notifyPaymentConfirmed(event, supabaseUrl, serviceRoleKey);
+    } catch (error) {
+      return json(
+        { error: error instanceof Error ? error.message : "Error inesperado" },
+        500,
+      );
+    }
+  }
+
+  if (!shouldNotifySubmission(event)) {
+    return json({ notified: false, reason: "No es un envío nuevo ni un pago confirmado" });
+  }
+
   const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
   if (!supabaseUrl || !serviceRoleKey || !serviceAccountJson) {
     return json({ error: "Faltan secretos de la función" }, 500);

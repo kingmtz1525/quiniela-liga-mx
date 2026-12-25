@@ -62,6 +62,7 @@ import { PageSkeleton } from '../ui/Skeleton'
 import { Avatar, Medal, TeamLogo } from '../ui/TeamLogo'
 import { QuinielasMxMark } from '../ui/QuinielasMxMark'
 import { PaymentCard } from '../ui/PaymentCard'
+import { PaymentPushOptIn } from '../ui/PaymentPushOptIn'
 import { QuinielaCard, FitQuinielaCard } from '../ui/QuinielaCard'
 import { WinnerBanner } from '../ui/WinnerBanner'
 import { StandingsShareCard, WinnerShareCard } from '../ui/ShareCards'
@@ -1119,6 +1120,7 @@ export default function QuinielaPage() {
                 <MessageCircleIcon size={18} />
                 Confirmar mi pago por WhatsApp
               </a>
+              <PaymentPushOptIn participantId={me.id} />
             </div>
           )}
           {inviteRow}
