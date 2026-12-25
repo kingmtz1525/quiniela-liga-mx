@@ -16,6 +16,7 @@ import RegisteredQuinielas from './pages/RegisteredQuinielas'
 import QuinielaPage from './pages/QuinielaPage'
 import PlayerHome from './pages/PlayerHome'
 import AdminBottomNav from './ui/AdminBottomNav'
+import { PushNotifications } from './ui/PushNotifications'
 import { PageSkeleton } from './ui/Skeleton'
 import { QuinielasMxMark } from './ui/QuinielasMxMark'
 import {
@@ -91,6 +92,8 @@ function AdminChrome({ session, children }: { session: Session; children: ReactN
 
   return (
     <div className="app admin-shell">
+      {/* Push al organizador: solo nativo + sesión admin (este chrome). */}
+      <PushNotifications />
       <header className="appbar">
         <button
           type="button"
