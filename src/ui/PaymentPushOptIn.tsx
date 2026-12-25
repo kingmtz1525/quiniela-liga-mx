@@ -112,15 +112,23 @@ async function saveSubscription(participantId: string, sub: PushSubscription): P
   if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
     throw new Error('Suscripción incompleta')
   }
-  const { error } = await supabase.from('quiniela_push_subscriptions').upsert(
-    {
-      participant_id: participantId,
-      endpoint: json.endpoint,
-      p256dh: json.keys.p256dh,
-      auth: json.keys.auth,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'endpoint' },
-  )
-  if (error) throw error
+  const row = {
+    participant_id: participantId,
+    endpoint: json.endpoint,
+    p256dh: json.keys.p256dh,
+    auth: json.keys.auth,
+    updated_at: new Date().toISOString(),
+  }
+  // INSERT plano y, si el endpoint ya existía, UPDATE: el upsert de
+  // PostgREST (ON CONFLICT) exige política SELECT y la tabla no la
+  // tiene a propósito (nadie enumera suscripciones ajenas); con upsert
+  // el guardado fallaba siempre con RLS (Cesar, 2026-12-25).
+  const { error } = await supabase.from('quiniela_push_subscriptions').insert(row)
+  if (!error) return
+  if (error.code !== '23505') throw error
+  const { error: updateError } = await supabase
+    .from('quiniela_push_subscriptions')
+    .update(row)
+    .eq('endpoint', json.endpoint)
+  if (updateError) throw updateError
 }
