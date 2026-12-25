@@ -41,10 +41,20 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Add Firebase config and push permission
+        run: |
+          cp resources/google-services.json android/app/google-services.json
+          sed -i "/classpath 'com.android.tools.build:gradle/a\\        classpath 'com.google.gms:google-services:4.4.2'" android/build.gradle
+          echo "apply plugin: 'com.google.gms.google-services'" >> android/app/build.gradle
+          sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application|' android/app/src/main/AndroidManifest.xml
+          grep -n "google-services" android/build.gradle android/app/build.gradle
+          grep -n "POST_NOTIFICATIONS" android/app/src/main/AndroidManifest.xml
+          ls -lh android/app/google-services.json
+
       - name: Set version code and name
         run: |
-          sed -i 's/versionCode [0-9]*/versionCode 10300/' android/app/build.gradle
-          sed -i 's/versionName "[^"]*"/versionName "1.3.0"/' android/app/build.gradle
+          sed -i 's/versionCode [0-9]*/versionCode 10400/' android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "1.4.0"/' android/app/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle
 
       - name: Sync web assets
@@ -89,16 +99,16 @@ jobs:
           AAPT=$(ls -d $ANDROID_HOME/build-tools/*/aapt | sort -V | tail -n 1)
           APK="$APK"
           "$AAPT" dump badging "$APK" | grep -E "^(package|application-label|launchable-activity)"
-          "$AAPT" dump badging "$APK" | grep -q "versionCode='10300'"
+          "$AAPT" dump badging "$APK" | grep -q "versionCode='10400'"
 
       - name: Publish APK as release
         run: |
-          TAG="quiniela-apk-v1.3.0"
+          TAG="quiniela-apk-v1.4.0"
           cp "$APK" Quinielas-MX.apk
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" Quinielas-MX.apk --clobber
           else
-            gh release create "$TAG" --title "Quinielas MX v1.3.0" --notes "APK instalable (WebView del sistema, no necesita abrir Chrome) de Quinielas MX. Carga el sitio en vivo https://quinielas-mx.pages.dev. Novedades v1.3.0: nuevo logo Quinielas MX en la app y en el icono del cajon de aplicaciones." Quinielas-MX.apk
+            gh release create "$TAG" --title "Quinielas MX v1.4.0" --notes "APK instalable (WebView del sistema, no necesita abrir Chrome) de Quinielas MX. Carga el sitio en vivo https://quinielas-mx.pages.dev. Novedades v1.4.0: notificacion push cuando alguien envia su quiniela, para revisar y confirmar el pago." Quinielas-MX.apk
             fi
         env:
           GH_TOKEN: ${{ github.token }}
