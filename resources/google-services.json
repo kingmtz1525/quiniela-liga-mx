@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1088810546823",
+    "project_id": "quinielas-mx-b9b12",
+    "storage_bucket": "quinielas-mx-b9b12.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1088810546823:android:e5079d8961746dd9f3ea22",
+        "android_client_info": {
+          "package_name": "com.quinielaligamx.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDH5UtRqgyDU-cxSdID-5SYXsOvRbiP04Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
